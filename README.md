@@ -5,10 +5,10 @@
 
 **Atelier 67** 是一款只为 Sony α6700（ILCE-6700）打磨的移动影像工坊：连接相机、升级固件、下载 LUT、套用胶片配方，再把照片调成你的颜色导出到手机。它同时提供 **可立即体验的 PWA / Web 原型** 与 **Android / iOS 原生工程（Capacitor）**，并附上一份不回避边界的真机可行性与落地路线图。
 
-> **当前位置：v0.2 “Cover Story” 可交互演示原型。**  
+> **当前位置：v0.2 “Cover Story” 制作基线（已确认）。** Web/PWA 可运行；**Android Debug APK 已构建（v0.2.0，22.3 MB，未真机验证）**；iOS 工程已生成、未编译。  
 > 色彩引擎、配方 / LUT、本地导入、编辑、导出、SD 卡 LUT 打包均**真实运行在本机**；连接、相机胶卷传输与固件升级为**显式标注的演示**，不会访问或写入真实 α6700。真机直连需 Sony 授权与原生插件，详见 [真机接入边界](#真机接入边界重要) 与 [可行性报告](docs/FEASIBILITY.md)。
 
-> **v0.2 设计升级（2026-12-27）**：参考用户提供的两条设计帖子——[DailyAIObserver 的 7 个设计参考站](https://x.com/DailyAIObserver/status/2136290749478326474) 与 [maxinspo 的 10 个 anti-slop 工具 / 仓库](https://x.com/maxinspo/status/2136057735317733417)——做了一次 art-direction 级重构：桌面 Showcase 从「文字海报 + 四条 feature」改为**暗房封面 + 胶片条 + 真实可点的手机**；Home 从「标题 + 卡片」改为**全出血照片封面 + Camera Ledger + Contact Strip**；全站重宋排版、四类字体分工、下划线 Tabs、去眉题 / 朱红词 / 斜体英文 / 满屏胶囊 / 图面角标；同步修复对比度、字号、触控、Sheet 焦点陷阱、中文 IME 与对比滑块可达性。规范见 **[DESIGN.md](DESIGN.md)**；研究笔记见 [design-repos](docs/research/design-repos.md)、[design-galleries](docs/research/design-galleries.md)；[v0.1 截图存档](docs/screenshots/v0.1/) 可做 before / after 对照。
+> **v0.2 设计升级（2026-12-27，已确认为当前制作基线）**：参考用户提供的两条设计帖子——[DailyAIObserver 的 7 个设计参考站](https://x.com/DailyAIObserver/status/2136290749478326474) 与 [maxinspo 的 10 个 anti-slop 工具 / 仓库](https://x.com/maxinspo/status/2136057735317733417)——做了一次 art-direction 级重构：桌面 Showcase 从「文字海报 + 四条 feature」改为**暗房封面 + 胶片条 + 真实可点的手机**；Home 从「标题 + 卡片」改为**全出血照片封面 + Camera Ledger + Contact Strip**；全站重宋排版、四类字体分工、下划线 Tabs、去眉题 / 朱红词 / 斜体英文 / 满屏胶囊 / 图面角标；同步修复对比度、字号、触控、Sheet 焦点陷阱、中文 IME 与对比滑块可达性。规范见 **[DESIGN.md](DESIGN.md)**，变更控制与下一步见 **[docs/BASELINE.md](docs/BASELINE.md)**；研究笔记见 [design-repos](docs/research/design-repos.md)、[design-galleries](docs/research/design-galleries.md)；[v0.1 截图存档](docs/screenshots/v0.1/) 可做 before / after 对照。
 
 ![Atelier 67 桌面展示](docs/screenshots/25-desktop-showcase.png)
 
@@ -41,7 +41,7 @@ Atelier 67 的答案是 **“配方双轨 + 本地优先”**：
 | **下载 LUT** | LUT 市场 4 组 / 18 枚；下载真实 33³ `.cube` 到本机；导入 `.cube`；导出 `.cube`；打包 SD 卡 ZIP（`Private/Sony/PRO/LUT`） | **真实运行**（LUT 市场为演示内容；Pro 为演示解锁） |
 | **导出照片** | 相机胶卷多选模拟导入；本地照片导入（JPEG / PNG / WebP / AVIF + EXIF 读取）；导出原图；作品导出 JPEG（原始尺寸≤4096 / 2048 / 1080）；保存相册 / 下载 / 系统分享；作品存回图库 | 本地导入与导出**真实运行**；相机胶卷导入为演示；真机直导为 P1 |
 | **类似尼康云创的滤镜 / 配方** | 12 枚原创配方 + 4 组 LUT；配方详情（故事 / 样片 / 色板 / 机内参数 / 复制参数）；实时对比、按住看原图、强度 / 曝光 / 对比 / 色温 / 褪色 / 颗粒 / 暗角；胶片条即时试色；保存自定义配方；Pro 体验包 | **真实运行** |
-| **支持 Android 与苹果** | PWA 可安装离线使用；Capacitor 8 的 `android/` 与 `ios/` 工程、图标、启动屏、相册 / 分享 / 状态栏插件与权限文案已就绪 | PWA 已构建验证；原生工程**已生成但未在本机编译 / 上架**，需 Android Studio / Xcode 与真机测试 |
+| **支持 Android 与苹果** | PWA 可安装离线使用；Capacitor 8 的 `android/` 与 `ios/` 工程、图标、启动屏、相册 / 分享 / 状态栏插件与权限文案已就绪；**Android Debug APK 已构建**（`release/Atelier67-v0.2.0-debug.apk`，v0.2.0 / versionCode 2 / 22.3 MB） | PWA 已构建验证；Android Debug 构建通过但**未在真机 / 模拟器验证**；iOS 未编译（需 macOS + Xcode）；均未上架 |
 | **安全与信任** | 本地处理、免注册、不上传；不刷机、不写内部存储、不引导安装非官方插件；所有演示功能显式标注；隐私 / 版权 / 验收清单内置 | **已实现** |
 
 > 完整的功能级状态见 [docs/ROADMAP.md](docs/ROADMAP.md)；实机验证清单见 [docs/FEASIBILITY.md](docs/FEASIBILITY.md#7-实机测试清单)。
@@ -135,10 +135,20 @@ npx cap open android   # 需安装 Android Studio
 npx cap open ios       # 仅 macOS + Xcode
 ```
 
+**已构建的 Android 调试包（v0.2.0）**：[`release/Atelier67-v0.2.0-debug.apk`](release/Atelier67-v0.2.0-debug.apk)（22.3 MB，minSdk 24 / targetSdk 36，debug 签名，**仅供测试，不可上架**）。
+
+SHA-256：`753e32e1d579c8bbbf67436bb74fb8644b71f18a3b2112c0af1087908fb70c3b`（本机 debug 构建，不随 git 提交；重新构建会因签名时间戳变化）。
+
+```bash
+adb install -r release/Atelier67-v0.2.0-debug.apk
+```
+
+本机复现（Windows，JDK 21 + Android SDK 36）：安装 Android command-line tools 到 `D:\develop\android-sdk` 后，运行 `powershell -ExecutionPolicy Bypass -File scripts/build-android.ps1`；或 `cd android && .\gradlew.bat assembleDebug`。输出在 `android/app/build/outputs/apk/debug/app-debug.apk`。`android/local.properties` 指向本机 SDK、已 gitignore。
+
 - 应用 ID：`studio.atelier67.app`；应用名：`Atelier 67`。
 - 原生图标与启动屏已由 `@capacitor/assets` 从 `resources/` 生成；Android 当前只声明 `INTERNET`（以及可选的 `android.hardware.usb.host` feature），`allowBackup=false`、竖屏、largeHeap 与 cleartext 已设置；iOS `Info.plist` 已写入相册（add-only）、本地网络与蓝牙用途文案（本地网络 / 蓝牙为 P1 预留，当前不会触发权限弹窗；`ITSAppUsesNonExemptEncryption=false`）。蓝牙 / 本地网络等 Android 运行时权限将在 P1 真机接入时按需补充，并同步隐私政策与商店数据安全表。
 - 构建说明、商店合规与真机接入步骤见 [docs/ROADMAP.md](docs/ROADMAP.md)。
-- **注意**：本仓库的 Android / iOS 工程尚未在本机编译，也未在真机或模拟器上运行（开发环境为 Windows，无 Android SDK / Xcode）。请按 [docs/QA.md](docs/QA.md) 的实机清单验收后再发布。
+- **注意**：Android Debug APK 已在本机构建通过（v0.2.0，`aapt2 dump badging` 校验包名 / 版本 / minSdk / targetSdk / 权限），但**未在真机或模拟器上安装运行**；iOS 工程尚未编译（开发环境为 Windows，无 Xcode）。请按 [docs/QA.md](docs/QA.md) 的实机清单验收后再发布。
 
 ### 推荐演示路线（约 3 分钟）
 
@@ -217,6 +227,7 @@ camera_app/
 │  ├─ fonts/                  子集化 OFL 字体 + licences
 │  └─ favicon.svg
 ├─ docs/
+│  ├─ BASELINE.md             制作基线：包含什么、变更控制、下一步、DoD
 │  ├─ PRODUCT.md              产品白皮书（定位、IA、设计系统、商业假设）
 │  ├─ ROADMAP.md              落地路线图（P1 真机、授权申请、发布、风险）
 │  ├─ FEASIBILITY.md          技术可行性与协议结论（含来源）
@@ -229,6 +240,7 @@ camera_app/
 ├─ DESIGN.md                  设计系统 v0.2：tokens、字体、版式、CTA 表、参考取舍、Pre-Flight 自检
 ├─ scripts/                   字体子集化、Hero 生成、图标、LUT 预览、QA、字体审计、链接检查、架构图
 ├─ resources/                 Capacitor 图标 / 启动屏源
+├─ release/                   Android Debug APK（gitignored；本机交付物）
 ├─ android/                   Capacitor Android 工程（已生成）
 ├─ ios/                       Capacitor iOS 工程（已生成）
 ├─ capacitor.config.ts
@@ -244,6 +256,7 @@ camera_app/
 | 文档 | 内容 |
 | --- | --- |
 | **[DESIGN.md](DESIGN.md)** | **v0.2 设计系统**：Design Read、token、四类字体、暗房/纸面版式、CTA 表、动效、可读性 / 可达性审计、参考取舍、Pre-Flight 自检 |
+| **[docs/BASELINE.md](docs/BASELINE.md)** | **制作基线**：v0.2 包含什么、什么可直接改 / 什么需评审、按此版本推进的路线与下次交付 DoD |
 | [docs/PRODUCT.md](docs/PRODUCT.md) | 定位、用户、核心循环、信息架构、功能规格、设计系统、内容策略、商业假设、指标与合规 |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | 能力矩阵、P0 已交付、P1 真机导入、Sony 授权申请、P2/P3、构建发布、测试矩阵、风险与里程碑 |
 | [docs/FEASIBILITY.md](docs/FEASIBILITY.md) | a6700 连接 / 固件 / LUT / 取图的可行性结论、证据分级与来源、真机测试清单 |
@@ -264,7 +277,7 @@ camera_app/
 **已知限制**
 
 - 未在真实 α6700、真实 Android / iOS 设备上测试；相机连接、相机胶卷、固件升级均为演示。
-- 原生工程未在本机编译；`@capacitor-community/media` 与 Capacitor 8 的相册保存 / 权限行为需在真机确认（已实现回退到系统分享）。
+- Android Debug APK 已构建（v0.2.0）但未真机 / 模拟器验证；`@capacitor-community/media` 与 Capacitor 8 的相册保存 / 权限行为需在真机确认（已实现回退到系统分享）；iOS 尚未编译。
 - 导出 JPEG 不保留 EXIF / GPS；RAW（ARW）不在当前原型处理范围（需要 Sony 授权或独立 RAW 解码）。
 - 仅支持 JPG / PNG / WebP / AVIF 本地导入；HEIC 视系统浏览器解码能力而定（失败时会提示转换）。
 - 配方封面与 LUT 预生成在低端手机上可能需要数秒；已做懒加载与并发限流。

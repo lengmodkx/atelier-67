@@ -73,7 +73,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet
       title="设置与关于"
-      subtitle="本地优先 · 免注册 · 演示构建 0.1"
+      subtitle="本地优先 · 免注册 · 演示构建 0.2"
       onClose={onClose}
       footer={
         <button type="button" className="btn btn-ink btn-block" onClick={onClose}>
@@ -91,7 +91,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
               </div>
               <div className="settings-hero-tag">一台 α6700，一间随身暗房。</div>
             </div>
-            <span className="pill pill-outline pill-mono settings-version">v0.1 DEMO</span>
+            <span className="pill pill-outline pill-mono settings-version">v0.2 DEMO</span>
           </div>
           <p>
             为 Sony α6700 打造的随身影像工坊：连接、固件、LUT 与胶片配方。当前为可交互原型——配方、LUT、照片导入与导出均为真实本机运行；连接、固件升级为演示模拟。
@@ -242,7 +242,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           <div className="settings-about-line">
             <BrandSeal size={24} variant="outline" />
             <span>Atelier 67 — 一台 α6700，一间随身暗房。</span>
-            <span className="mono">BUILD 0.1 · 2026.12</span>
+            <span className="mono">BUILD 0.2 · 2026.12</span>
           </div>
           <p>
             独立开发，非 Sony 官方应用；Sony、α、ILCE 为 Sony Corporation 的商标。配方、LUT 与作者为演示设定，样片来自 Unsplash

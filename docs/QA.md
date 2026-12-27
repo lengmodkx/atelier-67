@@ -2,7 +2,7 @@
 
 > 版本：v0.2.0 “Cover Story”（2026-12-27，含 v0.1 全部验收）｜ 环境：Windows 11、Node v22.20、npm 10.9.3、Playwright 1.66（Microsoft Edge headless）  
 > 测试对象：开发服务器 `http://127.0.0.1:5173` 与生产预览 `http://127.0.0.1:4173`（`npm run build` + `npm run preview`）  
-> **范围声明**：全部测试在桌面 / 移动模拟浏览器中完成；**未连接真实 α6700，未在真实 Android / iOS 设备、模拟器或原生构建上运行**。原生相册保存、分享、状态栏、安全区与性能需实机验收，清单见 [FEASIBILITY §7](FEASIBILITY.md#7-实机测试清单)。
+> **范围声明**：Web/PWA 测试在桌面 / 移动模拟浏览器中完成；**Android Debug APK 已在本机构建并通过 `aapt2` 静态校验，但未在真实 Android 设备或模拟器上安装运行**；iOS 未编译；**未连接真实 α6700**。原生相册保存、分享、状态栏、安全区与性能仍需实机验收，清单见 [FEASIBILITY §7](FEASIBILITY.md#7-实机测试清单)。
 
 ---
 
@@ -18,6 +18,8 @@
 | 控制台 | ✅ 所有自动化流程中 0 个 console error / pageerror |
 | 字体 | ✅ 子集化覆盖 1106 个字符；离线加载，无外部字体请求 |
 | 样片 | ✅ 14 张、共 5.2 MB；无缺失 / 404 |
+| **Android 构建** | ✅ `gradlew assembleDebug` BUILD SUCCESSFUL（4m17s 首次 / 22s 增量）；产物 `android/app/build/outputs/apk/debug/app-debug.apk` → `release/Atelier67-v0.2.0-debug.apk`（22.31 MB）；`aapt2 dump badging`：`studio.atelier67.app` / versionName 0.2.0 / versionCode 2 / minSdk 24 / targetSdk 36 / compileSdk 36；`INTERNET`、`VIBRATE`、`DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`；**未安装 / 未运行** |
+| iOS 构建 | ❌ 未编译（需 macOS + Xcode；Windows 环境） |
 
 ---
 
@@ -120,6 +122,20 @@
 | 25 | 移动端 `<img>` 封面/缩略图首次渲染慢，且 Showcase 需与 App 一致 | `scripts/generate_heroes.ts` 用真实引擎预渲染 6 封面 + 12 缩略图到 `public/hero/` |
 | 26 | 相机页 / 固件页残留 `BATTERY` `SAFETY FIRST` `WHAT'S NEW` 等全大写 mono 装饰；CTA 文案「下载并安装」易误解 | 改为中文功能标签；CTA 改「演示升级到 2.00」；Pro CTA 改「解锁大师胶片 6 枚」；主按钮去箭头 |
 
+### 2.7 原生构建验收（Android Debug）
+
+| 项 | 结果 |
+| --- | --- |
+| 工具链 | JDK 21.0.11（`D:\develop\java\openjdk21`）；Android command-line tools 13114758；Android SDK `platforms;android-36`、`build-tools;36.0.0`、`platform-tools`；Gradle 8.14.3（wrapper）；AGP 8.13.0；Capacitor 8.7.2 |
+| 命令 | `cd android && gradlew.bat assembleDebug --no-daemon`（环境变量 `ANDROID_HOME` / `JAVA_HOME`）；复现脚本 `scripts/build-android.ps1` |
+| 结果 | ✅ BUILD SUCCESSFUL；335 tasks；debug 签名（Android debug keystore） |
+| 产物 | `release/Atelier67-v0.2.0-debug.apk`（22.31 MB）；包名 `studio.atelier67.app`；`versionName 0.2.0` / `versionCode 2`；minSdk 24 / targetSdk 36 / compileSdk 36 |
+| SHA-256 | `753e32e1d579c8bbbf67436bb74fb8644b71f18a3b2112c0af1087908fb70c3b`（本机 debug 构建；重新构建会因签名时间戳变化） |
+| 复现脚本 | `powershell -ExecutionPolicy Bypass -File scripts/build-android.ps1` 已验证：增量 16s，输出 APK 与 SHA-256 |
+| 静态校验 | `aapt2 dump badging`：label `Atelier 67`；权限仅 `INTERNET`、`VIBRATE`、AndroidX 动态接收器内部权限；未申请相册 / 蓝牙 / 位置权限（当前代码不需要；`@capacitor-community/media` 以 MediaStore 自有相册写入，待真机确认） |
+| 未验证 | 未安装到真机 / 模拟器；未测试相册保存、分享、状态栏、安全区、返回键、WebView 兼容性、性能与权限拒绝路径；未做 release 签名 / AAB；iOS 未编译 |
+| 备注 | 本机未安装 Android Studio / 模拟器镜像；`android/local.properties` 与 `release/` 均已 gitignore，不随仓库分发 |
+
 ---
 
 ## 3. QA 过程中发现并修复的问题
@@ -152,7 +168,7 @@
 | --- | --- | --- |
 | 真实 α6700 连接（Wi-Fi / USB / BLE） | ❌ 未测试 | 当前为演示；P1 需 Sony 授权与原生插件 |
 | 真实固件写入 | ❌ 未测试 / 未实现 | 仅官方渠道引导；演示流程不触碰硬件 |
-| Android 构建 & 真机 | ❌ 未编译 | 需 Android Studio + SDK 36；验证 `@capacitor-community/media` 保存相册、权限、返回键、状态栏 / 安全区、分享、触感、性能 |
+| Android 构建 & 真机 | ⚠️ **APK 已编译（v0.2.0 Debug，22.31 MB），未真机 / 模拟器验证** | 安装 `release/Atelier67-v0.2.0-debug.apk` 到 Android 7+ 真机；验证 `@capacitor-community/media` 保存相册、权限拒绝、返回键、状态栏 / 安全区、分享、触感、性能；再补 release 签名 / AAB |
 | iOS 构建 & 真机 | ❌ 未编译 | 需 macOS + Xcode；验证 SPM 插件、相册 add-only 权限、Web Share 回退、刘海 / 灵动岛安全区、Share 面板 |
 | 原生保存相册 / 分享 | ⚠️ 仅代码路径 | Web 端下载已验证；原生需实测；失败已设计回退系统分享 |
 | Web Share 实际分享 | ⚠️ 仅 API 可用性 | headless 下未完成真实系统分享；移动浏览器不同版本行为需验证 |

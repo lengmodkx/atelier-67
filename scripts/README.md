@@ -14,6 +14,7 @@
 | `test-*.mjs` | Playwright 验收脚本（使用本机 Edge）；运行方式与验收记录见 [docs/QA.md](../docs/QA.md)。多数访问 `http://127.0.0.1:5173`；`test-final.mjs` 访问 `4173`。 |
 | `check-links.py` | 校验 README 与 docs/*.md 的相对链接与图片是否存在，并统计精选截图数量。 |
 | `font-audit.mjs` | 运行态字号审计：统计 Home / Color / Camera / Editor / Showcase 中 `<10px` / `<11px` 文本分组，用于可读性回归（访问 `5173`）。 |
+| `build-android.ps1` | Windows 一键构建 Android Debug APK：写入 `android/local.properties`、调用 Gradle `assembleDebug`、复制到 `release/Atelier67-v<version>-debug.apk` 并输出 SHA-256。需 JDK 21 + Android SDK 36（`-Sdk` / `-Jdk` 可覆盖路径）。 |
 | `fonts-src/` | 原始 OFL 字体与许可文本（Noto Serif/Sans SC、Instrument Serif/Sans、DM Mono）。 |
 
 ## 复跑 QA

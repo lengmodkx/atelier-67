@@ -1,7 +1,6 @@
 # Atelier 67 · DESIGN.md
 
-> **Version** v0.2 “Cover Story” · 2026-12-27 · **Scope**: Web/PWA + Capacitor Android/iOS prototype  
-> **Status**: 可交互原型设计规范；不是官方 Sony 设计，不含未授权素材。  
+> **Version** v0.2 “Cover Story” · 2026-12-27 · **Status**: ✅ 已确认为当前制作基线（见 [docs/BASELINE.md](docs/BASELINE.md)）；可交互原型设计规范，不是官方 Sony 设计，不含未授权素材。 · **Scope**: Web/PWA + Capacitor Android/iOS prototype  
 > **Companion docs**: [README](README.md) · [PRODUCT](docs/PRODUCT.md) · [ARCHITECTURE](docs/ARCHITECTURE.md) · [QA](docs/QA.md) · [设计资源研究](docs/research/design-repos.md) · [参考站研究](docs/research/design-galleries.md)
 
 > **Design Read**：Reading this as a **mobile photo atelier for α6700 owners**, with an **editorial / darkroom** language, leaning toward **photo-magazine covers + contact-sheet artifacts + a live, tappable app** — not a SaaS landing page and not a generic filter app.
