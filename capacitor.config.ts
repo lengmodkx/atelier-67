@@ -4,7 +4,7 @@ const config: CapacitorConfig = {
   appId: 'studio.atelier67.app',
   appName: 'Atelier 67',
   webDir: 'dist',
-  backgroundColor: '#F2EDE3',
+  backgroundColor: '#F0EBE1',
   server: {
     androidScheme: 'https',
     cleartext: true,
@@ -17,6 +17,14 @@ const config: CapacitorConfig = {
     allowMixedContent: false,
   },
   plugins: {
+    // Capacitor 8 SystemBars: keep native inset padding for older WebViews (<140)
+    // instead of injecting CSS variables (which races the initial document load),
+    // and opt into edge-to-edge env() values when WebView >=140 is available.
+    SystemBars: {
+      insetsHandling: 'native',
+      style: 'LIGHT',
+      initialViewportFitValueHint: 'cover',
+    },
     SplashScreen: {
       launchShowDuration: 900,
       launchAutoHide: true,
@@ -27,7 +35,7 @@ const config: CapacitorConfig = {
     StatusBar: {
       overlaysWebView: true,
       style: 'LIGHT',
-      backgroundColor: '#F2EDE3',
+      backgroundColor: '#F0EBE1',
     },
     Media: {
       androidGalleryMode: false,

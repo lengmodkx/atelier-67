@@ -1,7 +1,7 @@
 # Atelier 67 产品白皮书
 
-> **版本** v0.2 “Cover Story” ｜ **日期** 2026-12-27 ｜ **构建** DEMO 0.2 原型（`studio.atelier67.app`）
-> **状态** 可交互原型 / P0 交付候选（v0.2 设计基线已确认）：Web/PWA 可运行；**Android Debug APK 已构建（未真机验证）**；iOS 工程已生成、未编译；未上架。
+> **版本** v0.2.1 “Cover Story” ｜ **日期** 2026-12-27 ｜ **构建** DEMO 0.2.1 原型（`studio.atelier67.app`）
+> **状态** 可交互原型 / P0 交付候选（v0.2 设计基线已确认）：Web/PWA 可运行；**Android Debug APK 已在 Android 16 模拟器跑通 19 项 E2E（真机待复核）**；iOS 工程已生成、未编译；未上架。
 > **配套**：[路线图](ROADMAP.md) ｜ [竞品与定位](research/competitive-product-brief.md) ｜ [α6700 技术与协议](research/sony-a6700-feasibility.md) ｜ [样片授权](research/asset-attribution.md)
 
 > 约定：`已实现`＝本机真实运行；`演示`＝可交互模拟，不接触真实相机；`规划`＝未实现。除注明外，价格、留存、成功率均为**假设或目标**，不是实测数据。
@@ -193,7 +193,7 @@ Wi-Fi 直连（PC Remote + PTP/IP 15740）、USB-C（PC Remote，演示速率 38
 | 3 | 导出不含 EXIF/ICC；图库分享为 960px；删除 LUT 后作品再编辑可能失败 | 专业交付与体验一致性受限 | 可选保留 EXIF、存全尺寸；P0.1 增加重装引导与全尺寸分享 |
 | 4 | Pro 为本地开关、`¥28` 占位、无 IAP；机内参考未逐枚真机比对 | 无法验证真实付费与直出效果 | 定价实验 + IAP；P1 实机校准 |
 | 5 | 官方口径仍需逐条复核：2.00 亮点已改为「配套 Creators' App 2.9.0+ / 通知」，App 内固件升级作为后续能力单列；SD 路径按 a6700 单 SD 卡槽表述；机内参考未逐枚实机比对 | 细节严谨性与直出效果 | 发布前对照 Sony 官方页逐条复核；P1 做配方 × 机内观感对照 |
-| 6 | Android Debug APK 已编译（未真机 / 模拟器验证）；iOS 未编译；测试为 Playwright 脚本 + 截图/下载物，断言较弱、无 CI/单测 | 无法真机验收 / 上架；回归靠人工 | Android 真机验收 + release 签名；macOS 编译 iOS；补引擎单测、强化断言与 CI |
+| 6 | Android 模拟器已验收（19 项 E2E）；真实手机未验证；iOS 未编译；测试为 Playwright / raw-CDP 脚本，无 CI/单测 | 无法上架；真实手机仍可能暴露 OEM / WebView 差异 | Android 真机复核 + release 签名；macOS 编译 iOS；补引擎单测、强化断言与 CI |
 | 7 | 无正式隐私政策/协议/ICP/软著/商标；无真实用户研究；单机型 TAM | 不能合规上架；JTBD 属假设；增长有天花板 | 30 天内补法务与 8–12 人访谈；P3 再评估跨机型 |
 
 **下一步**：**0–30 天**冻结 P0，补全尺寸分享与重装引导，补引擎单测与 E2E；复核 Sony 官方口径与机内参考；商标检索与隐私政策初稿；访谈 8–12 位 a6700 用户；准备 Command 申请并留资。**30–60 天**：企业主体与 Sony 沟通；`SonyLink` 接口 + Mock；Android USB PTP、iOS ImageCaptureCore PoC；真机环境就位；在 2027 PTP2 前确认协议路线。**60–90 天**：按第 6 周 Go/No-Go 决定 Beta 或 Plan B；若 No-Go，转 HEIC、导入引导、水印/边框与创作者预售。详见 [ROADMAP.md](ROADMAP.md)。

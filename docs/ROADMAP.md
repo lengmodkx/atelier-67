@@ -1,13 +1,13 @@
 # Atelier 67 落地路线图
 
-> **版本** v0.2 ｜ **日期** 2026-12-27 ｜ **构建** DEMO 0.2 ｜ **配套**：[产品白皮书](PRODUCT.md)、[设计系统](../DESIGN.md)、[α6700 可行性](research/sony-a6700-feasibility.md)、[竞品简报](research/competitive-product-brief.md)、[样片授权](research/asset-attribution.md)
+> **版本** v0.2.1 ｜ **日期** 2026-12-27 ｜ **构建** DEMO 0.2.1 ｜ **配套**：[产品白皮书](PRODUCT.md)、[设计系统](../DESIGN.md)、[制作基线](BASELINE.md)、[α6700 可行性](research/sony-a6700-feasibility.md)、[竞品简报](research/competitive-product-brief.md)、[样片授权](research/asset-attribution.md)
 > 文中工期、人数、阈值均为**建议估算或目标**，不是承诺或实测；Sony 页面、许可与协议以官方最新为准（核对日 2026-12-27）。
 
 ## 0. 结论与当前阶段
 
-**当前：P0 可演示，P1 未开始。** Web/PWA 端真实运行本地导入、配方、LUT、调色与导出；**Android Debug APK 已构建（v0.2.0，22.31 MB），待真机 / 模拟器验证**；iOS 工程已生成但未编译；均未上架；无真实相机连接、无 Sony 授权、无原生插件。
+**当前：P0 可演示，P1 未开始。** Web/PWA 端真实运行本地导入、配方、LUT、调色与导出；**Android Debug APK（v0.2.1，22.32 MB）已在 Android 16 模拟器跑通 19 项 E2E，待真机复核**；iOS 工程已生成但未编译；均未上架；无真实相机连接、无 Sony 授权、无原生插件。
 
-> **2026-12-27 更新**：v0.2 “Cover Story” 设计基线已确认（[BASELINE.md](BASELINE.md) / [DESIGN.md](../DESIGN.md)）；后续功能与内容迭代沿用该版本的设计语言与信息架构，视觉语法变更需按 BASELINE §2 评审。
+> **2026-12-27 更新**：v0.2 “Cover Story” 设计基线已确认（[BASELINE.md](BASELINE.md) / [DESIGN.md](../DESIGN.md)）；随后完成 v0.2.1 Android 模拟器验收（19 项 E2E，见 [QA §2.8](QA.md#28-android-模拟器验收v021--android-16--2026-12-27)），修复暗色系统栏、安全区注入竞态、导出说明、分享取消与相册校验。后续功能与内容迭代沿用该版本的设计语言与信息架构，视觉语法变更需按 BASELINE §2 评审。
 
 **三个判断**：① P1 的瓶颈不是界面，而是 **Sony 授权与原生 PTP 稳定性**；Command 仅企业、免费、可商用，a6700 无可用旧 ScalarWebAPI，直连只能走 PC Remote + PTP/IP（15740）或 USB PTP。② **2027 年 PTP2 风险已临近**（Command 2.02 提示部分机型可能失效）：PoC 首日核对 README，优先 PTP3，传输层可替换。③ 不押单一路径：授权不获批时，Plan B 放大 P0 真实价值（读卡器 / Creators' App→相册→本地导入→调色→导出 / SD 卡包），不发布未授权直连。
 
@@ -37,10 +37,10 @@
 | 引擎/调色台 | `cube.ts`、`color.ts`、`cpu.ts`、`render.ts`、`EditorScreen.tsx`；`scripts/test-editor.mjs`、`test-editor2.mjs`、`test-final.mjs`；`docs/screenshots/03-editor.png`、`04-editor-compare.png`、`06-export-options.png`；`.cube` 由 `test-sheets.mjs` 实时生成并校验 |
 | SD 卡包 | `sdPack.ts`、`lutTransfer.ts`；`scripts/test-market.mjs` 实时生成并校验 ZIP（`Private/Sony/PRO/LUT/*.cube` + README、ASCII 短名）；`docs/QA.md` §2.2 |
 | 相机/固件/指南/设置 | `CameraScreen`、`ConnectSheet`、`FirmwareScreen`、`GuideSheet`、`SettingsSheet`；`scripts/test-camera/sheets/final.mjs`；`docs/screenshots/18-camera.png`、`20-firmware.png`、`21-firmware-updating.png`、`22-firmware-done.png`、`23-settings.png`、`24-realdevice-guide.png` |
-| PWA/原生 | `vite.config.ts`、`dist/sw.js`、`manifest.webmanifest`；`capacitor.config.ts`、`android/*`、`ios/App/App/Info.plist`、`resources/*`、图标；构建通过（precache 85 项 / 9,482 KiB；JS 595 KB / gzip 192 KB）；`npx cap sync` 已同步最新 `dist`；**Android Debug APK 已构建**（`release/Atelier67-v0.2.0-debug.apk`，22.31 MB，`aapt2` 静态校验）；**未真机 / 模拟器验证、未 release 签名、无 AAB / IPA；iOS 未编译** |
-| 文档/测试 | 白皮书、路线图、研究 3 份、`docs/QA.md`、`docs/ARCHITECTURE.md`、`docs/LEGAL.md`、`docs/FEASIBILITY.md`；`docs/screenshots/` 27 张精选截图；12 个 Playwright 脚本；断言较弱、无 CI、无单测 |
+| PWA/原生 | `vite.config.ts`、`dist/sw.js`、`manifest.webmanifest`；`capacitor.config.ts`、`android/*`、`ios/App/App/Info.plist`、`resources/*`、图标；构建通过（precache 85 项 / 9,484 KiB；JS 582 KB / gzip 188 KB）；`npx cap sync` 已同步最新 `dist`；**Android Debug APK v0.2.1**（`release/Atelier67-v0.2.1-debug.apk`，22.32 MB，`aapt2`；**Android 16 模拟器 19 项 E2E 通过**，含相册 / MediaStore / Google Photos、分享、Photo Picker 本地导入、持久化、暗色系统栏）；**真机未验证、未 release 签名、无 AAB / IPA；iOS 未编译** |
+| 文档/测试 | 白皮书、路线图、制作基线、`DESIGN.md`、研究 5 份（含 2 份设计研究 + 18 张参考站截图）、`docs/QA.md`、`docs/ARCHITECTURE.md`、`docs/LEGAL.md`、`docs/FEASIBILITY.md`；`docs/screenshots/` 30 张 Web + 24 张 Android + 27 张 v0.1 基线；12 个 Web Playwright 脚本 + Android raw-CDP E2E；断言较弱、无 CI、无单测 |
 
-**判断**：按「本机完成导入→配方→微调→导出→回存/再编辑；`.cube`/ZIP 可生成；PWA 离线」已可外部试用；`docs/QA.md` 记录了 Web/PWA 端自动化验收（0 控制台错误；导出 1080p、原图导出、`.cube`/ZIP、PWA 离线等），但均在浏览器模拟环境完成。按「可上架、可真机、可自动回归」尚缺原生编译、真机测试、强断言测试与合规材料。**P0 不是上线，是获取真实反馈的起点。**
+**判断**：按「本机完成导入→配方→微调→导出→回存/再编辑；`.cube`/ZIP 可生成；PWA 离线；Android 模拟器可安装运行」已可外部试用；`docs/QA.md` 记录了 Web/PWA 自动化验收与 Android 16 模拟器 19 项 E2E（相册真实写入、MediaStore、Google Photos 相簿、分享、本地导入、持久化、返回键、暗色系统栏）。按「可上架、可真机、可自动回归」尚缺真实手机矩阵、iOS 构建、强断言测试、CI 与合规材料。**P0 不是上线，是获取真实反馈的起点。**
 
 ## 3. P1 真机导入
 

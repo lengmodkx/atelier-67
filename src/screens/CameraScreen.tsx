@@ -412,7 +412,7 @@ export function CameraScreen() {
           <div className="cam-foot-line">
             <span className="status-dot" />
             <span>演示相机 · ILCE-6700 / FW {device.firmware} / 电池 {device.battery}%</span>
-              <span className="mono">DEMO BUILD 0.2</span>
+              <span className="mono">DEMO BUILD 0.2.1</span>
           </div>
           <p>
             独立开发，非 Sony 官方应用。Sony、α、ILCE 是 Sony Corporation 的商标。真机固件包与升级操作请以 Sony

@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, SystemBars, SystemBarsStyle, registerPlugin } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
@@ -6,6 +6,12 @@ import { Share } from '@capacitor/share';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { Media } from '@capacitor-community/media';
+
+/** App-owned Android helper (registered in MainActivity) for window background tints. */
+interface AppChromePlugin {
+  setWindowBackground(options: { color: string }): Promise<void>;
+}
+const AppChrome = registerPlugin<AppChromePlugin>('AppChrome');
 
 export function isNativeApp(): boolean {
   try {
@@ -43,8 +49,11 @@ export async function initNativeChrome(): Promise<void> {
   if (!isNativeApp()) return;
   try {
     await StatusBar.setStyle({ style: Style.Light });
+    await SystemBars.show();
+    await SystemBars.setStyle({ style: SystemBarsStyle.Light });
     if (Capacitor.getPlatform() === 'android') {
-      await StatusBar.setBackgroundColor({ color: '#F2EDE3' });
+      await StatusBar.setBackgroundColor({ color: '#F0EBE1' });
+      await AppChrome.setWindowBackground({ color: '#F0EBE1' }).catch(() => undefined);
     }
   } catch {
     /* noop */
@@ -61,8 +70,37 @@ export async function setStatusBarTheme(theme: 'light' | 'dark'): Promise<void> 
   try {
     // Capacitor naming: Style.Light = dark text on light backgrounds; Style.Dark = light text on dark.
     await StatusBar.setStyle({ style: theme === 'dark' ? Style.Dark : Style.Light });
+    await SystemBars.setStyle({ style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
     if (Capacitor.getPlatform() === 'android') {
-      await StatusBar.setBackgroundColor({ color: theme === 'dark' ? '#0E0D0C' : '#F2EDE3' });
+      await StatusBar.setBackgroundColor({ color: theme === 'dark' ? '#0B0A09' : '#F0EBE1' });
+    }
+  } catch {
+    /* noop */
+  }
+}
+
+/**
+ * The editor is a full-screen darkroom. Rather than hiding the bars (which triggers
+ * Android's first-run "Viewing full screen" overlay), we keep them and tint the
+ * window behind the WebView dark, with light icons. On light pages the strips return
+ * to the paper colour. Android 15+ ignores StatusBar.setBackgroundColor(), hence the
+ * AppChrome helper; on iOS the bars overlay the WebView and only icon style is needed.
+ */
+export async function setEditorChrome(active: boolean): Promise<void> {
+  if (!isNativeApp()) return;
+  try {
+    await SystemBars.setStyle({ style: active ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
+    await StatusBar.setStyle({ style: active ? Style.Dark : Style.Light });
+    if (active) {
+      if (Capacitor.getPlatform() === 'android') {
+        await AppChrome.setWindowBackground({ color: '#0B0A09' }).catch(() => undefined);
+        await StatusBar.setBackgroundColor({ color: '#0B0A09' });
+      }
+    } else {
+      if (Capacitor.getPlatform() === 'android') {
+        await AppChrome.setWindowBackground({ color: '#F0EBE1' }).catch(() => undefined);
+        await StatusBar.setBackgroundColor({ color: '#F0EBE1' });
+      }
     }
   } catch {
     /* noop */
@@ -197,7 +235,11 @@ export async function shareBlobFile(blob: Blob, filename: string, title?: string
     try {
       await shareNativeBlob(blob, filename, title);
       return { mode: 'share', message: '已打开系统分享面板' };
-    } catch {
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e ?? '');
+      if (/cancel/i.test(msg)) {
+        return { mode: 'cancelled', message: '已取消分享' };
+      }
       throw new Error('无法打开分享面板');
     }
   }

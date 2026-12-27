@@ -1550,9 +1550,11 @@ export function EditorScreen() {
               <div className="ed-done-note">
                 <Info size={12} />
                 <span>
-                  {exportDeliveryMsg?.includes('相册')
-                    ? '已尝试保存到系统相册；若未找到，请检查相册写入权限，或用下方按钮分享 / 再次保存。'
-                    : '桌面浏览器会下载到默认下载目录；手机浏览器可点下方按钮分享到相册或文件。'}
+                  {exportDeliveryMsg?.startsWith('已保存到相册')
+                    ? '已保存到系统相册「Atelier 67」；可在相册 / Google Photos 的「Atelier 67」相簿中查看。若未立即出现，可稍等片刻或用下方按钮再次保存 / 分享。'
+                    : exportDeliveryMsg?.includes('分享')
+                      ? '已打开系统分享面板；可选择保存到相册或发送到其他应用。'
+                      : '桌面浏览器会下载到默认下载目录；手机浏览器可点下方按钮分享到相册或文件。'}
                 </span>
               </div>
             </div>

@@ -1,7 +1,7 @@
 {
   "name": "atelier-67",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Atelier 67 — 为 Sony α6700 而生的随身影像工坊",
   "type": "module",
   "scripts": {

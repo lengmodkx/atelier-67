@@ -180,6 +180,7 @@ Imported / Custom .cube ────┼─ baseLut(33³) ─ composeLut(adjustme
 - **字体**：`scripts/fonts-src/` 保存 OFL 源文件；`scripts/subset_fonts.py` 扫描 `src/**` 中所有出现的字符，用 fontTools 子集化为 7 个 woff2 到 `public/fonts/`（约 0.8 MB），`@font-face` 中声明 unicode-range；文案改动后重跑脚本。这样离线、无外部字体请求，中文与拉丁字形统一。
 - **样式**：原生 CSS 变量与模块文件（无 Tailwind / CSS-in-JS）；`tokens.css` 定义纸色、墨色、朱红、绿、金、字体、圆角、阴影与缓动；深色编辑器有独立 token。所有动画支持 `prefers-reduced-motion`。触控目标 ≥ 36–44px；抽屉 / 弹窗有 `role="dialog"`、`aria-modal`、Esc 关闭与焦点恢复；主要按钮有可读 `aria-label`。
 - **v0.2 “Cover Story” 设计层**：`src/styles/redesign.css` 最后加载，重定 tokens（纸/墨/行动红/安全灯橙）、四类字体角色、矩形主按钮、6px 方标签、下划线 Tabs、Home 封面 / Camera Ledger / Contact Strip / LUT 暗房段、可读性下限与对比；`showcase.css` 重写为「照片封面 + 胶片条 + 真实手机」。`public/hero/` 为 `scripts/generate_heroes.ts` 用同一色彩引擎预渲染的 6 张封面与 12 张缩略图（避免首屏闪烁、保证宣传面与产品一致）。Sheet 增加 Tab 焦点陷阱与焦点恢复，Editor 对比手柄支持键盘（←/→/Home/End）与 44px 热区，配方名输入增加 IME Enter 守卫。完整规范见 [`DESIGN.md`](../DESIGN.md)；v0.1 → v0.2 差异与参考取舍见其 §1、§10。
+- **Android 原生系统栏（v0.2.1）**：Capacitor 8 `SystemBars.insetsHandling: 'native'` 避免安全区 CSS 注入竞态（WebView 133 走原生内边距；≥140 走 `viewport-fit=cover` + `env()`）。`android/.../AppChromePlugin.java` 设置 `decorView` / WebView 窗口底色：调色台进入暗房时系统栏与页面同为 `#0B0A09` + 浅色图标，浅色页恢复纸色 + 深色图标；`windowBackground` 设为 `#F0EBE1`。不隐藏系统栏，避免 Android 首次「Viewing full screen」提示。`Media` 写入 app 相册 `Android/media/<pkg>/Atelier 67` 并进 MediaStore；分享取消识别为 `cancelled`。
 - **图片与版权**：样片静态存放于 `public/samples/`；全部 `crossOrigin=anonymous` 读取，不引入外部图床，避免离线 / CORS / 隐私问题。
 
 ---
@@ -190,12 +191,12 @@ Imported / Custom .cube ────┼─ baseLut(33³) ─ composeLut(adjustme
 
 | 能力 | 实现 | Web 回退 | 状态 |
 | --- | --- | --- | --- |
-| 保存作品到相册 | Android：`Media.createAlbum('Atelier 67')` → `getAlbums()` → `Media.savePhoto({path: dataURL, albumIdentifier})`；iOS：`Media.savePhoto({path: dataURL})`（add-only） | 触发 `<a download>` | 已接入；待真机验收 |
-| 分享作品 | 写入 `Directory.Cache/exports/`（base64）→ `Share.share({files:[uri]})` | `navigator.share({files})` → 失败回退下载 | 已接入 |
+| 保存作品到相册 | Android：`Media.createAlbum('Atelier 67')` → `getAlbums()` → `Media.savePhoto({path: dataURL, albumIdentifier})`；文件落在 `Android/media/studio.atelier67.app/Atelier 67` 并经 MediaStore 索引（Google Photos 显示「Atelier 67」相簿）；iOS：`Media.savePhoto({path: dataURL})`（add-only） | 触发 `<a download>` | Android 16 模拟器已验证（1334×2000 / 702 KB / MediaStore / Google Photos）；真机待复核 |
+| 分享作品 | 写入 `Directory.Cache/exports/`（base64）→ `Share.share({files:[uri]})`；取消 → `{mode:'cancelled'}`（不弹错误） | `navigator.share({files})` → 失败回退下载 | Android 模拟器已验证（ChooserActivity + 取消）；真机待复核 |
 | 导出 `.cube` / ZIP | 写入缓存 → 系统分享面板（可存「文件」） | 直接下载 | 已接入 |
-| 状态栏 | 浅色页 `Style.Light`（深色文字）/ 调色台 `Style.Dark`；Android 背景色同步 | 无 | 已接入；待真机验收 |
+| 状态栏 / 系统栏 | 浅色页 `SystemBars.setStyle(Light)` + 纸色窗口底；调色台 `Dark` + `#0B0A09`（`AppChromePlugin` 设窗口底色，兼容 Android 15+ edge-to-edge）；`StatusBar` 仅作旧系统兼容 | 无 | Android 16 模拟器已验证（暗色编辑器无白条 / 无全屏提示）；WebView ≥140 待真机复核 |
 | 启动屏 / 返回键 / 触感 | `SplashScreen.hide`；`App.backButton` 路由回退；`Haptics.impact` | 无（Esc 关闭） | 已接入 |
-| 相册保存失败 | 自动回退到系统分享；UI 提示权限 / 再次保存 | — | 已实现 |
+| 相册保存失败 | 自动回退到系统分享；UI 提示权限 / 再次保存 | — | 已实现（模拟器走成功路径；失败回退待真机验证） |
 
 ### 6.2 计划的 Sony 适配器（P1）
 
@@ -243,7 +244,7 @@ export interface SonyA6700Bridge {
 - **导出**：分块异步 + 进度；1080px 导出约 0.7MP，实测在 headless Edge 中数秒内完成（含解码 / 编码 / 入库）；原始尺寸上限 4096，避免移动端内存峰值。
 - **缓存**：Look 预览上限 180 项，超限逐出并 revoke object URL；`blobUrls` 在删除时 revoke；`resetDemo` 清空 IDB。
 - **持久化风险**：localStorage 仅存索引与元数据；图库极大时索引会增长（当前量级无问题）；IndexedDB 配额满时导入会失败并提示错误；PWA 预缓存约 7.3 MB（含 5 MB 样片）。
-- **构建**：`tsc --noEmit && vite build`；v0.2 主 JS 约 595 KB（gzip 192 KB），CSS 约 180 KB（gzip 32 KB）；PWA 预缓存 85 项 / 约 9.5 MB（含 14 张样片、6 张封面、12 张缩略图、字体）；无运行时 CDN 依赖。
+- **构建**：`tsc --noEmit && vite build`；v0.2.1 主 JS 约 582 KB（gzip 188 KB），CSS 约 176 KB（gzip 31 KB）；PWA 预缓存 85 项 / 约 9.5 MB（含 14 张样片、6 张封面、12 张缩略图、字体）；无运行时 CDN 依赖。
 
 ---
 

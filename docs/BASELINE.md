@@ -1,6 +1,6 @@
-# Atelier 67 · 制作基线（v0.2 “Cover Story”）
+# Atelier 67 · 制作基线（v0.2.1 “Cover Story”）
 
-> **状态**：已确认（2026-12-27）｜ **基线**：tag `v0.2.0`（含 Android Debug 构建；`git log` 为准）｜ **对应设计规范**：[DESIGN.md](../DESIGN.md)  
+> **状态**：已确认（2026-12-27）｜ **基线**：tag `v0.2.1`（含 Android 模拟器验收；`git log` 为准）｜ **对应设计规范**：[DESIGN.md](../DESIGN.md)  
 > **一句话**：后续功能与内容迭代沿用 v0.2 的设计语言、信息架构与真实/演示边界；改动范围按本文 §2 的「自由 / 需评审」执行。
 
 ---
@@ -15,10 +15,10 @@
 | 移动端 IA | 4-Tab：首页 / 色彩 / 图库 / 相机；调色台全屏；连接 / 配方 / LUT 包 / 照片 / 设置 / 指南 Sheet；固件中心整屏 | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | 功能范围 | 真实：本地导入（EXIF、IndexedDB）、12 配方、4 组 18 LUT、真实 `.cube`、CPU 3D LUT、对比 / 微调、JPEG 导出（≤4096 / 2048 / 1080）、作品回存 / 再编辑 / 级联删除、自定义配方、SD 卡 ZIP、PWA 离线。演示：连接、相机胶卷、固件升级、Pro 解锁 | [README](../README.md)、[QA.md](QA.md) |
 | 真机边界 | 今天：读卡器 / Creators' App → 本地导入 → 调色 → 导出；真机直连 = P1（Sony Camera Remote Command 企业授权 + 原生插件 + 实机）；固件仅官方通道；照片无机内 LUT；BLE 不传图 | [FEASIBILITY.md](FEASIBILITY.md)、[ROADMAP.md](ROADMAP.md) |
-| 质量基线 | typecheck / build / cap sync 通过；12 个 Playwright 流程通过；30 张 v0.2 截图 + 27 张 v0.1 基线；PWA 离线；对比度 / 字号审计记录；Sheet 焦点陷阱、IME 守卫、Compare 键盘；**Android Debug APK 已构建**（`release/Atelier67-v0.2.0-debug.apk`，v0.2.0 / 22.31 MB，gitignored 本机交付物，未真机验证） | [QA.md](QA.md) |
+| 质量基线 | typecheck / build / cap sync 通过；12 个 Web Playwright 流程通过；**Android 16 模拟器 19 项 E2E 通过**（v0.2.1）；30 张 v0.2 截图 + 27 张 v0.1 基线 + 24 张模拟器截图；PWA 离线；对比度 / 字号审计记录；Sheet 焦点陷阱、IME 守卫、Compare 键盘；**Android Debug APK**（`release/Atelier67-v0.2.1-debug.apk`，v0.2.1 / 22.32 MB，gitignored 本机交付物，模拟器已验证、真机待复核） | [QA.md](QA.md) |
 | 内容资产 | 12 枚原创配方、18 枚 LUT、14 张 Unsplash 样片、6 张封面 + 12 张缩略图（引擎预渲染）；作者与故事为演示设定 | [LEGAL.md](LEGAL.md)、[asset-attribution](research/asset-attribution.md) |
 
-**不在基线内 / 仍未完成**：Android 真机 / 模拟器实测、iOS 编译与真机、真实相机直连、固件远程写入、账号 / 云 / 支付 / 创作者市场、HEIC / ARW、低端机性能基线、读屏全量审计、正式隐私政策与商标注册。详见 [ROADMAP](ROADMAP.md) 与 [QA §4](QA.md#4-未覆盖--待实机验证)。
+**不在基线内 / 仍未完成**：Android 真机实测（模拟器已完成）、iOS 编译与真机、真实相机直连、固件远程写入、账号 / 云 / 支付 / 创作者市场、HEIC / ARW、低端机性能基线、读屏全量审计、正式隐私政策与商标注册。详见 [ROADMAP](ROADMAP.md) 与 [QA §4](QA.md#4-未覆盖--待实机验证)。
 
 ---
 
@@ -49,10 +49,21 @@
 
 ### 现在就可以（不等 Sony 授权）
 
-1. **原生真机验收**：Android Debug APK 已构建（`release/Atelier67-v0.2.0-debug.apk`，22.31 MB）；安装到 Android 7+ 真机验证相册保存 / 分享 / 状态栏 / 安全区 / 返回键 / 性能；iOS 在 macOS + Xcode 构建并走 TestFlight；修复差异后回到 [QA §6](QA.md#6-发布前必须完成的验收门)，再补 release 签名 / AAB。
+1. **Android 真机复核 + iOS 构建**：Android 16 模拟器已跑通 19 项 E2E（见 [QA §2.8](QA.md#28-android-模拟器验收v021--android-16--2026-12-27)）；把 `release/Atelier67-v0.2.1-debug.apk` 装到 Android 7+ 真机，重点核对 OEM 相册 / IME / 手势返回 / WebView ≥140 / 性能；iOS 在 macOS + Xcode 构建并走 TestFlight；修复差异后回到 [QA §6](QA.md#6-发布前必须完成的验收门)，再补 release 签名 / AAB。
 2. **PWA 发布**：`dist/` 部署到静态托管（HTTPS），验证安装、离线、更新与移动浏览器分享；作为不依赖商店的试用通道。
 3. **内容与可读性**：正文提到 14px、长说明折叠；补配方「机内直出 vs App LUT」对照；扩充 4–8 枚配方 / 1 个 LUT 包；补品牌情绪板与商店截图模板。
 4. **小步体验**：全尺寸分享、LUT 重装引导、导出队列 / 批量导出、空态与错误提示细化；为后续真机导入预留 `SonyLink` 接口与 Mock（不改 UI 主路径）。
+
+**Android 模拟器复跑（本机已建 AVD）**：
+
+```powershell
+# 1) 启动 AVD（Pixel 7 / Android 16 / API 36 / Google APIs；无窗口）
+& "D:\develop\android-sdk\emulator\emulator.exe" -avd atelier67_api36 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 4096 -cores 6
+# 2) 另一终端：清数据 → 安装 v0.2.1 → 启动 → raw-CDP 19 项 E2E
+powershell -ExecutionPolicy Bypass -File scripts/run-android-test.ps1
+```
+
+证据：`docs/screenshots/android/`（24 张，含暗色编辑器、导出结果、分享面板、Photo Picker、本地导入、Google Photos 相簿、持久化）；结果与残余项见 [QA §2.8](QA.md#28-android-模拟器验收v021--android-16--2026-12-27)。
 
 ### 需要外部条件（按 [ROADMAP](ROADMAP.md) 推进）
 
@@ -72,6 +83,7 @@
 ## 4. 下一次交付的 Definition of Done（建议）
 
 - [ ] Android 真机（≥1 台）+ iOS 真机（≥1 台，含刘海 / 灵动岛）完成 [QA §6](QA.md#6-发布前必须完成的验收门) 核心路径；相册保存、分享、权限拒绝、安全区、返回键通过。
+- [x] Android 16 模拟器 19 项 E2E 通过（v0.2.1）；真机复核 OEM 差异后记录修复。
 - [ ] 原生构建产物可复现（Debug APK / TestFlight 构建号），版本号 `0.2.x`；`npx cap sync` 后与 `dist` 一致。
 - [ ] `typecheck` / `build` / 12 流程 / PWA 离线 / 新截图通过；新增改动同步 DESIGN.md（若涉及）与 QA。
 - [ ] 任何真机 / 固件相关文案经 FEASIBILITY / LEGAL 复核；演示与真实在 UI、数据、文档三处一致。

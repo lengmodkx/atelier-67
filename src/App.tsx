@@ -6,7 +6,7 @@ import { StatusBar } from './components/StatusBar';
 import { TabBar } from './components/TabBar';
 import { ToastStack } from './components/ToastStack';
 import { useIsDesktop } from './hooks/useMediaQuery';
-import { initNativeChrome, onNativeBack, setStatusBarTheme } from './native/bridge';
+import { initNativeChrome, onNativeBack, setEditorChrome } from './native/bridge';
 import { CameraScreen } from './screens/CameraScreen';
 import { ColorScreen } from './screens/ColorScreen';
 import { EditorScreen } from './screens/EditorScreen';
@@ -79,7 +79,7 @@ function AppContent({ showChrome }: { showChrome: boolean }) {
   }, [bootHold]);
 
   useEffect(() => {
-    void setStatusBarTheme(editor ? 'dark' : 'light');
+    void setEditorChrome(Boolean(editor));
   }, [editor]);
 
   useEffect(() => {
