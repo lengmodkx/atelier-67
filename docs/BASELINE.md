@@ -17,6 +17,7 @@
 | 真机边界 | 今天：读卡器 / Creators' App → 本地导入 → 调色 → 导出；真机直连 = P1（Sony Camera Remote Command 企业授权 + 原生插件 + 实机）；固件仅官方通道；照片无机内 LUT；BLE 不传图 | [FEASIBILITY.md](FEASIBILITY.md)、[ROADMAP.md](ROADMAP.md) |
 | 质量基线 | typecheck / build / cap sync 通过；12 个 Web Playwright 流程通过；**Android 16 模拟器 19 项 E2E 通过**（v0.2.1）；30 张 v0.2 截图 + 27 张 v0.1 基线 + 24 张模拟器截图；PWA 离线；对比度 / 字号审计记录；Sheet 焦点陷阱、IME 守卫、Compare 键盘；**Android Debug APK**（`release/Atelier67-v0.2.1-debug.apk`，v0.2.1 / 22.32 MB，gitignored 本机交付物，模拟器已验证、真机待复核） | [QA.md](QA.md) |
 | 内容资产 | 12 枚原创配方、18 枚 LUT、14 张 Unsplash 样片、6 张封面 + 12 张缩略图（引擎预渲染）；作者与故事为演示设定 | [LEGAL.md](LEGAL.md)、[asset-attribution](research/asset-attribution.md) |
+| 许可 | **MIT + NO CLAUDE License（MITNC-1.0）**：非 Excluded Party 享 MIT 风格权利（含商用）；Anthropic / Claude 排除；第三方素材（Unsplash、OFL 字体、参考站截图、开源依赖）各自许可；source-available，非 OSI 开源 | [LICENSE](../LICENSE)、[LEGAL §0](LEGAL.md#0-项目许可mit--no-claude-mitnc-10) |
 
 **不在基线内 / 仍未完成**：Android 真机实测（模拟器已完成）、iOS 编译与真机、真实相机直连、固件远程写入、账号 / 云 / 支付 / 创作者市场、HEIC / ARW、低端机性能基线、读屏全量审计、正式隐私政策与商标注册。详见 [ROADMAP](ROADMAP.md) 与 [QA §4](QA.md#4-未覆盖--待实机验证)。
 
@@ -39,6 +40,7 @@
 - 新增字体族、改变四类字体分工、引入新强调色或大面积渐变 / 玻璃 / 3D。
 - 改变主 CTA 语义或全局按钮形态、重新引入图面多标签 / 满屏胶囊。
 - 商业 / 合规相关承诺（价格、Pro 权益、Sony 授权表述、固件能力、隐私数据流）。
+- 更改项目许可（`LICENSE` / No Claude 条款）、新增开源许可或放宽 AI 使用限制。
 - 任何可能被理解为「已支持真机 / 可刷机」的文案或演示状态。
 
 > 评审方式：先在 [DESIGN.md](../DESIGN.md) 写清变更理由与影响面，跑 §11 Pre-Flight；涉及用户流程的补 [QA.md](QA.md) 用例与 390 / 1440 截图；涉及真机 / 固件 / 法务的同步 [FEASIBILITY](FEASIBILITY.md)、[ROADMAP](ROADMAP.md)、[LEGAL](LEGAL.md)。**不要把演示写成真实；不要把未验证的能力放进主路径。**

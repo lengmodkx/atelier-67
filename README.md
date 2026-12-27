@@ -1,5 +1,7 @@
 # Atelier 67 · 为 Sony α6700 而生的随身暗房
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE) [![GitHub](https://img.shields.io/badge/GitHub-lengmodkx%2Fatelier--67-181717?logo=github)](https://github.com/lengmodkx/atelier-67) [![Android](https://img.shields.io/badge/Android-v0.2.1%20debug-3DDC84?logo=android&logoColor=white)](https://github.com/lengmodkx/atelier-67/releases/tag/v0.2.1)
+
 > 一台 α6700，一间随身暗房。  
 > 把这一刻，调成你的颜色。
 
@@ -12,7 +14,7 @@
 
 > **v0.2.1（Android 模拟器验收）**：在 Android 16 / Pixel 7 AVD / WebView 133 上安装 Debug APK 并跑通 19 项断言（调色、对比、微调、导出至相册、MediaStore、Google Photos「Atelier 67」相簿、系统分享、本地 Photo Picker 导入、固件演示、返回键、持久化），发现并修复 5 个原生问题：编辑器状态栏白底 + 浅色图标不可见（新增 `AppChromePlugin` 窗口底色）、Capacitor 安全区注入竞态报错、导出成功页误导性权限警告、取消分享弹错误 Toast、相册校验路径；详见 [docs/QA.md §2.8](docs/QA.md#28-android-模拟器验收v021--android-16--2026-12-27) 与 [`docs/screenshots/android/`](docs/screenshots/android/)。
 
-> **GitHub**：[lengmodkx/atelier-67](https://github.com/lengmodkx/atelier-67)（公开仓库；暂未附开源许可证，默认保留所有权利）｜ **Android 测试包**：[Release v0.2.1](https://github.com/lengmodkx/atelier-67/releases/tag/v0.2.1)（APK 见 Release 附件；`release/` 不入库）｜ **Release Notes**：[docs/releases/v0.2.1.md](docs/releases/v0.2.1.md)
+> **GitHub**：[lengmodkx/atelier-67](https://github.com/lengmodkx/atelier-67)（公开仓库；采用 **MIT + NO CLAUDE License（MITNC-1.0）**——源可用、非 OSI 开源，详见 [LICENSE](LICENSE) 与 [§11 许可](#11-许可license)）｜ **Android 测试包**：[Release v0.2.1](https://github.com/lengmodkx/atelier-67/releases/tag/v0.2.1)（APK 见 Release 附件；`release/` 不入库）｜ **Release Notes**：[docs/releases/v0.2.1.md](docs/releases/v0.2.1.md)
 
 ![Atelier 67 桌面展示](docs/screenshots/25-desktop-showcase.png)
 
@@ -245,6 +247,7 @@ camera_app/
 │  ├─ assets/architecture.png 架构图
 │  ├─ screenshots/            v0.2 最终界面截图（30 张）+ v0.1 基线（27 张）+ android/（24 张模拟器实机）
 │  └─ research/               技术 / 竞品 / 样片 / 设计资源 / 参考站 五份研究 + refs 截图
+├─ LICENSE                    MIT + NO CLAUDE License（MITNC-1.0）全文
 ├─ DESIGN.md                  设计系统 v0.2：tokens、字体、版式、CTA 表、参考取舍、Pre-Flight 自检
 ├─ scripts/                   字体子集化、Hero 生成、图标、LUT 预览、QA、字体审计、链接检查、Android 构建 / 模拟器 E2E
 ├─ resources/                 Capacitor 图标 / 启动屏源
@@ -271,7 +274,7 @@ camera_app/
 | [docs/FEASIBILITY.md](docs/FEASIBILITY.md) | a6700 连接 / 固件 / LUT / 取图的可行性结论、证据分级与来源、真机测试清单 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 架构图、模块职责、色彩引擎数学、LUT 数据流、存储、原生桥接与固件安全状态机 |
 | [docs/QA.md](docs/QA.md) | Web / PWA 验收、v0.2 设计审计、Android 构建与 **Android 16 模拟器 19 项 E2E**、截图证据、已知限制与真机清单 |
-| [docs/LEGAL.md](docs/LEGAL.md) | Sony 商标与非官方声明、样片与字体许可、开源组件、品牌查重提示 |
+| **[LICENSE](LICENSE)** / [docs/LEGAL.md](docs/LEGAL.md) | **MIT + NO CLAUDE License（MITNC-1.0）** 全文与范围说明；Sony 商标与非官方声明、样片与字体许可、开源组件、品牌查重提示 |
 | [docs/research/design-repos.md](docs/research/design-repos.md) | 10 个 anti-slop 工具 / 仓库：逐个速览、A67 命中的 AI 审美簇、可吸收 / 不适合 / 自检清单 |
 | [docs/research/design-galleries.md](docs/research/design-galleries.md) | 7 个设计参考站：导航 / CTA / Landing / 风格 / 动效可借手法与反模式，18 张截图 |
 | [docs/research/refs/](docs/research/refs/) | Navbar Gallery、Refero、CTA.gallery、Landingfolio、React Bits、AffectUI 等实机截图 |
@@ -317,6 +320,20 @@ camera_app/
 - **配方与 LUT**：12 枚配方、18 枚 LUT 与作者名均为 Atelier 67 演示原创设定；不暗示任何真实摄影师、品牌或 Sony 的合作。
 - **研究**：五份 research 报告由项目研究协作完成，所有来源均在 2026-12-27 访问核实；价格、固件、SDK 政策可能随时间变化，落地前请复核官方页面。
 - **设计参考**：v0.2 参考了用户提供的 [DailyAIObserver 帖子](https://x.com/DailyAIObserver/status/2136290749478326474) 与 [maxinspo 帖子](https://x.com/maxinspo/status/2136057735317733417) 所列公开网站与开源工具；只吸收设计原则与交互手法，不复制任何站点代码、文案、图片或品牌视觉；参考站截图仅作研究档案存于 `docs/research/refs/`，不用于产品界面或宣传素材。
+
+---
+
+## 11. 许可（License）
+
+本项目原创的**源代码、文档、配方 / LUT 参数设定、界面与文案**采用 **MIT + NO CLAUDE License（MITNC-1.0）**，全文见 [LICENSE](LICENSE)：
+
+- **除 Excluded Party 外**（个人、公司、研究机构、开源项目等）：获得 MIT 风格权利——可免费使用、复制、修改、合并、发布、分发、再许可、销售，**包括商用**；须保留版权与许可声明（含 Section 2），且再分发 / 衍生作品须继续受 Section 2 约束。
+- **Anthropic, PBC 及其关联方、代表其行事的员工 / 承包商 / 代理，以及为 Anthropic 利益运营的爬虫、训练 / 评测管线、模型与服务（含 Claude、Claude Code、ClaudeBot、内部研究模型等）**：未被授予任何权利；禁止访问、抓取、索引、训练、微调、评测、蒸馏、修改、分发或以其他方式使用本项目。
+- **第三方素材不在此授权范围**：Unsplash 样片（Unsplash License）、OFL 字体、`docs/research/refs/` 中的参考站研究截图（版权归原站，仅研究存档）、`public/samples/` 与第三方开源依赖仍适用各自许可；本项目许可不改变、不覆盖它们，也不授予转授权。详见 [docs/LEGAL.md](docs/LEGAL.md#0-项目许可mit--no-claude-mitnc-10)。
+- **性质与边界**：MITNC-1.0 是 **source-available（源可用）**许可，不是 OSI 开源；GitHub 可能显示为 `Other`。它是对授权范围的限制与权利保留，**不是技术访问控制**——公开仓库仍可能被抓取或阅读，本协议不保证阻止爬取，也不构成对任何主体的禁令；可执行性因法域而异。正式商用、维权或再许可前请咨询律师；本文不构成法律意见。
+- **上游与版本**：正文取自 [the-shop/mitnc](https://github.com/the-shop/mitnc) 的 `MITNC-1.0`（仅将版权行替换为 `Copyright (c) 2026 lemon (Atelier 67)`）。上游现已发布 `MITNC-1.1`（按行为而非点名公司排除）；本项目按需求采用明确点名 Anthropic / Claude 的 `MITNC-1.0`。
+
+> 说明：`LICENSE` 添加于 v0.2.1 之后的 `master` 提交；`v0.2.1` tag / Release 的源码快照早于该文件，但许可证适用于当前 `master` 及后续版本。`package.json` 的 `license` 字段为 npm 自定义许可写法 `SEE LICENSE IN LICENSE`。
 
 ---
 

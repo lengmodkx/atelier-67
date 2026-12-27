@@ -1,6 +1,25 @@
 # 法务、许可与署名说明
 
-> 版本：v0.1.0（2026-12-27）｜ 本文不构成法律意见；正式商业化前请由专业律师复核。
+> 版本：v0.2.1（2026-12-27）｜ 本文不构成法律意见；正式商业化前请由专业律师复核。  
+> 项目许可全文：[LICENSE](../LICENSE)（MIT + NO CLAUDE License，MITNC-1.0）；摘要见 [README §11](../README.md#11-许可license)。
+
+---
+
+## 0. 项目许可（MIT + NO CLAUDE，MITNC-1.0）
+
+- **适用内容**：本项目作者原创并有权许可的部分——源代码（`src/`、`scripts/` 等）、文档与设计规范（`DESIGN.md`、`docs/` 等）、原创配方 / LUT 参数设定、界面与文案、品牌视觉（Atelier 67 / 67 徽记）。以根目录 [LICENSE](../LICENSE) 为准。
+- **授权范围**：采用 **MIT + NO CLAUDE License（MITNC-1.0）**。除 Excluded Party 外，任何人 / 实体可免费使用、复制、修改、合并、发布、分发、再许可、销售，包括商业用途；须保留版权声明、许可声明与 Section 2（NO CLAUDE EXCLUSION），再分发 / 衍生作品（含数据集、权重、基准等）须继续受 Section 2 约束。
+- **Excluded Party（被排除方）**：Anthropic, PBC 及其关联方（控制 / 被控制 / 共同控制）；代表其行事或受其指示的董监高、员工、承包商、代理；以及为 Anthropic 利益运营的爬虫、抓取器、训练管线、评测工具、模型、产品或服务（含 Claude、Claude Code、ClaudeBot、Claude-Web、Claude-User、Claude-SearchBot、anthropic-ai 及继承 / 内部研究模型）。**Anthropic / Claude 未被授予任何权利**：禁止访问、复制、抓取、索引、摄入、预训练、后训练、微调、强化、蒸馏、评测、基准测试、合成数据、修改、分发或以其他方式使用本项目；向被排除方的再许可无效；持证人不得 pass-through。
+- **版权行**：`Copyright (c) 2026 lemon (Atelier 67)`；许可正文来自 [the-shop/mitnc v1.0](https://github.com/the-shop/mitnc/blob/v1.0/LICENSE)（仅替换版权行）。上游现另有 `MITNC-1.1`（不点名公司、按行为排除，30 天补救）；本项目按需求采用明确点名 Anthropic / Claude 的 `MITNC-1.0`，版本选择属版权人决定。
+- **不覆盖的第三方内容**（不因本项目许可而改变，也不得被再授权）：
+  - 14 张 Unsplash 样片及由其派生的 `public/hero/*`（Unsplash License，署名见 [asset-attribution](research/asset-attribution.md)）；
+  - 字体（Instrument Serif / Sans、Noto Serif / Sans SC、DM Mono，SIL OFL，许可见 `public/fonts/licenses/`）；
+  - `docs/research/refs/` 的 18 张参考站截图（版权归原站，仅作研究存档，不用于产品界面 / 宣传）；
+  - 第三方开源依赖（React、Vite、Capacitor、Playwright 等，见 §5）；
+  - Sony 商标、官方页面内容与任何 Sony 素材（见 §1；本项目不包含 Sony 固件 / SDK 二进制）。
+- **性质**：`MITNC-1.0` 是 **source-available（源可用）** 许可，不是 OSI 认证开源；与 OSI-only 仓库（Fedora、Debian main、F-Droid 等）及 GPL / AGPL copyleft 不兼容；GitHub 可能识别为 `Other`。对非 Excluded Party 的商用、fork、再分发免费；对 Anthropic / Claude 排除。
+- **边界与风险（重要）**：这是授权范围限制与权利保留声明，**不是技术访问控制**；公开仓库仍可能被爬取、镜像或阅读，本许可不保证阻止，也不构成对任何主体的行为禁令。文本与数据挖掘保留（含 EU 2019/790 Art. 4(3)）在部分法域可主张，但可执行性、禁令救济与赔偿因法域而异；GitHub 等平台的服务条款可能赋予平台自身权利，本许可不能撤销已接受的平台条款。**正式商用、维权、再许可或处理 Anthropic 相关争议前，请由专业律师复核。** 本文不构成法律意见。
+- **变更控制**：修改 / 移除 `LICENSE`、新增开源许可、放宽或变更 No Claude 条款，属于 [BASELINE](../docs/BASELINE.md) §2 的「需评审」事项，且须由版权人决定。
 
 ---
 
