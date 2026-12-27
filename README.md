@@ -12,7 +12,7 @@
 
 > **v0.2.1（Android 模拟器验收）**：在 Android 16 / Pixel 7 AVD / WebView 133 上安装 Debug APK 并跑通 19 项断言（调色、对比、微调、导出至相册、MediaStore、Google Photos「Atelier 67」相簿、系统分享、本地 Photo Picker 导入、固件演示、返回键、持久化），发现并修复 5 个原生问题：编辑器状态栏白底 + 浅色图标不可见（新增 `AppChromePlugin` 窗口底色）、Capacitor 安全区注入竞态报错、导出成功页误导性权限警告、取消分享弹错误 Toast、相册校验路径；详见 [docs/QA.md §2.8](docs/QA.md#28-android-模拟器验收v021--android-16--2026-12-27) 与 [`docs/screenshots/android/`](docs/screenshots/android/)。
 
-> **GitHub**：[lengmodkx/atelier-67](https://github.com/lengmodkx/atelier-67)（当前为私有仓库）｜ **Android 测试包**：[Release v0.2.1](https://github.com/lengmodkx/atelier-67/releases/tag/v0.2.1)（APK 见 Release 附件；`release/` 不入库）｜ **Release Notes**：[docs/releases/v0.2.1.md](docs/releases/v0.2.1.md)
+> **GitHub**：[lengmodkx/atelier-67](https://github.com/lengmodkx/atelier-67)（公开仓库；暂未附开源许可证，默认保留所有权利）｜ **Android 测试包**：[Release v0.2.1](https://github.com/lengmodkx/atelier-67/releases/tag/v0.2.1)（APK 见 Release 附件；`release/` 不入库）｜ **Release Notes**：[docs/releases/v0.2.1.md](docs/releases/v0.2.1.md)
 
 ![Atelier 67 桌面展示](docs/screenshots/25-desktop-showcase.png)
 
