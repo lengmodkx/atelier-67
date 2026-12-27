@@ -12,6 +12,8 @@
 
 > **v0.2.1（Android 模拟器验收）**：在 Android 16 / Pixel 7 AVD / WebView 133 上安装 Debug APK 并跑通 19 项断言（调色、对比、微调、导出至相册、MediaStore、Google Photos「Atelier 67」相簿、系统分享、本地 Photo Picker 导入、固件演示、返回键、持久化），发现并修复 5 个原生问题：编辑器状态栏白底 + 浅色图标不可见（新增 `AppChromePlugin` 窗口底色）、Capacitor 安全区注入竞态报错、导出成功页误导性权限警告、取消分享弹错误 Toast、相册校验路径；详见 [docs/QA.md §2.8](docs/QA.md#28-android-模拟器验收v021--android-16--2026-12-27) 与 [`docs/screenshots/android/`](docs/screenshots/android/)。
 
+> **GitHub**：[lengmodkx/atelier-67](https://github.com/lengmodkx/atelier-67)（当前为私有仓库）｜ **Android 测试包**：[Release v0.2.1](https://github.com/lengmodkx/atelier-67/releases/tag/v0.2.1)（APK 见 Release 附件；`release/` 不入库）｜ **Release Notes**：[docs/releases/v0.2.1.md](docs/releases/v0.2.1.md)
+
 ![Atelier 67 桌面展示](docs/screenshots/25-desktop-showcase.png)
 
 ---
@@ -43,7 +45,7 @@ Atelier 67 的答案是 **“配方双轨 + 本地优先”**：
 | **下载 LUT** | LUT 市场 4 组 / 18 枚；下载真实 33³ `.cube` 到本机；导入 `.cube`；导出 `.cube`；打包 SD 卡 ZIP（`Private/Sony/PRO/LUT`） | **真实运行**（LUT 市场为演示内容；Pro 为演示解锁） |
 | **导出照片** | 相机胶卷多选模拟导入；本地照片导入（JPEG / PNG / WebP / AVIF + EXIF 读取）；导出原图；作品导出 JPEG（原始尺寸≤4096 / 2048 / 1080）；保存相册 / 下载 / 系统分享；作品存回图库 | 本地导入与导出**真实运行**；相机胶卷导入为演示；真机直导为 P1 |
 | **类似尼康云创的滤镜 / 配方** | 12 枚原创配方 + 4 组 LUT；配方详情（故事 / 样片 / 色板 / 机内参数 / 复制参数）；实时对比、按住看原图、强度 / 曝光 / 对比 / 色温 / 褪色 / 颗粒 / 暗角；胶片条即时试色；保存自定义配方；Pro 体验包 | **真实运行** |
-| **支持 Android 与苹果** | PWA 可安装离线使用；Capacitor 8 的 `android/` 与 `ios/` 工程、图标、启动屏、相册 / 分享 / 状态栏插件与权限文案已就绪；**Android Debug APK 已构建并在模拟器验收**（`release/Atelier67-v0.2.1-debug.apk`，v0.2.1 / versionCode 3 / 22.3 MB） | PWA 已构建验证；Android 16 模拟器 19/19 E2E 通过（**待真机复核**）；iOS 未编译（需 macOS + Xcode）；均未上架 |
+| **支持 Android 与苹果** | PWA 可安装离线使用；Capacitor 8 的 `android/` 与 `ios/` 工程、图标、启动屏、相册 / 分享 / 状态栏插件与权限文案已就绪；**Android Debug APK 已构建并在模拟器验收**（[Release v0.2.1](https://github.com/lengmodkx/atelier-67/releases/tag/v0.2.1)，v0.2.1 / versionCode 3 / 22.3 MB） | PWA 已构建验证；Android 16 模拟器 19/19 E2E 通过（**待真机复核**）；iOS 未编译（需 macOS + Xcode）；均未上架 |
 | **安全与信任** | 本地处理、免注册、不上传；不刷机、不写内部存储、不引导安装非官方插件；所有演示功能显式标注；隐私 / 版权 / 验收清单内置 | **已实现** |
 
 > 完整的功能级状态见 [docs/ROADMAP.md](docs/ROADMAP.md)；实机验证清单见 [docs/FEASIBILITY.md](docs/FEASIBILITY.md#7-实机测试清单)。
@@ -137,12 +139,13 @@ npx cap open android   # 需安装 Android Studio
 npx cap open ios       # 仅 macOS + Xcode
 ```
 
-**已构建的 Android 调试包（v0.2.1）**：[`release/Atelier67-v0.2.1-debug.apk`](release/Atelier67-v0.2.1-debug.apk)（22.32 MB，minSdk 24 / targetSdk 36，debug 签名，**仅供测试，不可上架**）。
+**已构建的 Android 调试包（v0.2.1）**：[GitHub Release 下载](https://github.com/lengmodkx/atelier-67/releases/download/v0.2.1/Atelier67-v0.2.1-debug.apk)（22.32 MB，minSdk 24 / targetSdk 36，debug 签名，**仅供测试，不可上架**；也保存在本机 `release/Atelier67-v0.2.1-debug.apk`，`release/` 不入库）。
 
 SHA-256：`50167ac1a0e621f08a463b4b7fa58948cf76cf03ff6f10823d4276259df57759`（本机 debug 构建，不随 git 提交；重新构建会因签名时间戳变化）。
 
 ```bash
-adb install -r release/Atelier67-v0.2.1-debug.apk
+# 下载 Release 附件后
+adb install -r Atelier67-v0.2.1-debug.apk
 ```
 
 本机复现（Windows，JDK 21 + Android SDK 36）：安装 Android command-line tools 到 `D:\develop\android-sdk` 后，运行 `powershell -ExecutionPolicy Bypass -File scripts/build-android.ps1`；或 `cd android && .\gradlew.bat assembleDebug`。输出在 `android/app/build/outputs/apk/debug/app-debug.apk`。`android/local.properties` 指向本机 SDK、已 gitignore。
@@ -232,6 +235,7 @@ camera_app/
 │  └─ favicon.svg
 ├─ docs/
 │  ├─ BASELINE.md             制作基线：包含什么、变更控制、下一步、DoD
+│  ├─ releases/v0.2.1.md      Release Notes（与 GitHub Release 同步）
 │  ├─ PRODUCT.md              产品白皮书（定位、IA、设计系统、商业假设）
 │  ├─ ROADMAP.md              落地路线图（P1 真机、授权申请、发布、风险）
 │  ├─ FEASIBILITY.md          技术可行性与协议结论（含来源）
@@ -261,6 +265,7 @@ camera_app/
 | --- | --- |
 | **[DESIGN.md](DESIGN.md)** | **v0.2 设计系统**：Design Read、token、四类字体、暗房/纸面版式、CTA 表、动效、可读性 / 可达性审计、参考取舍、Pre-Flight 自检 |
 | **[docs/BASELINE.md](docs/BASELINE.md)** | **制作基线**：v0.2 包含什么、什么可直接改 / 什么需评审、按此版本推进的路线与下次交付 DoD |
+| [docs/releases/v0.2.1.md](docs/releases/v0.2.1.md) | **v0.2.1 Release Notes**：模拟器验收记录、5 个原生修复、安装与边界（与 [GitHub Release](https://github.com/lengmodkx/atelier-67/releases/tag/v0.2.1) 同步） |
 | [docs/PRODUCT.md](docs/PRODUCT.md) | 定位、用户、核心循环、信息架构、功能规格、设计系统、内容策略、商业假设、指标与合规 |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | 能力矩阵、P0 已交付、P1 真机导入、Sony 授权申请、P2/P3、构建发布、测试矩阵、风险与里程碑 |
 | [docs/FEASIBILITY.md](docs/FEASIBILITY.md) | a6700 连接 / 固件 / LUT / 取图的可行性结论、证据分级与来源、真机测试清单 |
