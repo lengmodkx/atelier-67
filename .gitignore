@@ -1,0 +1,43 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+release/
+*.apk
+*.aab
+*.ipa
+
+# generated / test artifacts
+scripts/preview/
+scripts/shots/
+scripts/downloads/
+scripts/looks-contact.jpg
+downloads/
+coverage/
+playwright-report/
+
+# local env & OS
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.log
+
+# native build artifacts
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/public/
+ios/App/App/public/
+ios/App/App.xcworkspace/xcuserdata/
+ios/App/App.xcodeproj/xcuserdata/
+ios/DerivedData/
+ios/build/
+*.xcuserstate
+
+# keep Capacitor generated native projects & resources tracked
+!android/
+!ios/
+!resources/

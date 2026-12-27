@@ -1,0 +1,271 @@
+# Atelier 67 工程架构
+
+> 版本：0.1.0（2026-12-27）｜ 配套：[README](../README.md)、[FEASIBILITY](FEASIBILITY.md)、[QA](QA.md)
+
+![系统架构](assets/architecture.png)
+
+---
+
+## 1. 设计目标与约束
+
+| 目标 | 设计选择 |
+| --- | --- |
+| 一套 UI 同时跑 Web / Android / iOS | React 19 + Vite 7 → 静态 PWA；Capacitor 8 WebView 壳；不依赖服务端 |
+| 照片与 LUT 处理必须真实、可离线、可复现 | 纯 TypeScript 色彩引擎 + CPU 像素渲染；不依赖 WebGL / 云端 / 原生图像库 |
+| 真机能力可替换、可测试 | 演示驱动与未来 Sony 原生桥接共用领域接口；UI 只订阅状态 |
+| 本地优先、无需注册 | localStorage 存索引；IndexedDB 存大文件；无分析 SDK、无网络请求 |
+| 不假装硬件能力 | 演示流程与真实流程在 UI、数据、文档三处显式区分；固件与相机控制默认走安全路径 |
+| 移动端优先，同时能体面地展示 | 手机全屏 App；桌面宽屏为「编辑海报 + 手机框」的 Showcase；左侧目录直达四个场景 |
+
+**运行环境**：现代浏览器（Chromium / Safari 16+ / Android WebView）；Node ≥ 22；Capacitor 8（Android minSdk 24 / targetSdk 36；iOS 15+）。
+
+---
+
+## 2. 目录与模块职责
+
+```text
+src/
+├─ App.tsx                应用外壳：Boot、Tab 切换、Editor / Overlay、返回键、桌面 PhoneFrame、Showcase
+├─ main.tsx               样式入口与 React 根
+├─ types.ts               领域类型：Device / Recipe / LutPack / Sample / LibraryItem / EditSnapshot…
+├─ data/
+│  ├─ recipes.ts          12 枚配方（ColorParams + cameraLook + 叙事 + 色板 + 样片）
+│  ├─ lutPacks.ts         4 组 18 枚 LUT 定义（由配方 look 派生变体）
+│  ├─ samples.ts          14 张样片、演示 EXIF、相机胶卷排序、初始入库
+│  ├─ firmware.ts         2.00/1.03/1.02 更新记录、安全门槛、官方 URL
+│  ├─ cameraLook.ts       Creative Look 标签、参数范围与复制文本
+│  ├─ lutRuntime.ts       LUT 运行时解析（pack/import/custom）、.cube 命名、展示名
+│  ├─ lutRepository.ts    .cube 生成 / 解析 / 存储（IndexedDB）、look ↔ LUT
+│  ├─ lutTransfer.ts      下载 .cube、导出 SD 卡 ZIP
+│  ├─ sdPack.ts           fflate ZIP，`Private/Sony/PRO/LUT` + README（UTF-8 BOM）
+│  ├─ library.ts          图库显示 / 原片 / 编辑源解析、格式化、文件名
+│  └─ localImport.ts      文件校验、解码、EXIF（exifr）、预览生成
+├─ engine/
+│  ├─ color.ts            色彩管线、曲线、LUT 生成、调整合成
+│  ├─ cube.ts             .cube 解析 / 采样 / 重采样 / 序列化 / Sampler
+│  ├─ cpu.ts              LUT 三线性采样 + 强度混合 + 颗粒 + 暗角（纯函数，Node 可测）
+│  ├─ render.ts           图片加载、缩略 / 预览、分块异步导出、预览生成
+│  └─ lookPreview.ts      封面 / 缩略图缓存与并发队列（3 并发，LRU 上限 180）
+├─ hooks/
+│  ├─ useLookPreview.ts   React 绑定：缓存命中 / 懒加载 / 错误状态
+│  ├─ useLutRuntime.ts    异步解析 pack / import / custom LUT
+│  └─ useMediaQuery.ts    桌面 Showcase 断点
+├─ store/
+│  ├─ useAppStore.ts      Zustand + persist；设备、图库、LUT、配方、Pro、演示种子
+│  ├─ useUiStore.ts       导航、Overlay、Editor、Toast、overlay/editor 返回锁
+│  └─ idb.ts              IndexedDB KV 封装（失败回退内存）
+├─ native/
+│  └─ bridge.ts           Capacitor 检测、状态栏、Splash、返回键、触感、保存 / 分享 / 文件
+├─ screens/               Home / Color / Library / Camera / Editor / Firmware
+│  └─ sheets/             Connect / Recipe / Pack / Photo / Guide / Settings
+├─ components/            Brand、Showcase、StatusBar、TabBar、Sheet、LookImage、CameraIllustration…
+└─ styles/                tokens + base + 各模块 CSS（无 CSS 框架）
+```
+
+**依赖原则**：`screens → store → data / engine → 无反向依赖`；`engine` 不导入 DOM 之外的应用状态；`cpu.ts` 可被 Node 脚本直接调用做配方校色。`data/lutRuntime.ts` 负责把各类 LUT 元数据（pack / import / custom）解析为渲染输入（`look` 或 `baseLut`），避免组件各自拼逻辑。
+
+---
+
+## 3. 色彩引擎
+
+### 3.1 数据模型
+
+```ts
+ColorParams        // 单枚 look 的调色参数（曝光、白平衡、矩阵、曲线、分离色调、颗粒、暗角、默认强度）
+Adjustments        // 用户在调色台的微调：曝光 EV / 对比 / 色温 / 褪色（以及恒为 0 的 grain/vignette 占位）
+Recipe.look        // ColorParams
+LutDef.look        // ColorParams（pack LUT 由 look 生成真实 .cube）
+EditSnapshot       // label + recipeId? + lutId? + look + grain + vignette + intensity + adjustments
+```
+
+**统一渲染模型**：所有 look 先变为一个 33³ LUT，再叠加调色微调，再做空间效果与强度混合。这样配方、市场 LUT、导入 LUT、自定义配方走同一条渲染路径，视觉一致、可导出、可复现。
+
+```text
+Recipe look ──buildLookLut──┐
+Pack LUT look ──────────────┤
+Imported / Custom .cube ────┼─ baseLut(33³) ─ composeLut(adjustments) ─ finalLut ─┐
+                            │                                                   │
+源图 ──decode → 目标尺寸 ── getImageData ─────────────────────────────────────────┼─ CPU 三线性采样
+                                                                                ├─ 强度混合
+                                                                                ├─ 颗粒（确定性噪声 tile）
+                                                                                ├─ 暗角（径向 smoothstep）
+                                                                                └─ JPEG encode → Blob
+```
+
+### 3.2 色彩管线（`src/engine/color.ts`）
+
+`evaluateColor()` 按以下顺序把 sRGB 输入映射到输出：
+
+1. **曝光**：sRGB → linear，乘 `2^EV`，回 sRGB；
+2. **白平衡**：Temperature / Tint 的 RGB 增益（暖调 R↑ B↓；品红 G↓）；
+3. **3×3 色彩矩阵**：胶片式通道串扰（如青蓝阴影、暖高光）；
+4. **对比**：围绕中灰 `0.5` 的增益；
+5. **高光 / 阴影**：基于亮度遮罩的平滑提亮或回收；
+6. **褪色 / 哑光**：抬黑 + 轻微压白，形成 matte 感；
+7. **主曲线 + RGB 分通道曲线**：单调三次 Hermite（PCHIP）插值，预计算 1024 级 LUT，避免过冲；
+8. **饱和度 / 自然饱和度**：亮度保持的饱和度缩放，Vibrance 对低饱和像素加权；
+9. **分离色调**：在阴影 / 高光亮度区间叠加通道偏移（如青影、暖高光）。
+
+线条参数在 `recipes.ts` 中按“先定曲线与分离色调、再用轻量参数微调”的思路设计；`scripts/preview_looks.ts` 可把 12 枚配方渲染成联系表（`scripts/looks-contact.jpg`），用于不启动 UI 的快速校色。优化：`compileColor()` 在构建 LUT 时只编译一次曲线与矩阵；33³ 构建从每枚约 1s 降到 ~15ms（Node 实测 12 枚共 0.6s 含解码 / 编码）。
+
+**微调合成**：`applyAdjustmentsColor()` 在 LUT 节点采样之后叠加曝光、色温、对比、褪色；`composeLut(base, adjustments, 33)` 生成最终 LUT。因此「导出当前调色 .cube」会烘焙当前微调，**不包含**颗粒 / 暗角（空间效果无法由 3D LUT 表达；界面与文档均写明）。
+
+### 3.3 `.cube` 与 3D LUT（`src/engine/cube.ts`）
+
+- 支持 2–65 点 3D `.cube`；`TITLE`、`LUT_3D_SIZE`、`DOMAIN_MIN/MAX`、注释与未知 header 容错；1D LUT 明确拒绝；校验行数完整。
+- 非 0..1 domain 的文件会在解析时重采样到标准 domain；内部统一 `Uint8Array`（0..255），索引 `(b*N*N + g*N + r)*3`，red 变化最快。
+- 三线性采样 `sampleLut()` 用于构建 / 合成 / 重采样；`prepareSampler()` 预计算 256 项 `i0/i1/frac` 表，渲染循环使用 `cpu.ts` 的展开版本。
+- 序列化为 Adobe `.cube`（6 位小数、0..1、`DOMAIN_MIN/MAX`、`TITLE`）。
+- `.cube` 导出文件名由 `makeCubeFileName()` 生成：`A67_<slug>.cube`，仅 ASCII，总长 ≤63 字符，符合 a6700 要求。
+
+### 3.4 CPU 渲染与导出（`src/engine/cpu.ts`, `render.ts`）
+
+- **预览**：`loadPreviewSource(src, 1000)` 将长边限制在 1000px；`renderImageData()` 同步渲染到 2D Canvas（调色台在 `requestAnimationFrame` 中执行，滑块合并到每帧最多一次）。
+- **封面 / 缩略图**：`lookPreview.ts` 将 `renderPhotoToBlob()` 放入并发 3 的队列，缓存 object URL；`LookImage` 用 `IntersectionObserver`（rootMargin 420px）懒加载，先显示纸感 shimmer，再淡入。
+- **导出**：`exportRenderedPhoto()` 加载原片（原始尺寸上限 4096；可选 2048 / 1080），分块异步渲染（约 18 块，`setTimeout(0)` 让出主线程），进度回调驱动 UI；`toBlob('image/jpeg', 0.93)`；同时把作品缩成 960px 预览写入 IndexedDB。
+- **空间效果**：
+  - **颗粒**：确定性 256×256 三角分布噪声 tile（xorshift），seed 由 `照片:look` 生成；按导出长边缩放颗粒尺度，亮度两端衰减；预览与导出观感一致。
+  - **暗角**：按画面归一化径向距离、平滑衰减；与颗粒一并纳入 `EffectOptions`。
+  - **强度**：在 LUT 映射结果与原始像素之间线性混合；强度 92% 即保留 8% 原片。
+- **为什么用 CPU 而不是 WebGL**：跨 WKWebView / Android WebView / 桌面浏览器行为完全一致；无需处理纹理格式、浮点扩展与上下文丢失；可分块 + 可复现（LUT 导出与节点渲染使用同一数学）。代价是 4K 导出需数秒；当前已通过分块与 1000px 预览控制交互延迟。实测记录见 [QA](QA.md)；低端手机仍需实测，必要时可加 WebGL2 快速路径。
+
+### 3.5 配方双轨
+
+- `Recipe.cameraLook` 保存 α6700 Creative Look 基底 + 8 项微调（对比 / 高光 / 阴影 / 褪色 / 饱和 / 锐度 / 锐度范围 / 清晰度），范围为 Sony 帮助指南实测值（-9..+9 等）；`cameraLook.ts` 负责展示、复制与说明。
+- 配方详情明确「机内参数是观感近似映射，不是精确 LUT 等价」；App 内 LUT 与机内 Creative Look 不互相同步（未获授权写入）。
+- LUT 市场中的 pack LUT 是配方 look 的变体；`ensurePackLut()` 在下载时生成 `.cube` 存入 IndexedDB；展示 / 套用使用同一 `look`，因此下载前后视觉一致。
+
+---
+
+## 4. 状态、数据与持久化
+
+### 4.1 Store 划分
+
+| Store | 内容 | 持久化 |
+| --- | --- | --- |
+| `useAppStore` | `device`（演示相机状态）、`library`（图库条目索引）、`installedLuts`、`customRecipes`、`proUnlocked`、`lastRecipeId`、`demoSeedDone`；瞬态：`blobUrls`、`hydrated`、`hydrating` | 仅前 7 项 → `localStorage['atelier67-app-v1']`（v1） |
+| `useUiStore` | `tab`、`overlay`、`overlayLocked`、`editor`、`editorLocked`、`colorTab`、`libraryTab`、`category`、`toasts` | 不持久化 |
+| 组件本地状态 | 调色台编辑会话（`base` / `adjustments` / `grain` / `vignette` / `intensity` / `export*`）、导入流程、删除确认等 | 不持久化；编辑结果显式保存为作品或自定义配方 |
+
+**演示种子**：首次 `hydrate()` 时如 `demoSeedDone=false`，用金阳配方渲染一次 s02 样片 → 写入 `preview:edit-demo-sol200` → 在「我的图库」生成一件真实可再次编辑的演示作品（`sourceRef` 指向样片 s02）。这样首页「最近作品」、图库、PhotoSheet 与再编辑在首次打开就有真实内容，而不是静态假图。`demoSeedDone` 持久化，用户删除后不会重置时复活；`resetDemo` 会清空并重新种子。
+
+### 4.2 IndexedDB 键空间
+
+| Key | 值 | 用途 |
+| --- | --- | --- |
+| `photo:<libraryId>` | `File` / `Blob` | 本地导入原片（导出与再编辑用） |
+| `preview:<libraryId>` | `Blob` | 本地导入的 1400px 预览 |
+| `preview:<editId>` | `Blob` | 导出作品的 960px 预览（图库卡片、PhotoSheet） |
+| `lut:<lutId>` | `string`（`.cube` 文本） | 下载的 pack LUT、导入 LUT、自定义配方 LUT |
+
+- `hydrate()` 在启动时遍历图库，批量读取键并创建 object URL，存入 `blobUrls`；导航时只消费 URL 映射，不重复解码。
+- 若 IndexedDB 不可用（隐私模式 / 配额失败），`idb.ts` 自动回退进程内 Map；数据在本次会话可用，刷新后丢失并给出常规错误提示；重置与删除都做了容错。
+- 本地导入流程：`inspectLocalFile()` 校验格式 / 大小（≤40MB）→ 解码 → 生成 1400px 预览 → `exifr` 读取 EXIF（设备、镜头、焦距、光圈、快门、ISO、时间）→ 原片与预览写入 IDB → 图库插入。优先使用原始 object URL，不重复创建。
+- 删除策略：删除**原片**时，级联删除所有 `sourceRef` 指向它的已调色作品（PhotoSheet 会显示关联数量并二次确认）；删除**作品**只影响该作品。文件与 URL 一并清理。
+
+### 4.3 演示状态机
+
+- **连接**：`device.wifi / ble / usb` 三个布尔；`activeTransport()` 优先 USB → Wi-Fi；BLE 不构成传输通道。ConnectSheet 模拟 0.3–1.2s 握手；断开 / 连接改变首页、图库、固件中心的可用性。
+- **传输**：Library 的导入流程在本机按估算时长推进（1.4s + 0.32s/张），到达 94% 后一次性入库，随后展示完成页；不发起任何网络 / USB 请求。
+- **固件**：FirmwareScreen 状态机 `idle → flow → done`；`flow` 期间写 `overlayLocked` 阻止返回；四阶段（下载 / 校验 / 写入 / 重启）只更新本地进度；结束时 `setFirmware('2.00')`。成功页与流程卡均注明「演示 / 不会写入真实相机」；`resetDemo()` 可恢复 1.03。
+- 真实接入时：**连接与传输** 替换为 `SonyA6700` 原生插件；**固件** 默认只保留官方引导（见 §6）。
+
+---
+
+## 5. 界面架构与设计实现
+
+- **导航**：`useUiStore.tab`（home / color / library / camera）+ 四个 `.screen` 组件。Overlay 覆盖在页面之上（底部 Sheet 或整屏 Firmware）；Editor 独占 `app-body`。`closeOverlay()` / `closeEditor()` 检查 `overlayLocked` / `editorLocked`，防止升级或导出中被误关；Android 返回键与 `Esc` 共用同一逻辑。
+- **桌面 Showcase**：`useIsDesktop()`（≥1024px）时在 `.stage` 中并排展示编辑海报与 412×886 手机框；左侧四个场景入口直接驱动 `useUiStore` / `openEditor()`；手机屏内是同一套 App，不另写桌面版。窄屏时隐藏展示壳，App 占满视口并启用 `env(safe-area-inset-*)`。
+- **LookImage**：统一负责「原片 → 目标 look → blob URL」的展示；传入 `cacheKey` 包含配方 / LUT 与样片；`maxWidth` 按卡片尺寸分档（190 / 260 / 640 / 900 / 980），避免同一图在多个尺寸重复渲染。加载中显示纸感 skeleton，失败自动回退原图。
+- **字体**：`scripts/fonts-src/` 保存 OFL 源文件；`scripts/subset_fonts.py` 扫描 `src/**` 中所有出现的字符，用 fontTools 子集化为 7 个 woff2 到 `public/fonts/`（约 0.8 MB），`@font-face` 中声明 unicode-range；文案改动后重跑脚本。这样离线、无外部字体请求，中文与拉丁字形统一。
+- **样式**：原生 CSS 变量与模块文件（无 Tailwind / CSS-in-JS）；`tokens.css` 定义纸色、墨色、朱红、绿、金、字体、圆角、阴影与缓动；深色编辑器有独立 token。所有动画支持 `prefers-reduced-motion`。触控目标 ≥ 36–44px；抽屉 / 弹窗有 `role="dialog"`、`aria-modal`、Esc 关闭与焦点恢复；主要按钮有可读 `aria-label`。
+- **图片与版权**：样片静态存放于 `public/samples/`；全部 `crossOrigin=anonymous` 读取，不引入外部图床，避免离线 / CORS / 隐私问题。
+
+---
+
+## 6. 原生桥接与固件安全
+
+### 6.1 现有 Capacitor 能力（`src/native/bridge.ts`）
+
+| 能力 | 实现 | Web 回退 | 状态 |
+| --- | --- | --- | --- |
+| 保存作品到相册 | Android：`Media.createAlbum('Atelier 67')` → `getAlbums()` → `Media.savePhoto({path: dataURL, albumIdentifier})`；iOS：`Media.savePhoto({path: dataURL})`（add-only） | 触发 `<a download>` | 已接入；待真机验收 |
+| 分享作品 | 写入 `Directory.Cache/exports/`（base64）→ `Share.share({files:[uri]})` | `navigator.share({files})` → 失败回退下载 | 已接入 |
+| 导出 `.cube` / ZIP | 写入缓存 → 系统分享面板（可存「文件」） | 直接下载 | 已接入 |
+| 状态栏 | 浅色页 `Style.Light`（深色文字）/ 调色台 `Style.Dark`；Android 背景色同步 | 无 | 已接入；待真机验收 |
+| 启动屏 / 返回键 / 触感 | `SplashScreen.hide`；`App.backButton` 路由回退；`Haptics.impact` | 无（Esc 关闭） | 已接入 |
+| 相册保存失败 | 自动回退到系统分享；UI 提示权限 / 再次保存 | — | 已实现 |
+
+### 6.2 计划的 Sony 适配器（P1）
+
+```ts
+export interface SonyA6700Bridge {
+  readonly kind: 'demo' | 'native';
+  readonly capabilities: {
+    wifi: boolean; usb: boolean; ble: boolean;
+    mediaList: boolean; mediaDownload: boolean; raw: boolean;
+    remoteControl: boolean; firmwareUpdate: 'none' | 'official-only' | 'licensed';
+  };
+  scanBluetooth(): Promise<BluetoothDeviceInfo[]>;
+  pairBluetooth(id: string): Promise<void>;
+  joinCameraWifi(ssid: string): Promise<void>;
+  connect(transport: 'wifi' | 'usb'): Promise<SessionInfo>;
+  listMedia(opts: { cursor?: string; kind?: 'jpeg' | 'raw' | 'video' | 'all' }): Promise<MediaPage>;
+  downloadMedia(id: string, onProgress: (p: number) => void): Promise<{ blob: Blob; fileName: string; meta?: PhotoMeta }>;
+  disconnect(): Promise<void>;
+}
+```
+
+- **能力探测优先**：`capabilities` 决定 UI 是否展示“真机导入 / 真机控制”；无 `mediaList` 的设备降级到“本地导入 + 官方 App”路径，不假装可用。
+- **传输实现**：Android USB Host PTP2 / UVC 可参考 expo-sony-camera（MIT，实验性）；iOS USB 走 ImageCaptureCore；Wi-Fi 需加入 `DIRECT-…` + PTP/IP 15740；桌面授权 SDK 可做边缘代理（`SdkBridge`）供手机调用。BLE 仅配对 / 唤醒。
+- **错误与降级**：认证失败、相机休眠、热点被系统切走、另一 app 占用、PTP2 被弃用等都要有可恢复错误；始终保留「读卡器 / 官方 App」兜底。
+- **测试**：Demo 驱动与真机驱动同接口；Playwright 用 Demo；真机用 [FEASIBILITY §7](FEASIBILITY.md#7-实机测试清单) 的矩阵。
+
+### 6.3 固件安全状态机
+
+```text
+[真机默认] 检查版本 → 更新说明 → 升级检查清单 → 官方 Creators' App / SD 卡步骤 → 外部 / 手动完成
+[演示原型] 检查版本 → 说明 → 清单 → 明确标注“演示”的四阶段模拟 → 更新本地演示版本 → 成功页
+[授权后 P2] 仅当 Sony 书面确认 a6700 支持 + 适配器就绪：
+             检查 → 电量/连接/温度/签名校验 → 下载并校验 → 写入 → 重启 → 版本确认；
+             任一失败可恢复 / 可重试；默认禁止，需显式开启。
+```
+
+安全约束：不打包 / 不镜像 Sony 固件；不绕过签名；升级期间锁返回；电量门槛 51%；不支持断电续写；不写入真实相机除非走经确认的官方 / 授权通道。本原型的演示进度只更新本机状态，并在页头、提示条、流程卡、成功页与文档中反复标注。
+
+---
+
+## 7. 性能与可靠性
+
+- **LUT 构建**：编译一次曲线，33³ ≈ 36k 节点；Node 实测 12 枚配方共 0.62s（含解码 / 编码）。
+- **预览**：1000px 长边；1.0MP 图像在桌面 Edge 调色台交互流畅；低端手机需实测；滑块变动通过 `requestAnimationFrame` 合并。
+- **导出**：分块异步 + 进度；1080px 导出约 0.7MP，实测在 headless Edge 中数秒内完成（含解码 / 编码 / 入库）；原始尺寸上限 4096，避免移动端内存峰值。
+- **缓存**：Look 预览上限 180 项，超限逐出并 revoke object URL；`blobUrls` 在删除时 revoke；`resetDemo` 清空 IDB。
+- **持久化风险**：localStorage 仅存索引与元数据；图库极大时索引会增长（当前量级无问题）；IndexedDB 配额满时导入会失败并提示错误；PWA 预缓存约 7.3 MB（含 5 MB 样片）。
+- **构建**：`tsc --noEmit && vite build`；主 JS 约 600 KB（gzip 193 KB），CSS 约 138 KB（gzip 23 KB）；无运行时 CDN 依赖。
+
+---
+
+## 8. 安全与隐私
+
+- **本地优先**：无账号、无云、无分析 / 埋点；照片、LUT、EXIF 不离开设备（除用户主动保存 / 分享 / 下载）。
+- **外部链接**：指南中 Sony 官方链接使用 `target="_blank" rel="noreferrer"`；不加载外部脚本 / 字体 / 图片。
+- **输入校验**：`.cube` 大小 ≤12MB、解析失败清晰报错；本地图片 ≤40MB、格式白名单 + 解码校验；文件名清洗；LUT 文件名 ASCII 化并限制长度。
+- **导出**：JPEG 不写入 EXIF / GPS（避免位置泄露），UI 与文档均提示；原片仍在图库保留。
+- **权限最小化**：Web 端仅文件选择器；原生仅相册写入（用户触发）、分享、触感；本地网络 / 蓝牙文案已为 P1 预留，当前不请求。Android `allowBackup=false`、`largeHeap=true`；iOS 强制浅色外观与竖屏，避免系统暗色 / 横屏破坏版式。
+- **待补**：正式发布前补充隐私政策、ICP / 软著 / 商店数据安全表、CSP、依赖审计与签名 / 公证；原生权限与第三方 SDK 逐项复核。
+
+---
+
+## 9. 已知取舍与演进方向
+
+| 取舍 | 原因 | 演进 |
+| --- | --- | --- |
+| CPU 渲染 | 跨端一致、可复现、零 GPU 依赖 | 低端机慢时加 WebGL2 快路径；导出保持 CPU 以便校对 |
+| JPEG 导出剥 EXIF | 实现简单、隐私安全 | 可选保留 EXIF / 写入配方与作者元数据；边框 / 水印 / 配方卡 |
+| 无 RAW | ARW 解码需授权 / 独立解码器，超出 P0 | P1 评估 Sony SDK 取 RAW 原文件（仅传输不解码）→ 保留给桌面；App 内 RAW 解码另立项 |
+| 相机胶卷为演示 | 真机取图需授权 | P1 原生 PTP/IP / USB；保持本地导入与官方 App 路径 |
+| 固件为演示 + 官方引导 | 无 a6700 远程刷写授权与证据 | 仅当 Sony 书面确认后接入授权适配器；模拟流程仅留测试环境 |
+| 单机型 | 专注 α6700，降低适配与文案复杂度 | P3 抽象机型配置（Creative Look 列表、LUT 规则、连接能力），扩展 a7C II / a7 IV / ZV-E10 II 等 |
+| Pro 演示解锁 | 无支付与账号 | IAP + 服务端校验（或本地签名包）；创作者上架与审核后台 |
+| PWA 预缓存全部样片 | 离线可用 | 按需缓存 + 图片变体（缩略图 / 大图分离） |

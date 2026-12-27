@@ -1,0 +1,748 @@
+{
+  "project": "Atelier 67",
+  "kind": "sample-library-manifest",
+  "generatedAt": "2026-12-27",
+  "note": "Metadata only; sample photos live in public/samples/*.jpg. Source: Unsplash, Unsplash License.",
+  "count": 14,
+  "totalImageBytes": 5328097,
+  "totalImageKB": 5203.2,
+  "categories": {
+    "portrait": 3,
+    "night": 2,
+    "landscape": 2,
+    "cafe": 2,
+    "architecture": 1,
+    "flowers": 1,
+    "travel": 1,
+    "blackwhite": 2
+  },
+  "heroes": [
+    "road-film-drive.jpg",
+    "bw-silver-gaze.jpg",
+    "train-dusk.jpg"
+  ],
+  "heroesVertical": [
+    "portrait-golden-backlight.jpg",
+    "night-neon-street.jpg"
+  ],
+  "editorial": [
+    "flowers-rainy-window.jpg",
+    "bw-film-portrait.jpg"
+  ],
+  "samples": [
+    {
+      "file": "portrait-window-light.jpg",
+      "src": "/samples/portrait-window-light.jpg",
+      "title": "暖窗光人像",
+      "titleEn": "Window Light Portrait",
+      "category": "portrait",
+      "categoryLabel": "暖调/逆光人像",
+      "tags": [
+        "暖调",
+        "窗光",
+        "人像",
+        "奶油高光",
+        "室内"
+      ],
+      "description": "米白针织衫女性侧坐窗边，奶油色窗光漫入；安静、自然的编辑人像，暖纸色调。",
+      "orientation": "portrait",
+      "aspect": "2:3",
+      "width": 1200,
+      "height": 1800,
+      "bytes": 349278,
+      "sizeKB": 341.1,
+      "sha256": "7c5cfefbed01771b2f3e5285ed3bbef6e2ae7e9d669b764c8e7fd798b6dc9406",
+      "photographer": "Roman Manshin",
+      "photographerHandle": "@rmanshin",
+      "source": "https://unsplash.com/photos/woman-in-cozy-sweater-sits-by-warm-window-light-yF9XiOo4Ilo",
+      "image": "https://images.unsplash.com/photo-1767439565605-628d6e875b7b",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "downloadedAt": "2026-12-27",
+      "recipes": [
+        "柯达金 200",
+        "暖房 400"
+      ],
+      "scenes": [
+        "配方画廊封面",
+        "人像卷",
+        "滤镜前后对比",
+        "编辑器人像样张"
+      ],
+      "roles": [
+        "gallery-cover",
+        "film-strip",
+        "editor",
+        "compare"
+      ],
+      "focalPoint": {
+        "x": 0.35,
+        "y": 0.35
+      }
+    },
+    {
+      "file": "portrait-golden-backlight.jpg",
+      "src": "/samples/portrait-golden-backlight.jpg",
+      "title": "逆光金调人像",
+      "titleEn": "Golden Backlight Portrait",
+      "category": "portrait",
+      "categoryLabel": "暖调/逆光人像",
+      "tags": [
+        "逆光",
+        "金调",
+        "人像",
+        "高光溢出",
+        "光斑"
+      ],
+      "description": "日落逆光下的侧脸女性，发丝被金色轮廓光点亮；暖色光斑与剪影构成电影感逆光人像。",
+      "orientation": "portrait",
+      "aspect": "2:3",
+      "width": 1334,
+      "height": 2000,
+      "bytes": 193401,
+      "sizeKB": 188.9,
+      "sha256": "f99c61e5edbf8aefc8333aa173613fab50a10d93b1649e8370571eb441e5b785",
+      "photographer": "Guillaume Bolduc",
+      "photographerHandle": "@guibolduc",
+      "source": "https://unsplash.com/photos/woman-standing-in-front-of-gray-metal-fence-during-sunset-SGzbP-t1vlg",
+      "image": "https://images.unsplash.com/photo-1526835746352-0b9da4054862",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "downloadedAt": "2026-12-27",
+      "recipes": [
+        "柯达金 200",
+        "电影感 500T"
+      ],
+      "scenes": [
+        "竖屏主视觉",
+        "登录/引导页",
+        "高光滚降对比",
+        "金调卷"
+      ],
+      "roles": [
+        "hero-vertical",
+        "film-strip",
+        "compare",
+        "onboarding"
+      ],
+      "focalPoint": {
+        "x": 0.48,
+        "y": 0.42
+      }
+    },
+    {
+      "file": "portrait-amber-shadow.jpg",
+      "src": "/samples/portrait-amber-shadow.jpg",
+      "title": "暗调琥珀男性人像",
+      "titleEn": "Amber Shadow Portrait",
+      "category": "portrait",
+      "categoryLabel": "暖调/逆光人像",
+      "tags": [
+        "暗调",
+        "琥珀",
+        "男性人像",
+        "粗颗粒",
+        "侧光"
+      ],
+      "description": "男性正面人像自黑暗浮现，暖琥珀侧光扫过右脸与肩部；高反差、粗颗粒，电影剧照质感。",
+      "orientation": "portrait",
+      "aspect": "2:3",
+      "width": 1200,
+      "height": 1800,
+      "bytes": 509436,
+      "sizeKB": 497.5,
+      "sha256": "b267c9e9102e74bb3afe1969be1a986de5cd3d7536173113ae08dc8be115a167",
+      "photographer": "Roman Laschov",
+      "photographerHandle": "@romanlaschov",
+      "source": "https://unsplash.com/photos/photo-of-man-with-shadows-M05rM5K_zYQ",
+      "image": "https://images.unsplash.com/photo-1550783663-4c9ad5dee0eb",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "downloadedAt": "2026-12-27",
+      "recipes": [
+        "暖房 400",
+        "柯达 Portra 400"
+      ],
+      "scenes": [
+        "配方画廊深色卡",
+        "暗调人像",
+        "暗部层次对比",
+        "人像卷"
+      ],
+      "roles": [
+        "gallery-cover",
+        "film-strip",
+        "compare",
+        "editor"
+      ],
+      "focalPoint": {
+        "x": 0.52,
+        "y": 0.43
+      }
+    },
+    {
+      "file": "night-neon-street.jpg",
+      "src": "/samples/night-neon-street.jpg",
+      "title": "东京雨夜街头",
+      "titleEn": "Tokyo Rainy Night Street",
+      "category": "night",
+      "categoryLabel": "夜晚城市街头",
+      "tags": [
+        "霓虹",
+        "雨夜",
+        "东京",
+        "倒影",
+        "街拍"
+      ],
+      "description": "浅草雨夜街道，湿路面倒映青色路灯与朱红信号灯；远处车灯与斑马线引向街道深处。",
+      "orientation": "portrait",
+      "aspect": "2:3",
+      "width": 1201,
+      "height": 1800,
+      "bytes": 258845,
+      "sizeKB": 252.8,
+      "sha256": "e333bf6a29d779661c9947c6740bba87a647426f3b876112eb44f801ef77479a",
+      "photographer": "Valentin Beauvais",
+      "photographerHandle": "@valentinbvs",
+      "source": "https://unsplash.com/photos/wet-street-at-night-in-tokyo-yVUQlyRlJSw",
+      "image": "https://images.unsplash.com/photo-1601042879364-f3947d3f9c16",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "downloadedAt": "2026-12-27",
+      "recipes": [
+        "电影夜行 800",
+        "夜色 800T"
+      ],
+      "scenes": [
+        "夜行卷封面",
+        "夜拍配方",
+        "霓虹饱和度对比",
+        "编辑器夜景样张"
+      ],
+      "roles": [
+        "hero-vertical",
+        "gallery-cover",
+        "film-strip",
+        "compare",
+        "editor"
+      ],
+      "focalPoint": {
+        "x": 0.5,
+        "y": 0.45
+      }
+    },
+    {
+      "file": "night-neon-puddle.jpg",
+      "src": "/samples/night-neon-puddle.jpg",
+      "title": "霓虹水洼倒影",
+      "titleEn": "Neon Puddle Reflection",
+      "category": "night",
+      "categoryLabel": "夜晚城市街头",
+      "tags": [
+        "霓虹",
+        "雨夜",
+        "倒影",
+        "品红",
+        "青蓝",
+        "4:5"
+      ],
+      "description": "雨夜霓虹街的品红/青蓝灯牌倒映在积水中，上下镜像；行人剪影与蒸汽点缀烟火气。",
+      "orientation": "portrait",
+      "aspect": "4:5",
+      "width": 1440,
+      "height": 1800,
+      "bytes": 363433,
+      "sizeKB": 354.9,
+      "sha256": "dfd8594eff83502c3614ebd4fb34d9624e74b544995bd20703a5a8777ddc6d42",
+      "photographer": "Ryiin C",
+      "photographerHandle": "@nightwxnderer",
+      "source": "https://unsplash.com/photos/wet-street-in-between-building-at-night-t7w4NnjOwDk",
+      "image": "https://images.unsplash.com/photo-1548317202-26d94742e8d8",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "downloadedAt": "2026-12-27",
+      "recipes": [
+        "夜色 800T",
+        "霓虹 1600"
+      ],
+      "scenes": [
+        "4:5 竖屏卡片（免裁）",
+        "夜行卷封面",
+        "霓虹高光对比",
+        "配方画廊夜拍"
+      ],
+      "roles": [
+        "gallery-cover",
+        "film-strip",
+        "compare",
+        "editor"
+      ],
+      "focalPoint": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "file": "road-film-drive.jpg",
+      "src": "/samples/road-film-drive.jpg",
+      "title": "胶片盘山公路",
+      "titleEn": "Film Mountain Road",
+      "category": "landscape",
+      "categoryLabel": "山海/公路/自然风景",
+      "tags": [
+        "公路",
+        "山海",
+        "胶片扫描",
+        "青橙",
+        "旅行"
+      ],
+      "description": "地中海式盘山公路在灰白岩壁间连续发卡弯，远海与晴空；暖岩青海的胶片互补色与扫描颗粒。",
+      "orientation": "landscape",
+      "aspect": "3:2",
+      "width": 2000,
+      "height": 1333,
+      "bytes": 518320,
+      "sizeKB": 506.2,
+      "sha256": "b93909b6ce2b5751bcd7fc1fd9582fdb3875a9b0c13e0873deb87078c26cb8c1",
+      "photographer": "Annie Spratt",
+      "photographerHandle": "@anniespratt",
+      "source": "https://unsplash.com/photos/winding-mountain-road-with-sharp-switchbacks-aie2LHqQ7uw",
+      "image": "https://images.unsplash.com/photo-1795199976089-1a211f456de2",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "downloadedAt": "2026-12-27",
+      "recipes": [
+        "公路 400",
+        "柯达金 200"
+      ],
+      "scenes": [
+        "首页横屏主视觉",
+        "配方详情 banner",
+        "公路旅行专题",
+        "编辑器默认样张"
+      ],
+      "roles": [
+        "hero",
+        "gallery-cover",
+        "film-strip",
+        "compare",
+        "editor"
+      ],
+      "focalPoint": {
+        "x": 0.5,
+        "y": 0.48
+      }
+    },
+    {
+      "file": "coast-morning-haze.jpg",
+      "src": "/samples/coast-morning-haze.jpg",
+      "title": "海雾悬崖",
+      "titleEn": "Coastal Morning Haze",
+      "category": "landscape",
+      "categoryLabel": "山海/公路/自然风景",
+      "tags": [
+        "海雾",
+        "悬崖",
+        "冷调",
+        "低饱和",
+        "留白"
+      ],
+      "description": "佩尼谢雾中海崖，橙红多肉作前景色块，岩壁浪花层叠退去，上半部灰白雾气留白。",
+      "orientation": "portrait",
+      "aspect": "2:3",
+      "width": 1328,
+      "height": 2000,
+      "bytes": 235093,
+      "sizeKB": 229.6,
+      "sha256": "23db4f49dd00e347b39f559358281fa0fc86fef5f0e234871be71eeb79da12fe",
+      "photographer": "Ilse Stokking",
+      "photographerHandle": "@tostilse",
+      "source": "https://unsplash.com/photos/a-foggy-day-at-a-rocky-cliff-overlooking-the-ocean-TRvdrmqA6hQ",
+      "image": "https://images.unsplash.com/photo-1640863750150-0f99f05496db",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "downloadedAt": "2026-12-27",
+      "recipes": [
+        "海雾 400",
+        "冷调青"
+      ],
+      "scenes": [
+        "冷调配方封面",
+        "山海卷",
+        "雾感/低对比对比",
+        "标题留白卡"
+      ],
+      "roles": [
+        "gallery-cover",
+        "film-strip",
+        "compare",
+        "editor"
+      ],
+      "focalPoint": {
+        "x": 0.45,
+        "y": 0.55
+      }
+    },
+    {
+      "file": "cafe-amber-room.jpg",
+      "src": "/samples/cafe-amber-room.jpg",
+      "title": "暖色咖啡馆内景",
+      "titleEn": "Amber Café Interior",
+      "category": "cafe",
+      "categoryLabel": "咖啡馆/静物/食物",
+      "tags": [
+        "暖房",
+        "咖啡馆",
+        "琥珀",
+        "木色",
+        "窗光"
+      ],
+      "description": "暖黄墙纸、百叶窗与壁灯的老派咖啡馆内景；逆光窗格勾出桌面暖边，前景虚化制造纵深。",
+      "orientation": "portrait",
+      "aspect": "2:3",
+      "width": 1333,
+      "height": 2000,
+      "bytes": 234672,
+      "sizeKB": 229.2,
+      "sha256": "e7908bab9d67ea656e1d019b731be9d3e031f5eb5e6031ccb84f8da6f1785250",
+      "photographer": "Oleksii Piekhov",
+      "photographerHandle": "@opiekhov",
+      "source": "https://unsplash.com/photos/a-dimly-lit-room-with-tables-and-benches--HoZKukBvRo",
+      "image": "https://images.unsplash.com/photo-1691435378734-dd84726063bc",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "downloadedAt": "2026-12-27",
+      "recipes": [
+        "暖房 400",
+        "午后 250"
+      ],
+      "scenes": [
+        "暖房配方标志图",
+        "暖房卷封面",
+        "咖啡馆场景 demo",
+        "暖调对比"
+      ],
+      "roles": [
+        "gallery-cover",
+        "hero-vertical",
+        "film-strip",
+        "compare",
+        "editor"
+      ],
+      "focalPoint": {
+        "x": 0.5,
+        "y": 0.48
+      }
+    },
+    {
+      "file": "cafe-morning-cup.jpg",
+      "src": "/samples/cafe-morning-cup.jpg",
+      "title": "晨光咖啡杯静物",
+      "titleEn": "Morning Coffee Cup",
+      "category": "cafe",
+      "categoryLabel": "咖啡馆/静物/食物",
+      "tags": [
+        "暖房",
+        "静物",
+        "咖啡",
+        "长影",
+        "木色",
+        "留白"
+      ],
+      "description": "素白陶瓷杯置于暖木桌上，晨光把杯影拉成长斜影；极简、安静、暖调的留白静物。",
+      "orientation": "portrait",
+      "aspect": "2:3",
+      "width": 1200,
+      "height": 1800,
+      "bytes": 373402,
+      "sizeKB": 364.7,
+      "sha256": "6c3b7be122fdac96c02d4243fb6935a954ea948a082b0ddca33529f7928f5198",
+      "photographer": "Howard Bouchevereau",
+      "photographerHandle": "@howardbouchevereau",
+      "source": "https://unsplash.com/photos/a-white-cup-casting-a-shadow-on-a-wooden-surface-YgGcvu9tyKA",
+      "image": "https://images.unsplash.com/photo-1761384595903-9b339edd72ed",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "downloadedAt": "2026-12-27",
+      "recipes": [
+        "暖房 400",
+        "静物 100"
+      ],
+      "scenes": [
+        "静物卷",
+        "配方画廊暖房",
+        "木色/阴影对比",
+        "分享卡片"
+      ],
+      "roles": [
+        "gallery-cover",
+        "film-strip",
+        "compare",
+        "editor"
+      ],
+      "focalPoint": {
+        "x": 0.4,
+        "y": 0.4
+      }
+    },
+    {
+      "file": "arch-silver-shadow.jpg",
+      "src": "/samples/arch-silver-shadow.jpg",
+      "title": "曲面砖墙与斜影",
+      "titleEn": "Curved Brick & Silver Shadow",
+      "category": "architecture",
+      "categoryLabel": "建筑光影/几何",
+      "tags": [
+        "建筑",
+        "几何",
+        "黑白",
+        "高反差",
+        "砖墙",
+        "光影"
+      ],
+      "description": "浅灰白砖砌曲面建筑与利落黑色斜影，双弧形成对角张力；近乎单色，适合黑白/高反差演示。",
+      "orientation": "portrait",
+      "aspect": "7:10",
+      "width": 1120,
+      "height": 1600,
+      "bytes": 608225,
+      "sizeKB": 594.0,
+      "sha256": "643d680b24da80884726e56d455046f97964f1a03232aaca48cc7a9f5446f80b",
+      "photographer": "Sebastian Schuster",
+      "photographerHandle": "@sschusterphotoart",
+      "source": "https://unsplash.com/photos/curved-modern-architecture-with-brickwork-TnyEb8oPdsk",
+      "image": "https://images.unsplash.com/photo-1793666388289-6136d67ab963",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "downloadedAt": "2026-12-27",
+      "recipes": [
+        "银盐 400",
+        "高反差几何"
+      ],
+      "scenes": [
+        "黑白建筑封面",
+        "银盐卷",
+        "彩转黑白对比",
+        "编辑器高反差样张"
+      ],
+      "roles": [
+        "gallery-cover",
+        "film-strip",
+        "compare",
+        "editor"
+      ],
+      "focalPoint": {
+        "x": 0.55,
+        "y": 0.5
+      }
+    },
+    {
+      "file": "flowers-rainy-window.jpg",
+      "src": "/samples/flowers-rainy-window.jpg",
+      "title": "雨天窗台野花",
+      "titleEn": "Wildflowers on a Rainy Windowsill",
+      "category": "flowers",
+      "categoryLabel": "花卉/植物/静物",
+      "tags": [
+        "花卉",
+        "柔调",
+        "雨窗",
+        "玻璃瓶",
+        "灰绿",
+        "低饱和"
+      ],
+      "description": "雨天窗台上的三只玻璃花瓶与野花，雨滴与灰绿树影构成柔和低对比；冷灰绿中透一点枯橙。",
+      "orientation": "landscape",
+      "aspect": "3:2",
+      "width": 2000,
+      "height": 1333,
+      "bytes": 335693,
+      "sizeKB": 327.8,
+      "sha256": "6496bc6409d5d976990eae27f3322e0ee5620ceeeedb4dae71a60b399dd10def",
+      "photographer": "Tanya Barrow",
+      "photographerHandle": "@tanyabarrow",
+      "source": "https://unsplash.com/photos/flowers-sit-in-a-vase-by-a-window-lSmt56C8HzU",
+      "image": "https://images.unsplash.com/photo-1752051665154-e9d5ad6a0519",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "downloadedAt": "2026-12-27",
+      "recipes": [
+        "柔调花卉",
+        "富士 Classic Chrome"
+      ],
+      "scenes": [
+        "柔调配方封面",
+        "花卉/静物专题",
+        "低饱和对比",
+        "横屏 editorial"
+      ],
+      "roles": [
+        "hero-editorial",
+        "gallery-cover",
+        "film-strip",
+        "compare",
+        "editor"
+      ],
+      "focalPoint": {
+        "x": 0.56,
+        "y": 0.52
+      }
+    },
+    {
+      "file": "train-dusk.jpg",
+      "src": "/samples/train-dusk.jpg",
+      "title": "哥德堡黄昏电车轨",
+      "titleEn": "Gothenburg Tram Tracks at Dusk",
+      "category": "travel",
+      "categoryLabel": "城市黄昏/列车/旅行",
+      "tags": [
+        "黄昏",
+        "电车轨",
+        "青橙",
+        "暮色",
+        "旅行",
+        "电影感"
+      ],
+      "description": "哥德堡黄昏电车轨道：青蓝天色过渡到橙红地平线，树影与暖色球形路灯对称纵深，轨道交汇于暖橙路面。",
+      "orientation": "landscape",
+      "aspect": "3:2",
+      "width": 2000,
+      "height": 1333,
+      "bytes": 367291,
+      "sizeKB": 358.7,
+      "sha256": "17a8d346090666a1ec3282e6cc215f7cdec05598ff25d5650ed8739e26ca5737",
+      "photographer": "Jeet Datta",
+      "photographerHandle": "@nordicnomad",
+      "source": "https://unsplash.com/photos/a-train-track-at-night-with-lights-on-BG8kTuWhAGw",
+      "image": "https://images.unsplash.com/photo-1717457665691-c9347ea5347f",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "downloadedAt": "2026-12-27",
+      "recipes": [
+        "电影感 500T",
+        "柯达金 200"
+      ],
+      "scenes": [
+        "首页横屏主视觉",
+        "旅行/通勤卷",
+        "黄昏场景",
+        "白平衡/暖冷对比"
+      ],
+      "roles": [
+        "hero",
+        "gallery-cover",
+        "film-strip",
+        "compare",
+        "editor"
+      ],
+      "focalPoint": {
+        "x": 0.5,
+        "y": 0.52
+      }
+    },
+    {
+      "file": "bw-silver-gaze.jpg",
+      "src": "/samples/bw-silver-gaze.jpg",
+      "title": "黑白男性凝视特写",
+      "titleEn": "Silver Gaze",
+      "category": "blackwhite",
+      "categoryLabel": "黑白人像/纪实",
+      "tags": [
+        "黑白",
+        "银盐",
+        "人像特写",
+        "粗颗粒",
+        "高反差",
+        "16:9"
+      ],
+      "description": "16:9 黑白特写：男性半张脸从深黑浮现，一只眼睛与眉骨被硬光勾出；粗颗粒与大面积暗部留白。",
+      "orientation": "landscape",
+      "aspect": "16:9",
+      "width": 2000,
+      "height": 1125,
+      "bytes": 477641,
+      "sizeKB": 466.4,
+      "sha256": "73e30d54e01510123f5c6c86ac9cf1a91b1dd208a6030ef9a3f15aa397c263f0",
+      "photographer": "Pierre Borthiry",
+      "photographerHandle": "@peiobty",
+      "source": "https://unsplash.com/photos/a-black-and-white-photo-of-a-mans-face-78_pNLBS2YQ",
+      "image": "https://images.unsplash.com/photo-1739619285912-d34c8c707208",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "downloadedAt": "2026-12-27",
+      "recipes": [
+        "银盐 400",
+        "银盐 1600"
+      ],
+      "scenes": [
+        "银盐配方主视觉",
+        "16:9 宽幅 banner",
+        "黑白对比",
+        "编辑器黑白样张"
+      ],
+      "roles": [
+        "hero",
+        "gallery-cover",
+        "film-strip",
+        "compare",
+        "editor"
+      ],
+      "focalPoint": {
+        "x": 0.65,
+        "y": 0.42
+      }
+    },
+    {
+      "file": "bw-film-portrait.jpg",
+      "src": "/samples/bw-film-portrait.jpg",
+      "title": "黑白胶片女性人像",
+      "titleEn": "Black & White Film Portrait",
+      "category": "blackwhite",
+      "categoryLabel": "黑白人像/纪实",
+      "tags": [
+        "黑白",
+        "银盐",
+        "胶片扫描",
+        "人像",
+        "颗粒",
+        "灰阶"
+      ],
+      "description": "黑白胶片人像：金发女性着黑衣侧靠混凝土墙，柔和自然光与细密颗粒带来克制纪实感。",
+      "orientation": "landscape",
+      "aspect": "3:2",
+      "width": 1800,
+      "height": 1194,
+      "bytes": 503367,
+      "sizeKB": 491.6,
+      "sha256": "00032406553196f49dfb621a4c39a3234b66d1879c8f739e66bd7df5aa9bfe67",
+      "photographer": "Uliana Semenova",
+      "photographerHandle": "@ulyyyanka",
+      "source": "https://unsplash.com/photos/a-black-and-white-photo-of-a-woman-5wh52i-AWPM",
+      "image": "https://images.unsplash.com/photo-1707749172027-1e0dc1a3113e",
+      "license": "Unsplash License",
+      "licenseUrl": "https://unsplash.com/license",
+      "downloadedAt": "2026-12-27",
+      "recipes": [
+        "银盐 400",
+        "黑白人像"
+      ],
+      "scenes": [
+        "银盐卷",
+        "黑白人像配方",
+        "横幅 editorial",
+        "4:5 裁切卡片"
+      ],
+      "roles": [
+        "hero-editorial",
+        "gallery-cover",
+        "film-strip",
+        "compare",
+        "editor"
+      ],
+      "focalPoint": {
+        "x": 0.48,
+        "y": 0.44
+      }
+    }
+  ]
+}

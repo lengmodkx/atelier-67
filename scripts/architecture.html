@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1440px; height: 1000px; overflow: hidden;
+    background: #F2EDE3; color: #171512;
+    font-family: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    position: relative;
+  }
+  .grain {
+    position: fixed; inset: 0; opacity: .5; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+  }
+  .glow { position: absolute; width: 620px; height: 620px; border-radius: 50%; filter: blur(90px); opacity: .35; }
+  .g1 { background: #E24A2A; right: -160px; top: -240px; opacity: .18; }
+  .g2 { background: #B58A4C; left: -220px; bottom: -300px; opacity: .2; }
+  .chrome { position: absolute; left: 64px; right: 64px; top: 42px; display: flex; justify-content: space-between; align-items: flex-start; z-index: 2; }
+  .brand { font-family: Georgia, 'Times New Roman', serif; font-size: 34px; letter-spacing: .2px; }
+  .brand em { color: #E24A2A; font-weight: 400; }
+  .brand-tag { font-family: Consolas, monospace; font-size: 9px; letter-spacing: 2.4px; color: #766F62; margin-top: 6px; }
+  .meta { text-align: right; font-family: Consolas, monospace; font-size: 9px; letter-spacing: 1.8px; color: #9C9485; line-height: 1.9; margin-top: 4px; margin-right: 82px; }
+  .title-wrap { position: absolute; left: 64px; top: 108px; z-index: 2; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-family: Consolas, monospace; font-size: 9px; letter-spacing: 2.2px; color: #766F62; margin-bottom: 10px; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: #E24A2A; }
+  h1 { font-family: Georgia, 'Noto Serif SC', 'Songti SC', SimSun, serif; font-weight: 500; font-size: 38px; letter-spacing: .5px; line-height: 1.15; }
+  h1 em { color: #E24A2A; font-weight: 400; }
+  .sub { font-size: 11.5px; line-height: 1.75; color: #766F62; margin-top: 9px; max-width: 690px; }
+  .legend { position: absolute; right: 64px; top: 150px; display: flex; gap: 18px; font-size: 10px; color: #766F62; z-index: 2; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 18px; height: 0; border-top: 2px solid #171512; }
+  .swatch.accent { border-top: 2px dashed #E24A2A; }
+  .swatch.plan { border-top: 2px dashed #9C9485; }
+  .diagram { position: absolute; left: 64px; right: 64px; top: 322px; z-index: 2; display: flex; flex-direction: column; gap: 10px; }
+  .layer { display: grid; grid-template-columns: 172px 1fr; gap: 16px; align-items: stretch; }
+  .layer-label { padding-top: 4px; }
+  .layer-no { font-family: Consolas, monospace; font-size: 8px; letter-spacing: 1.6px; color: #B9361C; }
+  .layer-name { font-family: Georgia, 'Noto Serif SC', serif; font-size: 18px; font-weight: 600; margin-top: 3px; line-height: 1.25; }
+  .layer-en { font-family: Consolas, monospace; font-size: 7px; letter-spacing: 1.4px; color: #9C9485; margin-top: 5px; line-height: 1.6; }
+  .panel { background: #FAF7F0; border: 1px solid rgba(23,21,18,.11); border-radius: 16px; padding: 11px 12px; box-shadow: 0 6px 18px rgba(23,21,18,.045); }
+  .row { display: flex; gap: 7px; align-items: stretch; flex-wrap: wrap; }
+  .box { background: #FFFDF8; border: 1px solid rgba(23,21,18,.11); border-radius: 10px; padding: 7px 9px; min-width: 0; flex: 1; }
+  .box b { display: block; font-size: 10.5px; font-weight: 650; letter-spacing: .1px; margin-bottom: 2px; }
+  .box span { display: block; font-size: 8px; line-height: 1.5; color: #766F62; }
+  .box.fixed { flex: 0 0 auto; }
+  .box.dark { background: #171512; border-color: #171512; color: #F7F2E8; }
+  .box.dark span { color: rgba(247,242,232,.6); }
+  .box.accent { background: #FBF0EB; border-color: rgba(226,74,42,.28); }
+  .box.accent b { color: #B9361C; }
+  .box.dashed { border-style: dashed; border-color: rgba(226,74,42,.45); background: #FFF9F6; }
+  .box.plan { border-style: dashed; border-color: #B9B1A3; background: #F6F2EA; }
+  .box.plan b { color: #5D574C; }
+  .arrow-row { display: flex; align-items: center; gap: 8px; padding: 0 0 0 188px; height: 14px; }
+  .arrow-row .line { height: 12px; width: 1px; background: rgba(23,21,18,.28); margin-left: 3px; position: relative; }
+  .arrow-row .line::after { content: ''; position: absolute; left: -3px; bottom: -1px; width: 7px; height: 7px; border-right: 1.5px solid rgba(23,21,18,.4); border-bottom: 1.5px solid rgba(23,21,18,.4); transform: rotate(45deg); }
+  .arrow-row .cap { font-family: Consolas, monospace; font-size: 7px; letter-spacing: 1.2px; color: #9C9485; }
+  .split { display: grid; grid-template-columns: 1.04fr .96fr; gap: 10px; }
+  .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+  .panel-title .pt { font-family: Consolas, monospace; font-size: 7.5px; letter-spacing: 1.4px; color: #9C9485; }
+  .pill { display: inline-flex; align-items: center; gap: 4px; font-family: Consolas, monospace; font-size: 6.5px; letter-spacing: .8px; padding: 3px 6px; border-radius: 999px; background: #EFE9DD; color: #766F62; white-space: nowrap; }
+  .pill.real { background: #E7F0E3; color: #597D5C; }
+  .pill.demo { background: #FBF0EB; color: #B9361C; }
+  .pill.plan { background: #EFEBE2; color: #8A8172; }
+  .chain { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
+  .chain .step { background: #FFFDF8; border: 1px solid rgba(23,21,18,.11); border-radius: 9px; padding: 6px 7px; text-align: center; flex: 1; min-width: 0; }
+  .chain .step b { display: block; font-size: 9px; font-weight: 650; white-space: nowrap; }
+  .chain .step span { display: block; font-size: 6.8px; color: #766F62; margin-top: 1px; white-space: nowrap; }
+  .chain .chev { color: #B9B1A3; font-size: 10px; flex-shrink: 0; }
+  .footer-note { position: absolute; left: 64px; right: 64px; bottom: 28px; z-index: 2; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(23,21,18,.11); padding-top: 12px; }
+  .footer-note p { font-size: 9.5px; color: #766F62; line-height: 1.6; }
+  .footer-note p b { color: #171512; }
+  .footer-note .mono { font-family: Consolas, monospace; font-size: 8px; letter-spacing: 1.4px; color: #9C9485; white-space: nowrap; margin-left: 24px; }
+  .seal { position: absolute; right: 64px; top: 42px; width: 58px; height: 58px; border-radius: 50%; background: #E24A2A; color: #FFF7EF; display: grid; place-items: center; font-family: Georgia, serif; font-size: 25px; transform: rotate(-7deg); box-shadow: 0 8px 20px rgba(226,74,42,.28); z-index: 3; }
+</style>
+</head>
+<body>
+<div class="glow g1"></div><div class="glow g2"></div><div class="grain"></div>
+<div class="seal">67</div>
+<div class="chrome">
+  <div><div class="brand">Atelier <em>67</em></div><div class="brand-tag">A PRIVATE DARKROOM FOR α6700</div></div>
+  <div class="meta">SYSTEM ARCHITECTURE<br/>REV. 0.1 / 2026.12.27</div>
+</div>
+<div class="title-wrap">
+  <div class="eyebrow"><span class="dot"></span> ARCHITECTURE · 本地优先的影像工作台</div>
+  <h1>从一台 α6700，到一件<em>作品</em>。</h1>
+  <div class="sub">一个 React + Vite 的跨端 PWA，包进 Capacitor 的 Android / iOS 原生壳。色彩引擎、LUT 与照片处理 100% 在本机真实运行；连接与固件是可替换的适配器层。</div>
+</div>
+<div class="legend">
+  <span><i class="swatch"></i> 已实现 · 真实运行</span>
+  <span><i class="swatch accent"></i> 演示 / 模拟</span>
+  <span><i class="swatch plan"></i> 规划 · 需授权</span>
+</div>
+
+<div class="diagram">
+  <div class="layer">
+    <div class="layer-label"><div class="layer-no">01 / EXPERIENCE</div><div class="layer-name">体验层</div><div class="layer-en">React 19 · Vite · Capacitor WebView</div></div>
+    <div class="panel">
+      <div class="row">
+        <div class="box"><b>首页</b><span>状态 / 精选配方 / 最近作品</span></div>
+        <div class="box"><b>色彩工作室</b><span>12 配方 · 18 LUT · 我的</span></div>
+        <div class="box"><b>图库</b><span>相机胶卷 / 我的图库</span></div>
+        <div class="box"><b>相机</b><span>设备 / 连接 / 固件 / 助手</span></div>
+        <div class="box dark"><b>调色台</b><span>实时对比 · 胶片条 · 导出</span></div>
+        <div class="box"><b>固件中心</b><span>更新说明 · 检查清单 · 官方通道</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="arrow-row"><div class="line"></div><span class="cap">UI 事件 / 状态订阅</span></div>
+
+  <div class="layer">
+    <div class="layer-label"><div class="layer-no">02 / STATE</div><div class="layer-name">状态与领域</div><div class="layer-en">Zustand · 可替换 Bridge</div></div>
+    <div class="panel">
+      <div class="split">
+        <div class="row">
+          <div class="box"><b>useAppStore</b><span>设备 · 图库 · LUT · 配方 · 作品<br/>persist → localStorage</span></div>
+          <div class="box"><b>useUiStore</b><span>导航 · 浮层 · 调色台<br/>toast · 返回锁</span></div>
+          <div class="box accent"><b>Demo Camera</b><span>连接状态机 · 传输进度<br/>固件演示（显式标注）</span></div>
+        </div>
+        <div class="row">
+          <div class="box"><b>Editor State</b><span>配方 / LUT · 强度 · 微调<br/>对比分割 · 换图</span></div>
+          <div class="box plan"><b>SonyA6700 Adapter</b><span>原生插件契约<br/>P1 接入 · 需授权</span></div>
+          <div class="box plan"><b>Firmware Adapter</b><span>官方引导已实现<br/>真机写入须 Sony 确认</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="arrow-row"><div class="line"></div><span class="cap">纯函数调用 / IndexedDB</span></div>
+
+  <div class="layer">
+    <div class="layer-label"><div class="layer-no">03 / ENGINES</div><div class="layer-name">本地引擎</div><div class="layer-en">No server · No GPU dependency</div></div>
+    <div class="panel">
+      <div class="split">
+        <div>
+          <div class="panel-title"><span class="pt">COLOR PIPELINE → JPEG</span><span class="pill real">● 真实运行</span></div>
+          <div class="chain">
+            <div class="step"><b>色彩管线</b><span>曲线 / 矩阵 / 分离色调</span></div><div class="chev">›</div>
+            <div class="step"><b>33³ 3D LUT</b><span>HiFi 采样 · 微调合成</span></div><div class="chev">›</div>
+            <div class="step"><b>CPU 渲染</b><span>三线性 · 颗粒 · 暗角</span></div><div class="chev">›</div>
+            <div class="step"><b>JPEG 导出</b><span>原始 ≤4096 / 2048 / 1080</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="panel-title"><span class="pt">LUT & ASSET IO</span><span class="pill real">● 真实运行</span></div>
+          <div class="row">
+            <div class="box"><b>.cube 解析</b><span>17 / 33 / 65 点 · 校验</span></div>
+            <div class="box"><b>SD 卡打包</b><span>ZIP → Private/Sony/PRO/LUT</span></div>
+            <div class="box"><b>预览队列</b><span>懒加载 · 缓存 · 限流</span></div>
+            <div class="box"><b>EXIF</b><span>本机读取 · 演示标注</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="arrow-row"><div class="line"></div><span class="cap">写入 / 读取</span></div>
+
+  <div class="layer">
+    <div class="layer-label"><div class="layer-no">04 / DATA</div><div class="layer-name">本地数据</div><div class="layer-en">Local-first · No account · No upload</div></div>
+    <div class="panel">
+      <div class="row">
+        <div class="box"><b>localStorage</b><span>设备状态 · 图库索引 · LUT 元数据 · 自定义配方 · Pro 演示标记</span></div>
+        <div class="box"><b>IndexedDB</b><span>本地原片 / 预览 · .cube 文本 · 编辑预览图</span></div>
+        <div class="box"><b>静态资产</b><span>14 张 Unsplash 样片 · 子集化 OFL 字体 · 品牌图标</span></div>
+        <div class="box"><b>PWA Cache</b><span>Workbox 预缓存 · 可离线打开</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="arrow-row"><div class="line"></div><span class="cap">Capacitor Bridge · 原生能力</span></div>
+
+  <div class="layer">
+    <div class="layer-label"><div class="layer-no">05 / PLATFORM</div><div class="layer-name">平台与真机</div><div class="layer-en">Web + Android + iOS · Real device boundary</div></div>
+    <div class="panel">
+      <div class="row">
+        <div class="box plan" style="flex:1.25"><b>SonyA6700 原生插件（P1 · 需 Sony 企业授权）</b><span>Wi-Fi Direct 加入 → PC Remote / PTP-IP :15740 · USB-C PTP / MTP / UVC · BLE 配对与唤醒（不传照片）</span></div>
+        <div class="box"><b>Capacitor Plugins</b><span>Media（保存相册）· Share · Filesystem · Haptics · StatusBar</span></div>
+        <div class="box accent"><b>官方通道（真实可用）</b><span>读卡器 / 相册导入 · Creators' App 固件升级 · SD 卡 BODYDATA.DAT · SD 卡 User LUT</span></div>
+        <div class="box dashed"><b>演示边界</b><span>连接 / 传输 / 固件进度仅本机模拟；不访问真实相机，不刷写固件</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer-note">
+  <p><b>结论：</b>照片导入、配方 / LUT 处理与导出已经真实闭环；连接与固件是显式标注的演示 + 官方通道引导。真机直连需 Sony Camera Remote Command 企业授权与原生插件实机验证。</p>
+  <div class="mono">ATELIER 67 · INDEPENDENT · NOT AFFILIATED WITH SONY</div>
+</div>
+</body>
+</html>

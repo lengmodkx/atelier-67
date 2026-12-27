@@ -1,0 +1,284 @@
+# Atelier 67 · 为 Sony α6700 而生的随身暗房
+
+> 一台 α6700，一间随身暗房。  
+> 把这一刻，调成你的颜色。
+
+**Atelier 67** 是一款只为 Sony α6700（ILCE-6700）打磨的移动影像工坊：连接相机、升级固件、下载 LUT、套用胶片配方，再把照片调成你的颜色导出到手机。它同时提供 **可立即体验的 PWA / Web 原型** 与 **Android / iOS 原生工程（Capacitor）**，并附上一份不回避边界的真机可行性与落地路线图。
+
+> **当前位置：v0.1 可交互演示原型。**  
+> 色彩引擎、配方 / LUT、本地导入、编辑、导出、SD 卡 LUT 打包均**真实运行在本机**；连接、相机胶卷传输与固件升级为**显式标注的演示**，不会访问或写入真实 α6700。真机直连需 Sony 授权与原生插件，详见 [真机接入边界](#真机接入边界重要) 与 [可行性报告](docs/FEASIBILITY.md)。
+
+![Atelier 67 桌面展示](docs/screenshots/25-desktop-showcase.png)
+
+---
+
+## 1. 它解决什么
+
+Sony α6700 是一台很会拍的相机，但“拍完到发出去”之间仍然断裂：
+
+- **官方 App 强在连接与传输，弱在风格与后期**：Creators' App 不管理 LUT 库、不编辑照片、不导出配方卡或 LUT 到 SD 卡。
+- **机内风格有能力上限**：α6700 有 10 种 Creative Look + 6 个 Custom Look 槽位，但没有颗粒、分离色调与 HSL；照片不支持机内用户 LUT（User1–User16 仅用于 S-Log3 视频）。
+- **第三方方案碎片化**：要么是通用传输工具，要么是高风险插件 / 未实机验证的极客项目；缺少一款中文、审美在线、安全透明、专门为 a6700 做的产品。
+
+Atelier 67 的答案是 **“配方双轨 + 本地优先”**：
+
+1. **机内直出参考**：每枚配方都给出 α6700 的 Creative Look 基底与 8 项微调参数，照着在相机里调，或用 Creators' App 把 Sony 官方 15 款免费配方导入 Custom Look。
+2. **App 后期创作**：同一枚配方在 App 内是一张真实的 33³ 3D LUT + 颗粒 / 暗角，可微调、对比、保存为自定义配方、导出 `.cube` 或打包写进 SD 卡（用于 Log 视频的 User LUT 与 PPLUT）。
+3. **本地优先与诚实边界**：无需注册、照片不上传；不刷机、不装插件、不写相机内部存储；固件与真机直连只走官方或书面授权通道。
+
+更完整的产品定义见 [docs/PRODUCT.md](docs/PRODUCT.md)。
+
+---
+
+## 2. 一眼看懂：已实现 / 演示 / 规划
+
+| 你想要的 | 现在能体验到什么 | 状态 |
+| --- | --- | --- |
+| **Wi-Fi / 蓝牙 / 数据线连接** | 三种通道的连接中心、演示连接 / 断开、相机端设置步骤、SSID / IP / PTP-IP 信息、BLE 角色说明 | 界面与状态机已实现；**真实硬件连接为演示**；真机直连为 P1 |
+| **App 内升级固件** | 固件中心：版本对比、2.00 更新记录、升级前检查清单、更新流程、成功页；官方 Creators' App / SD 卡升级步骤 | 流程为**显式标注的演示**；真机写入只走官方通道；第三方远程刷写未被确认支持 a6700 |
+| **下载 LUT** | LUT 市场 4 组 / 18 枚；下载真实 33³ `.cube` 到本机；导入 `.cube`；导出 `.cube`；打包 SD 卡 ZIP（`Private/Sony/PRO/LUT`） | **真实运行**（LUT 市场为演示内容；Pro 为演示解锁） |
+| **导出照片** | 相机胶卷多选模拟导入；本地照片导入（JPEG / PNG / WebP / AVIF + EXIF 读取）；导出原图；作品导出 JPEG（原始尺寸≤4096 / 2048 / 1080）；保存相册 / 下载 / 系统分享；作品存回图库 | 本地导入与导出**真实运行**；相机胶卷导入为演示；真机直导为 P1 |
+| **类似尼康云创的滤镜 / 配方** | 12 枚原创配方 + 4 组 LUT；配方详情（故事 / 样片 / 色板 / 机内参数 / 复制参数）；实时对比、按住看原图、强度 / 曝光 / 对比 / 色温 / 褪色 / 颗粒 / 暗角；胶片条即时试色；保存自定义配方；Pro 体验包 | **真实运行** |
+| **支持 Android 与苹果** | PWA 可安装离线使用；Capacitor 8 的 `android/` 与 `ios/` 工程、图标、启动屏、相册 / 分享 / 状态栏插件与权限文案已就绪 | PWA 已构建验证；原生工程**已生成但未在本机编译 / 上架**，需 Android Studio / Xcode 与真机测试 |
+| **安全与信任** | 本地处理、免注册、不上传；不刷机、不写内部存储、不引导安装非官方插件；所有演示功能显式标注；隐私 / 版权 / 验收清单内置 | **已实现** |
+
+> 完整的功能级状态见 [docs/ROADMAP.md](docs/ROADMAP.md)；实机验证清单见 [docs/FEASIBILITY.md](docs/FEASIBILITY.md#7-实机测试清单)。
+
+---
+
+## 3. 界面与体验
+
+### 3.1 五个核心界面
+
+| 首页 | 色彩工作室 |
+| --- | --- |
+| ![首页](docs/screenshots/01-home.png) | ![色彩工作室](docs/screenshots/02-color-recipes.png) |
+| 编辑推荐、相机状态、本周配方、固件提醒、LUT 市场、最近作品 | 12 枚配方；分类、故事详情、机内参考、LUT 市场与「我的」 |
+
+| 调色台 | 对比模式 |
+| --- | --- |
+| ![调色台](docs/screenshots/03-editor.png) | ![对比](docs/screenshots/04-editor-compare.png) |
+| 实时胶片条、强度、微调、保存配方、`.cube`、导出 | 原图与调色左右分屏，拖动分割线；非对比模式可按住画面看原图 |
+
+| 图库 · 相机胶卷 | 导入完成 |
+| --- | --- |
+| ![相机胶卷](docs/screenshots/13-camera-roll.png) | ![导入完成](docs/screenshots/16-import-complete.png) |
+| 多选导入、已在图库标记、连接状态、本地导入入口 | 演示 Wi-Fi Direct 传输进度与结果，可一键去调色 |
+
+| LUT 市场 | 配方详情 |
+| --- | --- |
+| ![LUT 市场](docs/screenshots/09-lut-market.png) | ![配方详情](docs/screenshots/07-recipe-detail.png) |
+| 4 组 18 枚 LUT；真实 `.cube` 下载；Pro 体验解锁；SD 卡打包 | 配方故事、色板、机内 Creative Look 参数、App 后期说明 |
+
+| 相机与连接 | 固件中心 |
+| --- | --- |
+| ![相机](docs/screenshots/18-camera.png) | ![固件中心](docs/screenshots/20-firmware.png) |
+| 设备状态、三种连接方式、固件卡片、设置助手与真机接入说明 | 版本对比、更新记录、检查清单、演示升级与官方升级步骤 |
+
+| 真机接入说明 | 桌面展示 |
+| --- | --- |
+| ![真机接入](docs/screenshots/24-realdevice-guide.png) | ![桌面展示](docs/screenshots/26-desktop-editor.png) |
+| 今天能真实用什么、真机直连还缺什么、授权与风险 | 桌面端以“编辑海报 + 手机展示框”呈现，左侧目录可直达四个核心场景 |
+
+更多截图（连接、LUT 包、我的、设置、导入中、固件升级、SD 卡说明等）位于 [`docs/screenshots/`](docs/screenshots/)。
+
+### 3.2 设计语言
+
+- **暖纸 × 墨黑 × 朱红**：`#F2EDE3` 纸面、`#171512` 墨黑、`#E24A2A` 朱红、`#5C6A50` 橄榄绿。不是“工具面板”，而像一本影像杂志 / 暗房工作台；调色台与升级过程切入深色模式，让照片成为唯一主角。
+- **字体**：Instrument Serif（英文标题与斜体）/ Noto Serif SC（中文标题）/ Instrument Sans + Noto Sans SC（UI）/ DM Mono（元数据与编号）。全部为 OFL 开源字体，离线子集化后仅约 0.8 MB。
+- **版式**：大字号衬线标题、细小等宽 eyebrow、细线分隔、编号 `01–04`、朱红印章 `67`、色板圆点；照片卡片尽量留白，避免重阴影与玻璃拟态堆叠。
+- **动效**：纸张噪点、照片渐显、底部抽屉上滑、对比分割线拖动、升级进度阶段、导入小胶片条；全部遵循 `prefers-reduced-motion`。
+- **文案**：克制、具体、有温度；不用“AI 魔法”“一键大片”等空话；把限制直接写进界面，例如“演示升级，不会写入真实相机”“a6700 的照片不支持机内 LUT”。
+
+完整设计系统见 [docs/PRODUCT.md](docs/PRODUCT.md#6-设计系统)。
+
+### 3.3 内容资产
+
+- **12 枚原创配方**：金阳 Sol 200、海雾 Mist 67、暖房 Amber Room、夜航 Night Flight、银盐 Silver 400、青岚 Cyan Ridge、绯红 Vermilion、蜜桃 Peach Soda、暗房 Darkroom、白昼 Daylight 67、暮行 Dusk Line、素瓷 Porcelain。每枚含故事、色板、3–4 张样片、App LUT 参数与 α6700 机内参考参数。
+- **4 组 18 枚 LUT**：夜行城市、人像柔光、远山与海、大师胶片（Pro 体验包）。全部为真实 33³ `.cube`，可下载、导入、导出、打包 SD 卡。
+- **14 张 Unsplash 样片**：覆盖暖调人像、雨夜霓虹、山海公路、咖啡馆、建筑、花卉、城市黄昏与黑白；每张保留摄影师与来源链接，见 [docs/research/asset-attribution.md](docs/research/asset-attribution.md)。样片相机 / 镜头 / 拍摄参数为演示数据，界面中标注为「演示 EXIF」。
+- **原创声明**：配方、LUT、作者名与故事均为演示原创设定；不使用 Kodak / Fujifilm / Ilford 等胶片品牌作为产品名；不搬运官方或社区配方。
+
+---
+
+## 4. 快速开始
+
+环境：**Node.js ≥ 22**（开发时使用 v22.20）、npm ≥ 10。iOS 构建需 macOS + Xcode；Android 构建需 Android Studio / JDK 21。
+
+```bash
+# 安装依赖
+npm install
+
+# 开发（Web，自动热更新）
+npm run dev            # http://127.0.0.1:5173
+
+# 类型检查 + 生产构建 + PWA
+npm run build
+
+# 预览生产构建（PWA 与 Service Worker 生效）
+npm run preview        # http://127.0.0.1:4173
+```
+
+### 原生工程（Capacitor 8）
+
+```bash
+npx cap sync           # 将最新 dist 同步到 android/ 与 ios/
+npx cap open android   # 需安装 Android Studio
+npx cap open ios       # 仅 macOS + Xcode
+```
+
+- 应用 ID：`studio.atelier67.app`；应用名：`Atelier 67`。
+- 原生图标与启动屏已由 `@capacitor/assets` 从 `resources/` 生成；Android 当前只声明 `INTERNET`（以及可选的 `android.hardware.usb.host` feature），`allowBackup=false`、竖屏、largeHeap 与 cleartext 已设置；iOS `Info.plist` 已写入相册（add-only）、本地网络与蓝牙用途文案（本地网络 / 蓝牙为 P1 预留，当前不会触发权限弹窗；`ITSAppUsesNonExemptEncryption=false`）。蓝牙 / 本地网络等 Android 运行时权限将在 P1 真机接入时按需补充，并同步隐私政策与商店数据安全表。
+- 构建说明、商店合规与真机接入步骤见 [docs/ROADMAP.md](docs/ROADMAP.md)。
+- **注意**：本仓库的 Android / iOS 工程尚未在本机编译，也未在真机或模拟器上运行（开发环境为 Windows，无 Android SDK / Xcode）。请按 [docs/QA.md](docs/QA.md) 的实机清单验收后再发布。
+
+### 推荐演示路线（约 3 分钟）
+
+1. **首页** → 点「本周精选配方 · 金阳」→ 进入调色台。
+2. 在底部胶片条切换「海雾 / 暖房 / 夜航 / 银盐」；拖动强度；点「对比」并拖动分割线；点「微调」调曝光 / 颗粒；点「按住画面看原图」。
+3. 点「导出到手机」→ 选 1080 px → 导出 JPEG → 作品自动存入「我的图库」并可再次调整；桌面浏览器会下载文件，手机浏览器 / 原生壳会保存或唤起分享。
+4. 回「图库」→「相机胶卷」→ 勾选两张 → 导入 → 查看导入进度 → 去调色。
+5. 「色彩 → LUT 市场」→ 打开「夜行城市」→ 下载单枚或全部 → 导出 SD 卡包（ZIP 内为 `Private/Sony/PRO/LUT`）；在「我的」可导入自己的 `.cube`、保存的自定义配方、删除与再次套用。
+6. 「相机」→ 点 Wi-Fi / USB-C / 蓝牙查看连接方式与相机端设置；进入「固件中心」→ 查看 2.00 更新说明 → 体验显式标注的演示升级（或查看官方升级方式）。
+7. 「设置 → 重置演示数据」可恢复初始状态；「设置 → 真机接入」查看哪些能力真实、哪些需要授权。
+
+---
+
+## 5. 技术架构（速览）
+
+![系统架构](docs/assets/architecture.png)
+
+- **前端**：React 19 + TypeScript + Vite 7；状态用 Zustand（持久化 + 瞬态两个 store）；路由为轻量状态机，无额外路由依赖；PWA 由 `vite-plugin-pwa` 生成离线缓存。
+- **色彩引擎**（`src/engine/`）：纯 TypeScript / 无服务端依赖。`color.ts` 负责 3D LUT 生成（曝光、白平衡、3×3 矩阵、对比、高光/阴影、哑光褪色、主曲线/分通道曲线、饱和/自然饱和度、分离色调）；`cube.ts` 负责 `.cube` 解析 / 三角插值采样 / 重采样 / 序列化；`cpu.ts` 负责三线性 LUT 采样 + 强度混合 + 颗粒 + 暗角；`render.ts` 负责解码、缩放、分块异步渲染、JPEG 编码与导出；`lookPreview.ts` 负责封面 / 缩略图缓存与并发队列。
+- **LUT 工作流**：`.cube` ↔ IndexedDB；市场 LUT 由 look 参数按需生成并持久化为真实 `.cube`；SD 卡 ZIP 由 `fflate` 生成标准目录结构；`makeCubeFileName()` 保证 ≤63 单字节字符。
+- **数据**：localStorage 保存设备状态 / 图库索引 / LUT 元数据 / 自定义配方；IndexedDB 保存本地原片、预览图、`.cube` 文本；所有照片处理在本机完成。
+- **原生壳**：Capacitor 8 + `@capacitor-community/media`（保存相册）、`@capacitor/share`、`@capacitor/filesystem`、`@capacitor/haptics`、`@capacitor/status-bar`、`@capacitor/splash-screen`、`@capacitor/app`。保存相册失败时自动退回系统分享；Web 端自动下载并支持 Web Share。
+- **真机适配器（规划）**：`SonyA6700` 原生插件（Android USB Host PTP2 / UVC、iOS ImageCaptureCore、Wi-Fi Direct + PTP/IP、BLE 配对）与 `SdkBridge`（企业授权 Camera Remote Command）；演示驱动与真机驱动同接口，可替换、可测试。详见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+
+---
+
+## 6. 真机接入边界（重要）
+
+这一节是整个项目最重要的诚实声明。更完整的技术依据与来源见 [docs/FEASIBILITY.md](docs/FEASIBILITY.md) 与 [docs/research/sony-a6700-feasibility.md](docs/research/sony-a6700-feasibility.md)。
+
+### 6.1 今天就能真实使用（无需 Sony 授权）
+
+| 路径 | 说明 |
+| --- | --- |
+| **读卡器 / 文件导入** | 把 α6700 的 JPG 从 SD 卡拷到手机，在「图库 → 导入本地照片」中选择；支持 EXIF 读取（相机、镜头、光圈、快门、ISO、焦距、时间）。 |
+| **官方 App 中转** | 用 Sony Creators' App 把照片以 Wi-Fi / USB-C 传到手机相册，再在 Atelier 67 中导入；这是目前最稳的“无线传输 + 本 app 调色”组合。 |
+| **配方 / LUT / 导出** | 全部在本机真实执行：12 枚配方、LUT 市场、`.cube` 导入导出、SD 卡 ZIP、实时对比、自定义配方、JPEG 导出、保存相册 / 分享、作品图库。 |
+| **官方固件升级** | 在 Creators' App 内更新，或把 Sony 官网下载的 `BODYDATA.DAT` 放到格式化后的 SD 卡根目录后由相机升级；步骤与安全条件已内置在固件中心。 |
+| **SD 卡 LUT** | 本 app 生成的 ZIP 解压到 SD 卡根目录即为 `/Private/Sony/PRO/LUT`，在 α6700 中注册为 User1–User16（仅 S-Log3 视频）。 |
+
+### 6.2 需要 Sony 授权 + 原生插件（P1 真机直连）
+
+- a6700 不提供可用的旧版 Camera Remote API / ScalarWebAPI（第三方报告）；现代控制 / 取图走 **PC Remote + PTP/IP（TCP 15740）** 或 **USB PTP**。BLE 只用于配对、唤醒、切换 Wi-Fi 与蓝牙遥控，不传照片。
+- 官方 **Camera Remote SDK** 仅支持 macOS / Windows / Linux；**Camera Remote Command** 为协议级 PTP 参考，免费但仅面向企业客户，可商用需签许可。已有第三方（darkgrade，2026-10）用授权 SDK 在 a6700 上经 Wi-Fi（Access Authen On）读取 355 项属性、拍摄并下载 JPEG / ARW 的实证；expo-sony-camera 在 Android UVC（720p30）与 PTP/IP live view 上有 a6700 实证，但无媒体浏览、仍属实验性。
+- 因此：**手机直连取图不是现成能力**。需要企业主体申请 Camera Remote Command + 原生插件（Android USB Host / iOS ImageCaptureCore / Wi-Fi PTP/IP）+ 实机验证。我们已在 [docs/ROADMAP.md](docs/ROADMAP.md) 给出申请步骤、接口契约、验收标准与工期估算。
+
+### 6.3 不能承诺的能力
+
+- **第三方 App 直刷 a6700 固件**：Sony 官方只支持 Creators' App 与 SD 卡 `BODYDATA.DAT`；Remote Firmware Update 在 SDK 1.13 仅列 ILX-LR1，Camera Remote Command 2.00 虽引入该功能但未公开 a6700 支持；**不应假定可用**。本 app 的升级流程显式标注为演示；正式版不应模拟升级，只能走官方或 Sony 书面授权后的适配器。
+- **照片机内 LUT**：α6700 的照片没有 LUT；User1–User16 与 PPLUT1–4 只用于 Log 视频。照片 LUT 只能在 app 内套用。PowerBox 的“照片 PPLUT”仍是未验收研究且有黑屏返修记录，不纳入产品。
+- **边充边拍**：USB PD 充电仅在相机关机时生效；开机连接通常只供电、不充电池。
+- **Camera Control PTP2 长期可用**：Sony 公告部分机型自 2027 年起可能无法使用 Camera Control PTP2；a6700 是否受影响未知，架构上需保留协议替换空间。
+
+---
+
+## 7. 项目结构
+
+```text
+camera_app/
+├─ src/
+│  ├─ App.tsx                 应用外壳、启动、桌面展示框、返回键
+│  ├─ screens/                首页 / 色彩 / 图库 / 相机 / 调色台 / 固件中心
+│  │  └─ sheets/              连接、配方、LUT 包、照片、指南、设置
+│  ├─ components/             Showcase、TabBar、Sheet、LookImage、相机插画…
+│  ├─ engine/                 色彩管线、3D LUT、.cube、CPU 渲染、导出、预览缓存
+│  ├─ data/                   配方、LUT、样片、固件、LUT 运行时、SD 卡包
+│  ├─ hooks/                  useLookPreview、useLutRuntime、useMediaQuery
+│  ├─ native/                 Capacitor 桥接（相册、分享、文件、状态栏、触感）
+│  ├─ store/                  Zustand 持久化 store、UI store、IndexedDB 封装
+│  └─ styles/                 设计 tokens 与各屏幕样式
+├─ public/
+│  ├─ samples/                14 张 Unsplash 样片 + samples.json
+│  ├─ icons/                  PWA / Apple 图标
+│  ├─ fonts/                  子集化 OFL 字体 + licences
+│  └─ favicon.svg
+├─ docs/
+│  ├─ PRODUCT.md              产品白皮书（定位、IA、设计系统、商业假设）
+│  ├─ ROADMAP.md              落地路线图（P1 真机、授权申请、发布、风险）
+│  ├─ FEASIBILITY.md          技术可行性与协议结论（含来源）
+│  ├─ ARCHITECTURE.md         工程架构、色彩引擎、数据与桥接契约
+│  ├─ QA.md                   自动化验收、截图、已知问题与实机清单
+│  ├─ LEGAL.md                许可、商标、样片与开源归属
+│  ├─ assets/architecture.png 架构图
+│  ├─ screenshots/            最终界面截图
+│  └─ research/               三份深度研究原始报告
+├─ scripts/                   字体子集化、图标生成、LUT 预览、QA 脚本、架构图源文件
+├─ resources/                 Capacitor 图标 / 启动屏源
+├─ android/                   Capacitor Android 工程（已生成）
+├─ ios/                       Capacitor iOS 工程（已生成）
+├─ capacitor.config.ts
+└─ vite.config.ts
+```
+
+常用命令：`npm run dev`、`npm run build`、`npm run preview`、`npm run typecheck`、`npx cap sync`。测试脚本位于 `scripts/`（见 [docs/QA.md](docs/QA.md)）。
+
+---
+
+## 8. 文档索引
+
+| 文档 | 内容 |
+| --- | --- |
+| [docs/PRODUCT.md](docs/PRODUCT.md) | 定位、用户、核心循环、信息架构、功能规格、设计系统、内容策略、商业假设、指标与合规 |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | 能力矩阵、P0 已交付、P1 真机导入、Sony 授权申请、P2/P3、构建发布、测试矩阵、风险与里程碑 |
+| [docs/FEASIBILITY.md](docs/FEASIBILITY.md) | a6700 连接 / 固件 / LUT / 取图的可行性结论、证据分级与来源、真机测试清单 |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 架构图、模块职责、色彩引擎数学、LUT 数据流、存储、原生桥接与固件安全状态机 |
+| [docs/QA.md](docs/QA.md) | 已执行自动化验收、截图证据、已知限制、原生与实机测试清单 |
+| [docs/LEGAL.md](docs/LEGAL.md) | Sony 商标与非官方声明、样片与字体许可、开源组件、品牌查重提示 |
+| [docs/research/sony-a6700-feasibility.md](docs/research/sony-a6700-feasibility.md) | 原始技术研究（约 3500 字，41 个来源） |
+| [docs/research/competitive-product-brief.md](docs/research/competitive-product-brief.md) | 竞品与产品定位研究（Nikon Imaging Cloud、Sony Creators' App、Fuji / Leica / 第三方） |
+| [docs/research/asset-attribution.md](docs/research/asset-attribution.md) | 14 张样片的摄影师、来源、许可与 QA 记录 |
+
+---
+
+## 9. 已知限制与下一步
+
+**已知限制**
+
+- 未在真实 α6700、真实 Android / iOS 设备上测试；相机连接、相机胶卷、固件升级均为演示。
+- 原生工程未在本机编译；`@capacitor-community/media` 与 Capacitor 8 的相册保存 / 权限行为需在真机确认（已实现回退到系统分享）。
+- 导出 JPEG 不保留 EXIF / GPS；RAW（ARW）不在当前原型处理范围（需要 Sony 授权或独立 RAW 解码）。
+- 仅支持 JPG / PNG / WebP / AVIF 本地导入；HEIC 视系统浏览器解码能力而定（失败时会提示转换）。
+- 配方封面与 LUT 预生成在低端手机上可能需要数秒；已做懒加载与并发限流。
+- 尚未接入账号、云同步、支付、创作者上架与审核；Pro 为演示解锁。
+- 品牌名「Atelier 67」在欧盟多类已有其他行业主体使用；正式商业化前需做商标检索与注册（备选 Atelier 670 / 暗房 67）。
+
+**建议的下一步（按优先级）**
+
+1. **真实可用性闭环**：在 Android / iOS 真机跑通本地导入 → 调色 → 保存相册 / 分享；修复原生权限、状态栏、安全区与相册保存兼容性。
+2. **申请 Sony Camera Remote Command**（企业主体），做 Wi-Fi PTP/IP 取图 PoC；同时验证 Android USB PTP 与 iOS ImageCaptureCore 的可行性。
+3. **实机测试矩阵**：a6700 FW 2.00 × Android / iOS × Wi-Fi / USB / BLE；确认 Access Authen、重连、A7 系列差异与 2027 PTP2 风险。
+4. **内容与创作者**：把 12 枚配方扩展到 24–30 枚；邀请 5–10 位摄影师共创；建立 LUT / 配方版权承诺、审核与下架机制。
+5. **发布与合规**：隐私政策、ICP 备案 / 软著（中国区）、IAP、Sony 非官方声明、商标检索与注册；准备 TestFlight / 内部测试。
+6. **增强体验**：EXIF 边框 / 水印 / 配方卡、批量导出、视频 LUT 预览、ARW 解码与 RAW 流程、跨机型适配（P2）、创作者市场（P3）。
+
+详见 [docs/ROADMAP.md](docs/ROADMAP.md)。
+
+---
+
+## 10. 声明与致谢
+
+- **非官方**：Atelier 67 为独立产品，与 Sony Corporation 无关联、未获其背书。Sony、α、ILCE 为 Sony Corporation 的商标；文中使用仅用于说明兼容机型。
+- **样片**：14 张演示样片来自 Unsplash，依 Unsplash License 使用；摄影师署名与来源见 [docs/research/asset-attribution.md](docs/research/asset-attribution.md) 与 app 内「设置 → 样片、配方与版权」。样片相机 / 镜头 / 拍摄参数为演示数据，非原图 EXIF。
+- **字体**：Instrument Serif、Instrument Sans、Noto Serif SC、Noto Sans SC、DM Mono，均为 SIL Open Font License；许可随 `public/fonts/licenses/` 打包。
+- **开源组件**：React、Vite、Zustand、lucide-react、fflate、exifr、Capacitor 及社区插件、vite-plugin-pwa、Playwright（QA）等；详见 [docs/LEGAL.md](docs/LEGAL.md)。
+- **配方与 LUT**：12 枚配方、18 枚 LUT 与作者名均为 Atelier 67 演示原创设定；不暗示任何真实摄影师、品牌或 Sony 的合作。
+- **研究**：三份 research 报告由项目研究协作完成，所有来源均在 2026-12-27 访问核实；价格、固件、SDK 政策可能随时间变化，落地前请复核官方页面。
+
+---
+
+**Atelier 67** · 一台 α6700，一间随身暗房。  
+独立开发 · 非 Sony 官方应用 · 本地优先 · 不刷机

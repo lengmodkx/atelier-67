@@ -1,0 +1,126 @@
+# 法务、许可与署名说明
+
+> 版本：v0.1.0（2026-12-27）｜ 本文不构成法律意见；正式商业化前请由专业律师复核。
+
+---
+
+## 1. 与 Sony 的关系
+
+- **Atelier 67 是独立产品，与 Sony Corporation 无关联、未获其赞助、认证或背书。**
+- “Sony”“α”“ILCE”“Creators' App”“Camera Remote SDK”“Camera Remote Command”等为 Sony Corporation 或其关联公司的商标 / 产品名；本项目仅在说明兼容性、引用官方操作步骤时作**指示性使用**，不将 Sony 名称、Logo 或官方视觉资产用作产品名、图标、商标或宣传背书。
+- 产品内相机插画为原创 SVG 示意图，不是 Sony 产品照片或官方渲染图；未使用 Sony Logo。
+- 本仓库**不包含**任何 Sony 固件文件（`BODYDATA.DAT`）、SDK 二进制、示例代码或专有协议文档。用户在 app 内看到的官方升级链接均指向 Sony 官方页面；演示升级流程不会写入真实相机。
+- 若未来接入 Sony Camera Remote SDK / Camera Remote Command：
+  - 须以企业主体完成申请与许可协议；遵守非独占、不可转让、不得逆向 / 拆分 / 再分发、出口管制等条款；
+  - 首次使用前向用户明确告知“使用本应用控制设备后可能失去 Sony 保修”，并取得同意；
+  - 不得暗示 Sony 官方或背书；须自行提供支持；
+  - 关注 Camera Remote Command 2.02 关于 2027 年起部分机型可能无法使用 Camera Control PTP 2 的公告，不把 PTP2 写死为长期方案。
+- 商标使用边界与查询：Sony 官方申请入口见 [索尼相机遥控工具包](https://www.sonystyle.com.cn/minisite/cross/appcenter/di/camera_remote_toolkit/index.html)；Camera Remote Command 条款见 [License Agreement](https://support.d-imaging.sony.co.jp/app/cameraremotecommand/licenseagreement/index.html)。
+
+---
+
+## 2. 样片版权与署名
+
+- 14 张演示样片来自 **Unsplash**，逐张核对为 **Unsplash License** 免费图（非 Unsplash+、非付费图库、非 AI 生成）。下载日期：2026-12-27。
+- 完整台账（文件名、摄影师、来源页、直链、许可、处理方式、裁切 / 替换记录）见 [`docs/research/asset-attribution.md`](research/asset-attribution.md)。
+- **Unsplash License 允许**：免费下载、复制、修改、分发、公开表演与商业使用；不强制署名。  
+  **不允许**：把原图（或仅作轻微修改后）单独转售；用本组图片搭建与 Unsplash 竞争的图库服务；暗示摄影师、人物或品牌为产品背书。
+- 本项目在 app 内展示样片作为配方演示与氛围素材，不提供“样片包下载 / 无水印原图打包”功能；编辑器的「导出原图」仅用于模拟相机原片导出流程，面向单张用户操作，不构成素材包分发。
+- **肖像权与商标权**：Unsplash License 不包含肖像权、商标权、建筑 / 艺术品等第三方权利。样片用于 app 内功能演示风险较低；**不得**将人物肖像用于付费广告、应用商店宣传素材或暗示代言；如需投放，应替换为已获肖像授权的素材或咨询律师。部分夜景含真实街景招牌（环境文字，非水印 / 广告主体）；`portrait-amber-shadow` 为艺术人像（肩部裸露）；若发行渠道审核严格，可替换为备选池中的图片（见 asset-attribution §8）。
+- **演示 EXIF**：样片的相机 / 镜头 / 焦距 / 光圈 / 快门 / ISO / 地点为 Atelier 67 模拟数据，不是原图 EXIF。app 的 PhotoSheet 与指南均标注「演示 EXIF / 演示拍摄参数」。真实用户上传照片的 EXIF 由本机 `exifr` 读取，不上传。
+- 摄影师名单（Unsplash）：Roman Manshin、Guillaume Bolduc、Roman Laschov、Valentin Beauvais、Ryiin C、Annie Spratt、Ilse Stokking、Oleksii Piekhov、Howard Bouchevereau、Sebastian Schuster、Tanya Barrow、Jeet Datta、Pierre Borthiry、Uliana Semenova。感谢他们的作品让配方有了可被看见的样子。
+
+---
+
+## 3. 配方、LUT 与文本内容
+
+- 12 枚配方（文字、参数、色板、故事）、4 组 18 枚 LUT 及其 `.cube` 数据、作者名（Atelier Lab、阿澈、小满、林见夏、陈屿）均为 **Atelier 67 演示原创设定**；作者名不对应真实合作、代言或供稿关系。
+- 配方与 LUT 命名**不使用** Kodak、Fujifilm、Ilford、CineStill 等胶片品牌商标，也不暗示其授权或关联；“金阳 / 海雾 / 暖房 / 夜航 / 银盐…”为原创名称。
+- 机内 Creative Look 参考参数基于 Sony 公开帮助指南中的参数范围与观感描述整理，属于**近似映射**，不是 Sony 官方配方，也不保证与机内直出一致；Sony 官方 15 款免费配方需通过 Creators' App 导入，受 Sony 自身条款约束。
+- 用户导入的 `.cube` 与自定义配方归用户所有；Atelier 67 仅在用户本机处理与存储。若未来开放创作者市场 / UGC，需另行建立：
+  - 创作者协议与版权承诺（原创 / 有权授权 / 不侵权）；
+  - 人工审核与下架 / 投诉（DMCA 等）机制；
+  - 定价、分成、税务与发票流程；
+  - LUT / 配方不得搬运官方或社区付费内容；`.cube` 文件本身可能受版权保护。
+- 调研中引用的 Nikon、Fujifilm、Leica、Ricoh、VSCO、RNI、Dehancer 等名称与描述仅用于竞品分析，不表示合作或推荐。
+
+---
+
+## 4. 字体许可
+
+以下字体均为 **SIL Open Font License 1.1**，许可文件随包位于 `public/fonts/licenses/`；已按 UI 实际用字子集化并转为 woff2：
+
+| 字体 | 用途 | 来源 |
+| --- | --- | --- |
+| Instrument Serif（Regular / Italic） | 英文标题、斜体装饰 | Google Fonts / OFL |
+| Instrument Sans（Variable） | 拉丁 UI | Google Fonts / OFL |
+| Noto Serif SC（Variable） | 中文标题 | Google Fonts / OFL |
+| Noto Sans SC（Variable） | 中文 UI | Google Fonts / OFL |
+| DM Mono（Regular / Medium） | 元数据、编号、等宽 | Google Fonts / OFL |
+
+OFL 允许免费使用、修改与再分发（不得单独出售字体本身；保留版权与许可声明）。源字体与 OFL 文本保存在 `scripts/fonts-src/`。
+
+---
+
+## 5. 开源组件
+
+本项目使用的主要第三方开源库（版本以 `package.json` / `package-lock.json` 为准）：
+
+| 组件 | 许可 | 用途 |
+| --- | --- | --- |
+| React / React DOM | MIT | UI |
+| Vite、@vitejs/plugin-react | MIT | 构建与开发 |
+| TypeScript | Apache-2.0 | 类型与编译 |
+| Zustand | MIT | 状态管理 |
+| lucide-react | ISC | 图标 |
+| exifr | MIT | EXIF 读取 |
+| fflate | MIT | ZIP 打包 |
+| Capacitor（Core / CLI / Android / iOS）与官方插件（App、Filesystem、Haptics、Preferences、Share、Splash Screen、Status Bar） | MIT | 原生壳与系统能力 |
+| @capacitor-community/media | MIT | 保存到相册 |
+| vite-plugin-pwa / Workbox | MIT | PWA 与离线缓存 |
+| Playwright（仅 QA） | Apache-2.0 | 自动化验收 |
+| sharp（仅脚本 / QA） | Apache-2.0 | 图片校验 / 图标处理 |
+| tsx（仅脚本） | MIT | 运行 TS 脚本 |
+| Pillow（仅图标生成） | HPND | 图标 / 启动屏生成 |
+| fontTools / brotli（仅字体子集化） | MIT | 字体处理 |
+
+完整依赖树与许可文本可通过 `npm ls` / `node_modules/<pkg>/LICENSE` 查看；发布前建议执行依赖许可审计（如 `license-checker`）并随 app 提供「开源许可」页面。
+
+---
+
+## 6. 品牌与商标
+
+- 公开初筛未发现同名摄影 / 相机 App；但「Atelier 67」在欧洲多类已有其他行业主体使用（艺术工坊协会、建筑公司、餐厅、买手店、香氛等），“Atelier” 一词搜索噪声较大；「A67」与高速公路、手机型号、航海设备等存在撞名。
+- 当前策略：**Atelier 67 作主品牌，A67 仅作图形徽记**；「67」与 α6700 / 1967 形成记忆点。备选：**Atelier 670**、**Chambre 67 / 暗房 67**。
+- 正式商业化前：在 CNIPA（第 9 / 35 / 42 类等）与目标市场（EUIPO / UKIPO / USPTO）做正式检索与注册；评估与 Sony 型号的指示性使用边界；不要将 Sony / α 作为商标主体。
+- 本文基于公开网络初筛，不构成商标法律意见。
+
+---
+
+## 7. 隐私与数据保护
+
+- **当前原型**：无账号、无云、无分析 SDK、无广告 SDK；照片、EXIF、LUT、自定义配方仅保存在设备本机（localStorage / IndexedDB）。详见 [ARCHITECTURE §8](ARCHITECTURE.md#8-安全与隐私) 与 app 内「隐私与本地处理」。
+- **原生权限**：
+  - 相册写入（iOS `NSPhotoLibraryAddUsageDescription` / Android MediaStore 自有相册）：仅用户主动导出时触发；
+  - 本地网络 / 蓝牙（iOS 文案已预留）：真机连接相机时使用，当前演示不触发；
+  - 文件选择器：仅读取用户选中的照片 / `.cube`。
+- **未来上线**：需准备符合 PIPL（中国）、GDPR（欧盟）、CCPA/CPRA（美国）等的隐私政策；明确数据控制者、处理目的、保留期限、删除 / 导出权利、跨境传输（如有）；商店数据安全表与实际行为一致；如加入云 / 账号 / 支付，须重新评估并更新本文。
+- **导出脱敏**：导出 JPEG 不写入 EXIF / GPS；原片留在图库；照片默认不离开设备。
+- **第三方服务**：当前无第三方分析 / 云服务；外部链接仅 Sony 官方页面，点击后受 Sony 隐私政策约束。
+
+---
+
+## 8. 合规与上架提示（非法律意见）
+
+- **中国区 App Store**：需 ICP 备案（特定类型）、软件著作权、隐私政策、App 备案等；Android 渠道需软著 / 隐私合规 / 权限说明。
+- **数字内容与支付**：Pro 订阅 / LUT 单包若面向 iOS 用户，应按 App Store IAP 规则；Android 按渠道规则；创作者分成涉及税务与发票。
+- **非官方声明**：商店描述与截图不得暗示 Sony 官方或认证；需标注“独立开发，非 Sony 官方应用”；ASO 避免误导性关键词。
+- **固件与安全**：不得分发 Sony 固件；不得宣传“第三方刷机”；官方升级仅作说明与跳转；如需远程固件更新，须取得 Sony 书面确认 / 授权并完成签名、电量、断电保护与失败恢复验证。
+- **广告与肖像**：样片不得用于付费广告 / 商店宣传图，除非替换为已获肖像授权素材并复核街景招牌等第三方权利；app 内推荐位亦不应暗示人物代言。
+- **用户内容**：如开放 UGC / 创作者市场，需版权承诺、审核、举报与下架机制；LUT / 配方不得搬运官方或社区付费内容。
+
+---
+
+## 9. 免责声明
+
+本原型按“现状”提供，用于产品验证与内部演示；不保证适销性、特定用途适用性或不侵权。固件升级、相机控制、存储卡操作均存在风险；真机操作请以 Sony 官方文档为准，并自行备份数据。因使用本原型或据此进行的任何真机操作造成的设备、数据或保修损失，由操作者自行承担；正式发布前请完成法务、安全与实机验收。
