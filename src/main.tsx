@@ -14,6 +14,7 @@ import './styles/sheets.css';
 import './styles/firmware.css';
 import './styles/editor.css';
 import './styles/settings.css';
+import './styles/redesign.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1,6 +1,6 @@
 # Atelier 67 落地路线图
 
-> **版本** v0.1 ｜ **日期** 2026-12-27 ｜ **构建** DEMO 0.1 ｜ **配套**：[产品白皮书](PRODUCT.md)、[α6700 可行性](research/sony-a6700-feasibility.md)、[竞品简报](research/competitive-product-brief.md)、[样片授权](research/asset-attribution.md)
+> **版本** v0.2 ｜ **日期** 2026-12-27 ｜ **构建** DEMO 0.2 ｜ **配套**：[产品白皮书](PRODUCT.md)、[设计系统](../DESIGN.md)、[α6700 可行性](research/sony-a6700-feasibility.md)、[竞品简报](research/competitive-product-brief.md)、[样片授权](research/asset-attribution.md)
 > 文中工期、人数、阈值均为**建议估算或目标**，不是承诺或实测；Sony 页面、许可与协议以官方最新为准（核对日 2026-12-27）。
 
 ## 0. 结论与当前阶段

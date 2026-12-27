@@ -1,6 +1,6 @@
 # Atelier 67 产品白皮书
 
-> **版本** v0.1 ｜ **日期** 2026-12-27 ｜ **构建** DEMO 0.1（`studio.atelier67.app`）
+> **版本** v0.2 “Cover Story” ｜ **日期** 2026-12-27 ｜ **构建** DEMO 0.2 原型（`studio.atelier67.app`）
 > **状态** 可交互原型 / P0 交付候选：Web/PWA 可运行；Capacitor Android/iOS 工程已生成，**未编译、未真机测试、未上架**。
 > **配套**：[路线图](ROADMAP.md) ｜ [竞品与定位](research/competitive-product-brief.md) ｜ [α6700 技术与协议](research/sony-a6700-feasibility.md) ｜ [样片授权](research/asset-attribution.md)
 
@@ -129,12 +129,14 @@ Wi-Fi 直连（PC Remote + PTP/IP 15740）、USB-C（PC Remote，演示速率 38
 
 ## 6. 设计系统
 
-**概念**：编辑部暗房，而非通用工具。浅色用暖纸与墨字承载阅读；**墨黑只留给调色台、升级流程与相机深色卡**；**朱红只做点睛**（主行动、选中态、强调词、67 徽记），不做大面积底色。令牌见 [`tokens.css`](../src/styles/tokens.css)。
+> **v0.2 “Cover Story” 已升级**：完整规范、tokens、CTA 表、动效与自检见 [`DESIGN.md`](../DESIGN.md)；参考研究见 [`design-repos.md`](research/design-repos.md) 与 [`design-galleries.md`](research/design-galleries.md)。以下为产品层摘要。
 
-- **色彩**：纸/墨 `--paper #F2EDE3`、`--card #FAF7F0`、`--ink #171512`、`--muted #766F62`；强调 `--vermilion #E24A2A`、`--vermilion-deep #B9361C`、`--vermilion-soft #F8DDD3`，辅以橄榄 `#5C6A50`、金 `#B58A4C` 与语义色；暗面 `--editor #0E0D0C`、`--cream #F7F2E8`。
-- **字体与版式**：Instrument Serif（英文标题/数字/斜体）、Noto Serif SC（中文标题）、Instrument Sans、Noto Sans SC、DM Mono（眉题、参数、文件名）；本地 WOFF2 子集、OFL、离线可用。正文 14px；大标题衬线紧行距；眉题等宽大写加朱红圆点；中文衬线 + 英文斜体/等宽形成「杂志正文 + 相机铭牌」对照。大圆角卡片（22–34px）、图片为主角，不用重阴影/玻璃拟态/大面积渐变，仅在深色卡用柔光与 67 水印。
-- **组件与动效**：品牌件、相机插画、黑色胶囊 TabBar、浅/暗双套 Sheet、Segmented、Pill、按钮、滑块、Toast、空态、检查清单、配方卡/包卡/胶片条、`LookImage`（懒加载 + 队列 + 纸纹骨架）、Reality Check、Pro 卡。缓动 `cubic-bezier(.22,.61,.36,1)`，160/260/480ms；Sheet 上滑、淡入上浮、骨架流光、成功回弹、开机 splash；`prefers-reduced-motion` 全部关闭；触感仅原生；预览并发 3、缓存 180、LRU，预览 1000px、导出才载全分辨率（[`lookPreview.ts`](../src/engine/lookPreview.ts)）。
-- **文案**：诚实（演示就写演示，边界单开一页）；具体（写「传输时继续拍摄、断点续传」，不写「更强连接」）；克制（不用颠覆/极致/封神，故事 60–120 字）；给下一步（失败说明原因与动作）；双语只作版式与署名；不越界（不用胶片商标、不虚构价格/优惠/用户数/官方合作）。
+**概念**：编辑部暗房，而非通用工具。**封面/首次进入/调色台/相机卡/LUT 波段用暗房黑**；**图库、配方阅读、固件清单、设置回到暖纸**——「走进暗房，回到印样桌」。**朱红只做点睛**（行动、激活、印章、版本数字），不做大面积底色；照片优先，一屏一记忆点。
+
+- **色彩**：纸/墨 `--paper #F0EBE1`、`--card #F8F5EE`、`--ink #14120F`、`--muted #655E52`（约 5.3:1）、`--muted-2 #746D5F`；行动红 `--vermilion #C93D20`（白字约 4.8:1）、深红 `--vermilion-deep #AB3119`、安全灯橙 `--vermilion-bright #F2542D`（仅暗底）；暗房 `--editor #0B0A09`、`--cream #F7F2E8`；语义绿/黄只表状态。见 [`redesign.css`](../src/styles/redesign.css) 与 [`tokens.css`](../src/styles/tokens.css)。
+- **字体与版式**：四类角色——**Poster** Noto Serif SC 700–800（页面主张/大标题/配方名）；**Editorial** Instrument Serif（仅品牌字标、大数字、期号/封面编号）；**UI** Instrument Sans + Noto Sans SC（正文/按钮/标签）；**Mono** DM Mono（仅真实元数据：EXIF、地址、日期、文件名、配方英文代号）。不再使用「眉题 + 朱红词 + 斜体英文」的固定语法；标题重、紧、整句墨色；英文配方名用小号 mono 大写，替代斜体衬线。正文 12.5–13px（App）/13px（桌面）；功能小字 ≥10px；输入 16px。主视觉为 **照片封面 + 残影胶片条 + 真实可点的 App**；暗房大图 + 纸面阅读；卡片 14–18px，控件 9–12px，Sheet 24px；不再满屏 pill 与大圆角。
+- **组件与动效**：品牌字标/67 封蜡章、相机插画、浮动胶囊 TabBar（唯一保留的大胶囊）、下划线 Tabs、文字分类 tab、6px 方标签、矩形主按钮（10–11px 圆角）、照片卡（无图面角标）、Contact Strip、Camera Ledger、Cover Story Showcase、Editor 对比手柄（44px、可键盘）、浅/暗 Sheet、焦点陷阱、IME 守卫、滑块与成功态。缓动 `--ease-out cubic-bezier(.23,1,.32,1)`；Sheet `--ease-drawer` 420ms；封面 reveal 900ms；微交互 110–160ms；hover 仅在 `(hover:hover)`；`prefers-reduced-motion` 保留 100–120ms 淡入、关闭位移与循环。
+- **文案**：诚实（演示就写演示，边界单开一页，且不再藏在 8px 页脚）；具体（写「传输时继续拍摄、断点续传」，不写「更强连接」）；克制（不用颠覆/极致/封神，故事 60–120 字）；结果导向 CTA（「用这枚配方试色」「导出到手机」「演示升级到 2.00」「解锁大师胶片 6 枚」）；不越界（不用胶片商标、不虚构价格/优惠/用户数/官方合作）。CTA 表见 [`DESIGN.md`](../DESIGN.md#9-文案与-cta)。
 
 ## 7. 内容策略
 

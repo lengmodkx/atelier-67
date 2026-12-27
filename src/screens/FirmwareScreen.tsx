@@ -151,7 +151,7 @@ export function FirmwareScreen() {
               </div>
               <div className="fw-flow-heading">
                 <div>
-                  <div className="fw-flow-eyebrow mono">SYSTEM SOFTWARE UPDATE</div>
+                  <div className="fw-flow-eyebrow">演示升级流程 · 不写入真实相机</div>
                   <h1>
                     正在升级到 <em>{LATEST_FIRMWARE.version}</em>
                   </h1>
@@ -217,7 +217,7 @@ export function FirmwareScreen() {
             </div>
 
             <div className="fw-flow-current">
-              <span className="mono">CURRENT STAGE</span>
+              <span className="fw-flow-current-label">当前阶段</span>
               <b>{activeStage.verb}…</b>
               <p>
                 演示流程结束后，本机演示相机版本会更新为 {LATEST_FIRMWARE.version}。真实 α6700 不会被修改；真机请使用 Sony
@@ -253,9 +253,7 @@ export function FirmwareScreen() {
                   <CircleCheck size={38} strokeWidth={1.5} />
                 </div>
               </div>
-              <div className="eyebrow">
-                <span className="dot" /> UPDATE COMPLETE · DEMO
-              </div>
+              <div className="fw-done-kicker">演示升级完成 · 未写入真实相机</div>
               <h1>
                 升级完成，
                 <br />
@@ -266,18 +264,18 @@ export function FirmwareScreen() {
               </p>
               <div className="fw-done-stats">
                 <div>
-                  <span className="mono">PREVIOUS</span>
+                  <span>之前</span>
                   <b>1.03</b>
                 </div>
                 <div className="fw-done-arrow">
                   <ArrowRight size={16} />
                 </div>
                 <div>
-                  <span className="mono">CURRENT</span>
+                  <span>现在</span>
                   <b>{LATEST_FIRMWARE.version}</b>
                 </div>
                 <div>
-                  <span className="mono">DATE</span>
+                  <span>发布日期</span>
                   <b>{LATEST_FIRMWARE.date.replace(/-/g, '.')}</b>
                 </div>
               </div>
@@ -286,10 +284,10 @@ export function FirmwareScreen() {
             <div className="fw-release-card">
               <div className="fw-release-head">
                 <div>
-                  <div className="mono fw-release-tag">WHAT&apos;S NEW · {LATEST_FIRMWARE.version}</div>
+                  <div className="fw-release-tag">{LATEST_FIRMWARE.version} 更新内容</div>
                   <h2>{LATEST_FIRMWARE.title}</h2>
                 </div>
-                <span className="pill pill-vermilion-soft pill-mono">JUN 2025</span>
+                <span className="pill pill-vermilion-soft pill-mono">2025.06</span>
               </div>
               <p>{LATEST_FIRMWARE.summary}</p>
               <ul className="fw-highlights">
@@ -351,9 +349,7 @@ export function FirmwareScreen() {
         <div className="page fw-page">
           <div className="fw-hero">
             <div className="fw-hero-top">
-              <span className="eyebrow">
-                <span className="dot" /> System Software · {LATEST_FIRMWARE.date.replace(/-/g, '.')}
-              </span>
+              <span className="fw-hero-date">{LATEST_FIRMWARE.date.replace(/-/g, '.')} 发布</span>
               <span className="fw-hero-device mono">ILCE-6700</span>
             </div>
             <h1 className="fw-hero-title">
@@ -378,7 +374,7 @@ export function FirmwareScreen() {
             </p>
             <div className="fw-version-row">
               <div className="fw-version-box">
-                <span className="mono">CURRENT · 当前</span>
+                <span>当前版本</span>
                 <b>{device.firmware}</b>
                 <em>演示相机</em>
               </div>
@@ -386,12 +382,12 @@ export function FirmwareScreen() {
                 {hasUpdate ? <ArrowRight size={18} /> : <CircleCheck size={19} />}
               </div>
               <div className={`fw-version-box ${hasUpdate ? 'is-new' : ''}`}>
-                <span className="mono">LATEST · 最新</span>
+                <span>最新版本</span>
                 <b>{LATEST_FIRMWARE.version}</b>
                 <em>{hasUpdate ? '可升级' : '已安装'}</em>
               </div>
               <div className="fw-version-meta">
-                <span className="mono">PACKAGE</span>
+                <span>安装包</span>
                 <b>≈ 1.0 GB</b>
                 <em>BODYDATA.DAT</em>
               </div>
@@ -418,7 +414,7 @@ export function FirmwareScreen() {
             <>
               <div className="fw-cta-row">
                 <button type="button" className="btn btn-accent fw-cta-main" onClick={() => void startUpdate()} disabled={!ready}>
-                  <Cpu size={16} /> 下载并安装 {LATEST_FIRMWARE.version}（演示）
+                  <Cpu size={16} /> 演示升级到 {LATEST_FIRMWARE.version}
                 </button>
                 <button type="button" className="btn btn-outline fw-cta-ghost" onClick={() => openOfficial(true)}>
                   官方升级方式
@@ -461,12 +457,9 @@ export function FirmwareScreen() {
           <section className="fw-section">
             <div className="fw-section-head">
               <div>
-                <div className="eyebrow">
-                  <span className="dot" /> Before You Start
-                </div>
                 <h2 className="fw-section-title">升级前检查清单</h2>
               </div>
-              <span className="pill pill-outline pill-mono">SAFETY FIRST</span>
+              <span className="fw-section-note">演示条件已同步检查</span>
             </div>
             <div className="fw-safety-list">
               <div className={`fw-safety-item ${batteryOk ? 'is-ok' : 'is-warn'}`}>
@@ -517,9 +510,6 @@ export function FirmwareScreen() {
           <section className="fw-section">
             <div className="fw-section-head">
               <div>
-                <div className="eyebrow">
-                  <span className="dot" /> Release Notes
-                </div>
                 <h2 className="fw-section-title">2.00 更新了什么</h2>
               </div>
               <span className="mono fw-section-date">{LATEST_FIRMWARE.date.replace(/-/g, '.')}</span>
@@ -527,10 +517,10 @@ export function FirmwareScreen() {
             <div className="fw-release-card">
               <div className="fw-release-head">
                 <div>
-                  <div className="mono fw-release-tag">WHAT&apos;S NEW · {LATEST_FIRMWARE.version}</div>
+                  <div className="fw-release-tag">{LATEST_FIRMWARE.version} 更新内容</div>
                   <h2>{LATEST_FIRMWARE.title}</h2>
                 </div>
-                <span className="pill pill-vermilion-soft pill-mono">JUN 2025</span>
+                <span className="pill pill-vermilion-soft pill-mono">2025.06</span>
               </div>
               <p>{LATEST_FIRMWARE.summary}</p>
               <ul className="fw-highlights">
@@ -555,9 +545,6 @@ export function FirmwareScreen() {
           <section className="fw-section">
             <div className="fw-section-head">
               <div>
-                <div className="eyebrow">
-                  <span className="dot" /> Version History
-                </div>
                 <h2 className="fw-section-title">版本记录</h2>
               </div>
             </div>

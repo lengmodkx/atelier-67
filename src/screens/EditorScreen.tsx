@@ -991,7 +991,31 @@ export function EditorScreen() {
           {compareMode ? (
             <>
               <div className="ed-split-line" style={{ left: `${split}%` }}>
-                <span className="ed-split-handle">
+                <span
+                  className="ed-split-handle"
+                  role="slider"
+                  tabIndex={0}
+                  aria-label="对比分割线：原图与调色"
+                  aria-valuemin={2}
+                  aria-valuemax={98}
+                  aria-valuenow={Math.round(split)}
+                  aria-valuetext={`原图占 ${Math.round(split)}%`}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowLeft') {
+                      e.preventDefault();
+                      setSplit((s) => clamp(s - 2, 2, 98));
+                    } else if (e.key === 'ArrowRight') {
+                      e.preventDefault();
+                      setSplit((s) => clamp(s + 2, 2, 98));
+                    } else if (e.key === 'Home') {
+                      e.preventDefault();
+                      setSplit(2);
+                    } else if (e.key === 'End') {
+                      e.preventDefault();
+                      setSplit(98);
+                    }
+                  }}
+                >
                   <ChevronLeft size={11} />
                   <ChevronLeft size={11} style={{ transform: 'rotate(180deg)', marginLeft: -5 }} />
                 </span>
@@ -1017,7 +1041,6 @@ export function EditorScreen() {
           </div>
           <div className="ed-panel-head-right">
             {adjustmentsDirty ? <span className="ed-dirty-dot" title="已微调" /> : null}
-            <span className="mono ed-strength-label">INTENSITY {Math.round(intensity * 100)}%</span>
           </div>
         </div>
 
@@ -1075,7 +1098,7 @@ export function EditorScreen() {
         </div>
 
         <button type="button" className="btn btn-accent ed-export-btn" onClick={openExport}>
-          <Download size={16} /> 导出到手机 <ArrowUpRight size={15} />
+            <Download size={16} /> 导出到手机
         </button>
       </div>
 
@@ -1098,7 +1121,7 @@ export function EditorScreen() {
           }
         >
           <div className="ed-adjust-sheet">
-            <div className="ed-adjust-section-label mono">COLOR · 作用于 LUT 之后</div>
+            <div className="ed-adjust-section-label">色彩 · 作用于 LUT 之后</div>
             <div className="ed-adjust-row">
               <div className="ed-adjust-head">
                 <span>曝光</span>
@@ -1142,8 +1165,8 @@ export function EditorScreen() {
               </div>
             ))}
 
-            <div className="ed-adjust-section-label mono" style={{ marginTop: 14 }}>
-              TEXTURE · 按导出分辨率重绘
+            <div className="ed-adjust-section-label" style={{ marginTop: 14 }}>
+              质感 · 按导出分辨率重绘
             </div>
             <div className="ed-adjust-row">
               <div className="ed-adjust-head">
@@ -1224,7 +1247,7 @@ export function EditorScreen() {
               </div>
             </div>
             <label className="field-label" htmlFor="recipe-name-input" style={{ color: 'var(--cream-muted)' }}>
-              RECIPE NAME · 配方名称
+              配方名称
             </label>
             <input
               id="recipe-name-input"
@@ -1234,7 +1257,10 @@ export function EditorScreen() {
               maxLength={24}
               placeholder="例如：金阳 · 我的版本"
               onKeyDown={(e) => {
-                if (e.key === 'Enter') void handleSaveRecipe();
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  void handleSaveRecipe();
+                }
               }}
             />
             <div className="ed-save-suggest">
@@ -1414,7 +1440,7 @@ export function EditorScreen() {
                 </div>
               </div>
 
-              <div className="ed-export-label mono">SIZE · 导出尺寸</div>
+            <div className="ed-export-label">导出尺寸</div>
               <div className="ed-size-grid">
                 {(
                   [

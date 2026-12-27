@@ -44,7 +44,7 @@ await page.waitForTimeout(700);
 // settings
 await page.locator('.tabbar .tab-item', { hasText: '首页' }).click();
 await page.waitForTimeout(1400);
-await page.locator('.home-top .icon-btn').click();
+await page.locator('.home-cover-top .icon-btn').click();
 await page.waitForTimeout(1000);
 await page.screenshot({ path: 'scripts/shots/settings.png' });
 await page.evaluate(() => document.querySelector('.sheet-body')?.scrollTo({ top: 520 }));

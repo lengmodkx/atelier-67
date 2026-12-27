@@ -20,7 +20,7 @@ await page.goto('http://127.0.0.1:5173/', { waitUntil: 'networkidle', timeout: 6
 await page.waitForTimeout(3200);
 
 // open featured recipe -> editor
-await page.locator('.feature-card').click();
+await page.locator('.home-cover-cta').click();
 await page.waitForTimeout(2600);
 await page.screenshot({ path: 'scripts/shots/editor-1.png' });
 console.log('editor open:', await page.locator('.ed-root').count(), 'name:', await page.locator('.ed-look-name').first().textContent().catch(() => 'n/a'));

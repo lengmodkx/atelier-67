@@ -67,9 +67,6 @@ function FeatureRecipe({
         />
         <div className="rf-shade" aria-hidden="true" />
         <div className="rf-top">
-          <span className="pill pill-paper pill-mono">
-            <Sparkles size={10} /> {recipe.badge ?? '编辑精选'}
-          </span>
           <span className="rf-author mono">{recipe.author}</span>
         </div>
         <div className="rf-bottom">
@@ -79,7 +76,7 @@ function FeatureRecipe({
             <div className="rf-tagline">{recipe.tagline}</div>
           </div>
           <span className="rf-cta">
-            试色 <ArrowUpRight size={15} />
+            用这枚配方试色
           </span>
         </div>
       </button>
@@ -117,24 +114,22 @@ function RecipeCard({
           objectPosition="center 32%"
         />
         <div className="rc-shade" aria-hidden="true" />
-        {recipe.badge ? <span className="pill pill-paper pill-mono rc-badge">{recipe.badge}</span> : null}
-        <span className="rc-try">
-          试色 <ArrowUpRight size={13} />
-        </span>
-      </button>
-      <button
-        type="button"
-        className="rc-info"
-        onClick={onInfo}
-        aria-label={`${recipe.name} 的故事与机内参数`}
-      >
-        <Info size={13} strokeWidth={1.8} />
       </button>
       <div className="rc-body">
-        <button type="button" className="rc-title" onClick={onInfo}>
-          <span className="rc-cn">{recipe.name}</span>
-          <span className="rc-en">{recipe.en}</span>
-        </button>
+        <div className="rc-title-row">
+          <button type="button" className="rc-title" onClick={onInfo}>
+            <span className="rc-cn">{recipe.name}</span>
+            <span className="rc-en">{recipe.en}</span>
+          </button>
+          <button
+            type="button"
+            className="rc-info-inline"
+            onClick={onInfo}
+            aria-label={`${recipe.name} 的故事与机内参数`}
+          >
+            <Info size={14} strokeWidth={1.8} />
+          </button>
+        </div>
         <p className="rc-tagline">{recipe.tagline}</p>
         <div className="rc-meta">
           <span className="rc-palette" aria-hidden="true">
@@ -177,8 +172,7 @@ function PackCard({ pack, onOpen }: { pack: LutPack; onOpen: () => void }) {
         />
         <div className="pack-shade" aria-hidden="true" />
         <div className="pack-top">
-          <span className={`pill pill-mono ${isPro ? 'pill-accent' : 'pill-paper'}`}>
-            {isPro ? <Lock size={10} /> : <Sparkles size={10} />}
+          <span className={`pack-kicker ${isPro ? 'is-pro' : ''}`}>
             {isPro ? `PRO · ${PRO_PRICE_LABEL}` : 'FREE PACK'}
           </span>
           <span className="pack-count mono">{pack.luts.length} LUTs</span>
@@ -450,16 +444,12 @@ export function ColorScreen() {
         <header className="color-head page">
           <div className="color-head-row">
             <div>
-              <span className="eyebrow">
-                <span className="dot" /> Color Studio · 12 Recipes
-              </span>
               <h1 className="page-title">
                 给照片，
                 <br />
-                <span className="title-accent">一种情绪</span>。
+                一种情绪。
               </h1>
             </div>
-            <BrandSeal size={46} variant="outline" className="color-seal" />
           </div>
           <p className="page-lede">
             每枚配方都有两条路：在 App 里套用 LUT、微调后导出；或照着机内参数，在 α6700 里调出接近的直出色彩。
@@ -469,6 +459,7 @@ export function ColorScreen() {
         <div className="color-tabs-wrap page">
           <Segmented
             ariaLabel="色彩工作室分区"
+            variant="underline"
             options={[
               { value: 'recipes', label: '配方', count: RECIPES.length },
               { value: 'market', label: 'LUT 市场', count: Object.keys(LUT_DEF_BY_ID).length },
@@ -512,7 +503,7 @@ export function ColorScreen() {
               <span>
                 {filtered.length} 枚配方 · {new Set(filtered.map((r) => r.author)).size} 位配方师
               </span>
-              <span className="mono">TAP PHOTO TO TRY ON</span>
+              <span>点按照片，直接试色</span>
             </div>
 
             {showFeature && feature ? (
@@ -542,7 +533,6 @@ export function ColorScreen() {
                   <Layers size={18} strokeWidth={1.6} />
                 </span>
                 <span className="guide-mini-copy">
-                  <span className="guide-mini-eyebrow mono">DUAL-TRACK RECIPE</span>
                   <span className="guide-mini-title">机内直出 + App 后期，一枚配方两条路</span>
                   <span className="guide-mini-desc">查看哪些参数能写进 α6700，哪些交给 Atelier 67。</span>
                 </span>
@@ -556,11 +546,13 @@ export function ColorScreen() {
           <div className="color-market">
             <div className="market-intro page">
               <div>
-                <div className="market-intro-eyebrow mono">CURATED LUT PACKS · 4 PACKS / 18 LUTS</div>
                 <h2 className="market-intro-title">
-                  把色调，<span className="italic">带回相机。</span>
+                  把色调，带回相机。
                 </h2>
-                <p>每枚 LUT 都是可下载的真实 33³ .cube。装进 App 反复套用，也可以打包写进 SD 卡，用于 α6700 的 Log 视频。</p>
+                <p>
+                  4 组 18 枚可下载的真实 33³ .cube。装进 App 反复套用，也可以打包写进 SD 卡，用于 α6700
+                  的 Log 视频。
+                </p>
               </div>
             </div>
             <div className="pack-list page">
@@ -574,7 +566,6 @@ export function ColorScreen() {
                   <Layers size={18} strokeWidth={1.6} />
                 </span>
                 <span className="guide-mini-copy">
-                  <span className="guide-mini-eyebrow mono">α6700 · USER LUT 1–16</span>
                   <span className="guide-mini-title">LUT 如何装进 α6700？</span>
                   <span className="guide-mini-desc">17 / 33 点 .cube · SD 卡 /Private/Sony/PRO/LUT · 仅用于 Log 视频。</span>
                 </span>
@@ -582,7 +573,7 @@ export function ColorScreen() {
               </button>
             </div>
             <div className="page market-fineprint">
-              <span className="mono">DEMO MARKETPLACE</span>
+              <span className="fineprint-label">演示市场说明</span>
               <p>
                 当前为演示市场：所有 LUT 包可免费下载体验；Pro 包可「体验解锁」。正式版计划采用单包购买 / Pro
                 订阅，并邀请创作者上架分成。配方与 LUT 均为 Atelier 67 原创设定，不使用胶片品牌商标。
@@ -643,12 +634,7 @@ export function ColorScreen() {
             <div className="page mine-section">
               <div className="section-head">
                 <div className="sh-left">
-                  <span className="eyebrow">
-                    <span className="dot" /> Installed LUTs
-                  </span>
-                  <h2 className="section-title">
-                    已安装 LUT <span className="en">ready to use</span>
-                  </h2>
+                  <h2 className="section-title">已安装 LUT</h2>
                 </div>
                 <button type="button" className="section-link" onClick={() => setColorTab('market')}>
                   逛市场 <ArrowRight size={13} />
@@ -688,12 +674,7 @@ export function ColorScreen() {
             <div className="page mine-section">
               <div className="section-head">
                 <div className="sh-left">
-                  <span className="eyebrow">
-                    <span className="dot" /> My Recipes
-                  </span>
-                  <h2 className="section-title">
-                    我的配方 <span className="en">saved in studio</span>
-                  </h2>
+                  <h2 className="section-title">我的配方</h2>
                 </div>
                 <button
                   type="button"
@@ -748,7 +729,6 @@ export function ColorScreen() {
                   <Layers size={18} strokeWidth={1.6} />
                 </span>
                 <span className="guide-mini-copy">
-                  <span className="guide-mini-eyebrow mono">SD CARD LUT GUIDE</span>
                   <span className="guide-mini-title">把 LUT 装进 α6700 的 User1–User16</span>
                   <span className="guide-mini-desc">下载 .cube → 放进 SD 卡 /Private/Sony/PRO/LUT → 机内导入。</span>
                 </span>
@@ -757,7 +737,7 @@ export function ColorScreen() {
             </div>
 
             <div className="page market-fineprint">
-              <span className="mono">A NOTE ON CAMERA LUTS</span>
+              <span className="fineprint-label">关于机内 LUT</span>
               <p>
                 α6700 的机内用户 LUT 用于 S-Log3 视频；照片不支持机内 LUT。照片风格请由 Atelier 67
                 在导出前套用。SD 卡包中的文件名已按相机要求改为单字节短名（≤63 字符）。

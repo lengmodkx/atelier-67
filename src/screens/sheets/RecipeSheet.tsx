@@ -74,8 +74,8 @@ export function RecipeSheet({ recipeId, onClose }: { recipeId: string; onClose: 
           <button type="button" className="btn btn-outline" onClick={() => void handleDownload()} disabled={downloading}>
             <FileDown size={15} /> {downloading ? '生成中…' : '下载 .cube'}
           </button>
-          <button type="button" className="btn btn-accent" style={{ flex: 1 }} onClick={apply}>
-            用这枚配方 <ArrowUpRight size={15} />
+        <button type="button" className="btn btn-accent" style={{ flex: 1 }} onClick={apply}>
+          用这枚配方试色
           </button>
         </>
       }
@@ -97,9 +97,6 @@ export function RecipeSheet({ recipeId, onClose }: { recipeId: string; onClose: 
           />
           <div className="rs-cover-shade" aria-hidden="true" />
           <div className="rs-cover-top">
-            <span className="pill pill-paper pill-mono">
-              <Sparkles size={10} /> {recipe.badge ?? 'Atelier Recipe'}
-            </span>
             <span className="rs-cover-meta mono">{cover.fileName}</span>
           </div>
           <div className="rs-cover-bottom">
@@ -134,9 +131,6 @@ export function RecipeSheet({ recipeId, onClose }: { recipeId: string; onClose: 
         <section className="rs-section">
           <div className="rs-section-head">
             <div>
-              <div className="eyebrow">
-                <span className="dot" /> In-Camera Reference
-              </div>
               <h3 className="rs-section-title">在 α6700 里复刻</h3>
             </div>
             <button type="button" className="btn btn-ghost btn-xs rs-copy" onClick={() => void handleCopy()}>
@@ -187,9 +181,6 @@ export function RecipeSheet({ recipeId, onClose }: { recipeId: string; onClose: 
         <section className="rs-section">
           <div className="rs-section-head">
             <div>
-              <div className="eyebrow">
-                <span className="dot" /> In-App LUT
-              </div>
               <h3 className="rs-section-title">在 Atelier 67 里使用</h3>
             </div>
           </div>

@@ -193,15 +193,12 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
           <div className="ps-edit-card">
             <div className="ps-edit-head">
               <div>
-                <div className="eyebrow">
-                  <span className="dot" /> Color Recipe
-                </div>
                 <div className="ps-edit-name">
                   {item.edit.label}
                   <em>Atelier 67 后期</em>
                 </div>
               </div>
-              <span className="pill pill-vermilion-soft pill-mono">EXPORTED JPEG</span>
+              <span className="pill pill-vermilion-soft pill-mono">已导出 JPEG</span>
             </div>
             <div className="ps-edit-stats">
               <div>
@@ -232,9 +229,7 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
         {meta ? (
           <div className="ps-meta-block">
             <div className="ps-meta-head">
-              <span className="eyebrow">
-                <span className="dot" /> {isDemo ? 'Demo EXIF' : 'EXIF'}
-              </span>
+              <span className="ps-meta-title">拍摄参数</span>
               <span className="mono ps-meta-note">{isDemo ? '演示拍摄参数' : '读取自原文件'}</span>
             </div>
             <div className="exif-grid">

@@ -79,7 +79,7 @@ console.log('service worker:', sw);
 await context.setOffline(true);
 await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 }).catch((e) => console.log('offline reload err', e.message));
 await page.waitForTimeout(3200);
-console.log('offline home device card:', await page.locator('.device-card').count());
+console.log('offline home cover:', await page.locator('.home-cover').count(), 'ledger:', await page.locator('.device-ledger').count());
 await page.screenshot({ path: 'scripts/shots/pwa-offline.png' });
 console.log('errors:', errors.length ? errors : 'none');
 await browser.close();

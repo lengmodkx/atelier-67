@@ -54,7 +54,7 @@ console.log('installed rows after delete:', await page.locator('.lut-row').count
 // Settings reset
 await page.locator('.tabbar .tab-item', { hasText: '首页' }).click();
 await page.waitForTimeout(1400);
-await page.locator('.home-top .icon-btn').click();
+await page.locator('.home-cover-top .icon-btn').click();
 await page.waitForTimeout(1000);
 await page.locator('.sheet-body').evaluate((el) => el.scrollTo({ top: 800 }));
 await page.waitForTimeout(700);
@@ -64,7 +64,7 @@ await page.screenshot({ path: 'scripts/shots/reset-confirm.png' });
 await page.locator('.settings-reset-actions .btn-accent').click();
 await page.waitForTimeout(4500);
 await page.screenshot({ path: 'scripts/shots/after-reset.png' });
-console.log('after reset library count in home:', await page.locator('.dc-count').textContent().catch(() => 'n/a'));
+console.log('after reset library count in home:', await page.locator('.dl-count').textContent().catch(() => 'n/a'));
 const localRaw = await page.evaluate(() => {
   const raw = localStorage.getItem('atelier67-app-v1');
   const s = raw ? JSON.parse(raw).state : null;

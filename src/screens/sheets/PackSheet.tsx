@@ -134,14 +134,14 @@ export function PackSheet({ packId, onClose }: { packId: string; onClose: () => 
       return (
         <button type="button" className="btn btn-accent" style={{ flex: 1 }} onClick={() => void handleUnlock()} disabled={unlocking}>
           {unlocking ? <LoaderCircle size={15} className="spin" /> : <LockOpen size={15} />}
-          {unlocking ? '正在解锁…' : `体验解锁 Pro · ${PRO_PRICE_LABEL}`}
+          {unlocking ? '正在解锁…' : `解锁大师胶片 ${pack.luts.length} 枚`}
         </button>
       );
     }
     if (allInstalled) {
       return (
         <button type="button" className="btn btn-accent" style={{ flex: 1 }} onClick={() => applyLut(first.id, first.coverSample)}>
-          套用「{first.name}」<ArrowUpRight size={15} />
+          套用「{first.name}」
         </button>
       );
     }

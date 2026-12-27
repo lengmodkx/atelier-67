@@ -1,6 +1,6 @@
-﻿import re, pathlib, urllib.parse
+import re, pathlib, urllib.parse
 root = pathlib.Path('.')
-files = [root/'README.md'] + sorted((root/'docs').glob('*.md'))
+files = [root/'README.md', root/'DESIGN.md'] + sorted((root/'docs').glob('*.md'))
 missing = []
 for f in files:
     text = f.read_text(encoding='utf-8')

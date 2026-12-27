@@ -1,8 +1,7 @@
 import { chromium } from 'playwright-core';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 
 const OUT = 'docs/screenshots';
-rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--force-color-profile=srgb'] });
@@ -40,6 +39,13 @@ const tab = async (page, name) => {
 {
   const { context, page } = await openMobile();
   await shot(page, '01-home', 500);
+  await page.evaluate(() => document.querySelector('.screen-scroll')?.scrollTo({ top: 400 }));
+  await shot(page, '28-home-ledger', 900);
+  await page.evaluate(() => document.querySelector('.screen-scroll')?.scrollTo({ top: 1010 }));
+  await shot(page, '29-home-contact', 900);
+  await page.evaluate(() => document.querySelector('.screen-scroll')?.scrollTo({ top: 0 }));
+  await page.waitForTimeout(500);
+
   await tab(page, '色彩');
   await shot(page, '02-color-recipes', 1600);
 
@@ -111,6 +117,8 @@ const tab = async (page, name) => {
   await page.locator('.sheet-footer .btn-outline', { hasText: '查看图库' }).click();
   await page.waitForTimeout(1500);
   await shot(page, '17-library-mine', 900);
+  await page.evaluate(() => document.querySelector('.lib-tabs-wrap .segmented-item')?.click());
+  await page.waitForTimeout(500);
   await context.close();
 }
 
@@ -131,7 +139,7 @@ const tab = async (page, name) => {
   await page.locator('.fw-cta-main').click();
   await page.waitForTimeout(1600);
   await shot(page, '21-firmware-updating', 400);
-  await page.waitForTimeout(8400);
+  await page.waitForTimeout(10400);
   await shot(page, '22-firmware-done', 500);
   await page.locator('.fw-done-actions .btn-accent').click();
   await page.waitForTimeout(1900);
@@ -145,7 +153,7 @@ const tab = async (page, name) => {
   await context.close();
 }
 
-/* ---------- group 5: desktop showcase ---------- */
+/* ---------- group 5: desktop cover story ---------- */
 {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
   const page = await context.newPage();
@@ -153,12 +161,18 @@ const tab = async (page, name) => {
   await page.goto(URL, { waitUntil: 'networkidle', timeout: 60000 });
   await page.waitForTimeout(3600);
   await shot(page, '25-desktop-showcase', 500);
-  await page.locator('.showcase-feature').nth(2).click();
+
+  // switch the cover to Night Flight, then open the editor from the cover CTA
+  await page.locator('.cover-thumb').nth(1).click();
+  await page.waitForTimeout(1300);
+  await shot(page, '30-showcase-night', 500);
+  await page.locator('.cover-cta').click();
   await page.waitForTimeout(3200);
   await shot(page, '26-desktop-editor', 700);
   await page.locator('.ed-top .icon-btn').first().click();
   await page.waitForTimeout(900);
-  await page.locator('.showcase-feature').nth(1).click();
+
+  await page.locator('.cover-link', { hasText: '胶片配方' }).click();
   await page.waitForTimeout(3000);
   await shot(page, '27-desktop-color', 800);
   await context.close();

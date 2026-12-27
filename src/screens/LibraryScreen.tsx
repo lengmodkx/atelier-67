@@ -192,11 +192,10 @@ export function LibraryScreen() {
         <header className="lib-head page">
           <div className="lib-head-row">
             <div>
-              <span className="eyebrow">
-                <span className="dot" /> Library · 图库
-              </span>
               <h1 className="page-title">
-                你的光，<span className="title-accent">都在这里</span>。
+                你的光，
+                <br />
+                都在这里。
               </h1>
             </div>
             <button
@@ -226,6 +225,7 @@ export function LibraryScreen() {
         <div className="lib-tabs-wrap page">
           <Segmented
             ariaLabel="图库分区"
+            variant="underline"
             options={[
               { value: 'camera', label: '相机胶卷', count: CAMERA_ROLL.length },
               { value: 'mine', label: '我的图库', count: library.length },
@@ -245,9 +245,6 @@ export function LibraryScreen() {
                 <div className="cam-offline">
                   <div className="cam-offline-icon">
                     <WifiOff size={26} strokeWidth={1.5} />
-                  </div>
-                  <div className="eyebrow">
-                    <span className="dot" /> CAMERA OFFLINE
                   </div>
                   <h2>先把 α6700 连上</h2>
                   <p>
@@ -340,8 +337,8 @@ export function LibraryScreen() {
                         />
                         <span className="roll-shade" aria-hidden="true" />
                         {isImported ? (
-                          <span className="roll-imported-tag">
-                            <Check size={9} /> 已在图库
+                          <span className="roll-imported-tag" aria-label="已在图库">
+                            <Check size={12} strokeWidth={2.4} />
                           </span>
                         ) : (
                           <span className={`roll-check ${isSelected ? 'on' : ''}`} aria-hidden="true">
@@ -355,7 +352,6 @@ export function LibraryScreen() {
                 </div>
 
                 <div className="page roll-foot">
-                  <span className="mono">DEMO ROLL · 14 JPG</span>
                   <p>
                     当前相机胶卷为演示样片与模拟拍摄参数；真机导入路径取决于原生连接方案（Sony 授权 SDK / 系统相册桥接），详见「真机连接现状」。已导入的照片仍会保留在「我的图库」。
                   </p>
@@ -406,22 +402,15 @@ export function LibraryScreen() {
                               <span>预览准备中</span>
                             </div>
                           )}
-                          {item.kind === 'edit' ? (
-                            <span className="lib-badge is-edit">
-                              <Sparkles size={9} /> {item.edit.label}
-                            </span>
-                          ) : item.source === 'local' ? (
-                            <span className="lib-badge">本地</span>
-                          ) : (
-                            <span className="lib-badge">原片</span>
-                          )}
                         </div>
                         <div className="lib-card-body">
                           <div className="lib-card-title">{item.title}</div>
                           <div className="lib-card-meta">
                             {item.kind === 'edit'
                               ? `已调色 · ${item.edit.label} · ${item.fileName}`
-                              : item.fileName}
+                              : item.source === 'local'
+                                ? `本地导入 · ${item.fileName}`
+                                : `原片 · ${item.fileName}`}
                           </div>
                         </div>
                       </button>
@@ -434,7 +423,6 @@ export function LibraryScreen() {
                       <Download size={18} strokeWidth={1.6} />
                     </span>
                     <span className="guide-mini-copy">
-                      <span className="guide-mini-eyebrow mono">MORE FRAMES</span>
                       <span className="guide-mini-title">从 α6700 再导入一些照片</span>
                       <span className="guide-mini-desc">原片保持不动；每次调色都会生成一件新的作品。</span>
                     </span>

@@ -15,14 +15,40 @@ interface SheetProps {
 export function Sheet({ title, subtitle, onClose, children, footer, dark = false, className = '', headerExtra }: SheetProps) {
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const sheetRef = useRef<HTMLElement>(null);
   const previousFocus = useRef<Element | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     previousFocus.current = document.activeElement;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const root = sheetRef.current;
+        if (!root) return;
+        const focusables = Array.from(
+          root.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => el.offsetWidth > 0 || el.offsetHeight > 0);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey) {
+          if (active === first || !root.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !root.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', onKey);
@@ -34,12 +60,13 @@ export function Sheet({ title, subtitle, onClose, children, footer, dark = false
         previousFocus.current.focus({ preventScroll: true });
       }
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div className="sheet-layer">
       <div className="sheet-backdrop" onClick={onClose} aria-hidden="true" />
       <section
+        ref={sheetRef}
         className={`sheet ${dark ? 'dark' : ''} ${className}`}
         role="dialog"
         aria-modal="true"

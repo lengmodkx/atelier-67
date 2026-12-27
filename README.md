@@ -5,8 +5,10 @@
 
 **Atelier 67** 是一款只为 Sony α6700（ILCE-6700）打磨的移动影像工坊：连接相机、升级固件、下载 LUT、套用胶片配方，再把照片调成你的颜色导出到手机。它同时提供 **可立即体验的 PWA / Web 原型** 与 **Android / iOS 原生工程（Capacitor）**，并附上一份不回避边界的真机可行性与落地路线图。
 
-> **当前位置：v0.1 可交互演示原型。**  
+> **当前位置：v0.2 “Cover Story” 可交互演示原型。**  
 > 色彩引擎、配方 / LUT、本地导入、编辑、导出、SD 卡 LUT 打包均**真实运行在本机**；连接、相机胶卷传输与固件升级为**显式标注的演示**，不会访问或写入真实 α6700。真机直连需 Sony 授权与原生插件，详见 [真机接入边界](#真机接入边界重要) 与 [可行性报告](docs/FEASIBILITY.md)。
+
+> **v0.2 设计升级（2026-12-27）**：参考用户提供的两条设计帖子——[DailyAIObserver 的 7 个设计参考站](https://x.com/DailyAIObserver/status/2136290749478326474) 与 [maxinspo 的 10 个 anti-slop 工具 / 仓库](https://x.com/maxinspo/status/2136057735317733417)——做了一次 art-direction 级重构：桌面 Showcase 从「文字海报 + 四条 feature」改为**暗房封面 + 胶片条 + 真实可点的手机**；Home 从「标题 + 卡片」改为**全出血照片封面 + Camera Ledger + Contact Strip**；全站重宋排版、四类字体分工、下划线 Tabs、去眉题 / 朱红词 / 斜体英文 / 满屏胶囊 / 图面角标；同步修复对比度、字号、触控、Sheet 焦点陷阱、中文 IME 与对比滑块可达性。规范见 **[DESIGN.md](DESIGN.md)**；研究笔记见 [design-repos](docs/research/design-repos.md)、[design-galleries](docs/research/design-galleries.md)；[v0.1 截图存档](docs/screenshots/v0.1/) 可做 before / after 对照。
 
 ![Atelier 67 桌面展示](docs/screenshots/25-desktop-showcase.png)
 
@@ -50,15 +52,20 @@ Atelier 67 的答案是 **“配方双轨 + 本地优先”**：
 
 ### 3.1 五个核心界面
 
-| 首页 | 色彩工作室 |
+| 首页 · 照片封面 | 首页 · 相机 Ledger |
 | --- | --- |
-| ![首页](docs/screenshots/01-home.png) | ![色彩工作室](docs/screenshots/02-color-recipes.png) |
-| 编辑推荐、相机状态、本周配方、固件提醒、LUT 市场、最近作品 | 12 枚配方；分类、故事详情、机内参考、LUT 市场与「我的」 |
+| ![首页](docs/screenshots/01-home.png) | ![相机 Ledger](docs/screenshots/28-home-ledger.png) |
+| 62vh 全出血封面、重宋主张、一个主 CTA；下方是 Contact Strip、暗房 LUT 波段与最近作品 | 状态 / 固件动作、相机线稿、电量 / 空间 / 固件三栏与导入入口 |
 
-| 调色台 | 对比模式 |
+| 色彩工作室 | 调色台 |
 | --- | --- |
-| ![调色台](docs/screenshots/03-editor.png) | ![对比](docs/screenshots/04-editor-compare.png) |
-| 实时胶片条、强度、微调、保存配方、`.cube`、导出 | 原图与调色左右分屏，拖动分割线；非对比模式可按住画面看原图 |
+| ![色彩](docs/screenshots/02-color-recipes.png) | ![调色台](docs/screenshots/03-editor.png) |
+| 下划线 tabs、文字分类、精选大图、无角标配方卡、LUT 市场与「我的」 | 实时胶片条、强度、微调、保存配方、`.cube`、导出到手机 |
+
+| 对比模式 | 微调面板 |
+| --- | --- |
+| ![对比](docs/screenshots/04-editor-compare.png) | ![微调](docs/screenshots/05-editor-adjust.png) |
+| 原图与调色左右分屏，44px 手柄可拖动，也可聚焦后用 ←/→/Home/End | 曝光 / 对比 / 色温 / 褪色 / 颗粒 / 暗角；深色 Sheet 与可读字号 |
 
 | 图库 · 相机胶卷 | 导入完成 |
 | --- | --- |
@@ -75,22 +82,23 @@ Atelier 67 的答案是 **“配方双轨 + 本地优先”**：
 | ![相机](docs/screenshots/18-camera.png) | ![固件中心](docs/screenshots/20-firmware.png) |
 | 设备状态、三种连接方式、固件卡片、设置助手与真机接入说明 | 版本对比、更新记录、检查清单、演示升级与官方升级步骤 |
 
-| 真机接入说明 | 桌面展示 |
+| 真机接入说明 | 桌面 Cover Story |
 | --- | --- |
-| ![真机接入](docs/screenshots/24-realdevice-guide.png) | ![桌面展示](docs/screenshots/26-desktop-editor.png) |
-| 今天能真实用什么、真机直连还缺什么、授权与风险 | 桌面端以“编辑海报 + 手机展示框”呈现，左侧目录可直达四个核心场景 |
+| ![真机接入](docs/screenshots/24-realdevice-guide.png) | ![桌面展示](docs/screenshots/25-desktop-showcase.png) |
+| 今天能真实用什么、真机直连还缺什么、授权与风险 | 大幅封面照片 + 胶片条切换 + 真实可点的手机；顶栏 5 个章节入口 |
 
-更多截图（连接、LUT 包、我的、设置、导入中、固件升级、SD 卡说明等）位于 [`docs/screenshots/`](docs/screenshots/)。
+更多截图（`28-home-ledger`、`29-home-contact`、`30-showcase-night`、连接、LUT 包、我的、设置、导入中、固件升级、SD 卡说明等，共 30 张）位于 [`docs/screenshots/`](docs/screenshots/)；v0.1 的 27 张基线截图存档在 [`docs/screenshots/v0.1/`](docs/screenshots/v0.1/)。
 
 ### 3.2 设计语言
 
-- **暖纸 × 墨黑 × 朱红**：`#F2EDE3` 纸面、`#171512` 墨黑、`#E24A2A` 朱红、`#5C6A50` 橄榄绿。不是“工具面板”，而像一本影像杂志 / 暗房工作台；调色台与升级过程切入深色模式，让照片成为唯一主角。
-- **字体**：Instrument Serif（英文标题与斜体）/ Noto Serif SC（中文标题）/ Instrument Sans + Noto Sans SC（UI）/ DM Mono（元数据与编号）。全部为 OFL 开源字体，离线子集化后仅约 0.8 MB。
-- **版式**：大字号衬线标题、细小等宽 eyebrow、细线分隔、编号 `01–04`、朱红印章 `67`、色板圆点；照片卡片尽量留白，避免重阴影与玻璃拟态堆叠。
-- **动效**：纸张噪点、照片渐显、底部抽屉上滑、对比分割线拖动、升级进度阶段、导入小胶片条；全部遵循 `prefers-reduced-motion`。
-- **文案**：克制、具体、有温度；不用“AI 魔法”“一键大片”等空话；把限制直接写进界面，例如“演示升级，不会写入真实相机”“a6700 的照片不支持机内 LUT”。
+- **暗房封面 × 暖纸印样**：不是整站奶油底。Showcase、Home 封面、Camera 黑卡、LUT 波段与调色台是暗房黑 `#0B0A09` + 安全灯橙；图库、配方阅读、固件清单、设置回到暖纸 `#F0EBE1`。走进暗房、回到印样桌。
+- **四种字体，四种工作**：Poster = Noto Serif SC 700–800（重宋主张 / 配方名）；Editorial = Instrument Serif（只给品牌字标、大数字、期号与封面编号）；UI = Instrument Sans + Noto Sans SC；Mono = DM Mono（只做 EXIF、地址、日期、文件名、配方英文代号）。不再使用“眉题 + 朱红词 + 斜体英文”的固定拼装。
+- **一屏一记忆点**：Showcase 是封面照片 + 胶片条；Home 是照片封面；Color 是重宋标题 + 精选大图；Camera 是黑卡 + 相机线稿；Firmware 是大版本号 + 检查清单；Editor 是照片。照片上最多 1 个操作，标签移到图注；主按钮不再是满屏胶囊，改为 10–11px 圆角的矩形行动块；红色只做行动、印章、数字与激活线（行动红 `#C93D20`，白字对比 ≈ 4.8:1）。
+- **可读性与可达性**：纸底次要文字对比度从 4.26:1 提升到 ≈ 5.3:1；暗底说明 ≥ 0.68–0.82；App 页面 lede 12.5px、卡片描述 12px、元数据 10–10.5px；输入框 16px；Sheet 焦点陷阱 / Esc / 焦点恢复；中文 IME Enter 守卫；对比手柄 44px 并支持 ←/→/Home/End；hover 仅在有 hover 的设备生效；`prefers-reduced-motion` 保留 100–120ms 淡入而非全灭。
+- **动效**：封面照片 900ms 慢 reveal；胶片条切换交叉淡入；Sheet 420ms drawer 曲线；按钮按压 110–160ms；成功回弹只用于首次导出 / 升级 / 导入完成；纸张噪点与暗房安全灯柔光。不采用滚动劫持、3D / WebGL 背景、光标跟随与自动轮播。
+- **文案**：克制、具体、有温度；CTA 用「动词 + 对象」并全站同名（`用这枚配方试色`、`导出到手机`、`演示升级到 2.00`、`解锁大师胶片 6 枚`）；把限制直接写进界面，例如“演示升级，不会写入真实相机”“a6700 的照片不支持机内 LUT”。
 
-完整设计系统见 [docs/PRODUCT.md](docs/PRODUCT.md#6-设计系统)。
+完整规范（tokens、版式、组件、CTA 表、参考取舍、Pre-Flight 自检）见 **[DESIGN.md](DESIGN.md)**；研究笔记见 [design-repos.md](docs/research/design-repos.md)、[design-galleries.md](docs/research/design-galleries.md) 与 18 张参考站截图 [`docs/research/refs/`](docs/research/refs/)。
 
 ### 3.3 内容资产
 
@@ -152,6 +160,7 @@ npx cap open ios       # 仅 macOS + Xcode
 - **色彩引擎**（`src/engine/`）：纯 TypeScript / 无服务端依赖。`color.ts` 负责 3D LUT 生成（曝光、白平衡、3×3 矩阵、对比、高光/阴影、哑光褪色、主曲线/分通道曲线、饱和/自然饱和度、分离色调）；`cube.ts` 负责 `.cube` 解析 / 三角插值采样 / 重采样 / 序列化；`cpu.ts` 负责三线性 LUT 采样 + 强度混合 + 颗粒 + 暗角；`render.ts` 负责解码、缩放、分块异步渲染、JPEG 编码与导出；`lookPreview.ts` 负责封面 / 缩略图缓存与并发队列。
 - **LUT 工作流**：`.cube` ↔ IndexedDB；市场 LUT 由 look 参数按需生成并持久化为真实 `.cube`；SD 卡 ZIP 由 `fflate` 生成标准目录结构；`makeCubeFileName()` 保证 ≤63 单字节字符。
 - **数据**：localStorage 保存设备状态 / 图库索引 / LUT 元数据 / 自定义配方；IndexedDB 保存本地原片、预览图、`.cube` 文本；所有照片处理在本机完成。
+- **设计实现（v0.2）**：`src/styles/redesign.css` 在旧样式之上重定 tokens、字体、按钮 / 标签 / Tabs、Home 封面、Camera Ledger、下划线 Tabs、可读性下限与对比；`showcase.css` 重写为 Cover Story；`public/hero/` 存放 `scripts/generate_heroes.ts` 用真实引擎预渲染的 6 张封面与 12 张配方缩略图；字体仍为 7 个本地 WOFF2 子集。Sheet 加入焦点陷阱与焦点恢复；Editor 对比手柄可键盘操作；中文 IME Enter 守卫；`prefers-reduced-motion` 保留轻淡入。
 - **原生壳**：Capacitor 8 + `@capacitor-community/media`（保存相册）、`@capacitor/share`、`@capacitor/filesystem`、`@capacitor/haptics`、`@capacitor/status-bar`、`@capacitor/splash-screen`、`@capacitor/app`。保存相册失败时自动退回系统分享；Web 端自动下载并支持 Web Share。
 - **真机适配器（规划）**：`SonyA6700` 原生插件（Android USB Host PTP2 / UVC、iOS ImageCaptureCore、Wi-Fi Direct + PTP/IP、BLE 配对）与 `SdkBridge`（企业授权 Camera Remote Command）；演示驱动与真机驱动同接口，可替换、可测试。详见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
@@ -203,6 +212,7 @@ camera_app/
 │  └─ styles/                 设计 tokens 与各屏幕样式
 ├─ public/
 │  ├─ samples/                14 张 Unsplash 样片 + samples.json
+│  ├─ hero/                   6 张封面 + 12 张配方缩略图（真实引擎预渲染）
 │  ├─ icons/                  PWA / Apple 图标
 │  ├─ fonts/                  子集化 OFL 字体 + licences
 │  └─ favicon.svg
@@ -214,9 +224,10 @@ camera_app/
 │  ├─ QA.md                   自动化验收、截图、已知问题与实机清单
 │  ├─ LEGAL.md                许可、商标、样片与开源归属
 │  ├─ assets/architecture.png 架构图
-│  ├─ screenshots/            最终界面截图
-│  └─ research/               三份深度研究原始报告
-├─ scripts/                   字体子集化、图标生成、LUT 预览、QA 脚本、架构图源文件
+│  ├─ screenshots/            v0.2 最终界面截图（30 张）+ v0.1 基线（27 张）
+│  └─ research/               技术 / 竞品 / 样片 / 设计资源 / 参考站 五份研究 + refs 截图
+├─ DESIGN.md                  设计系统 v0.2：tokens、字体、版式、CTA 表、参考取舍、Pre-Flight 自检
+├─ scripts/                   字体子集化、Hero 生成、图标、LUT 预览、QA、字体审计、链接检查、架构图
 ├─ resources/                 Capacitor 图标 / 启动屏源
 ├─ android/                   Capacitor Android 工程（已生成）
 ├─ ios/                       Capacitor iOS 工程（已生成）
@@ -232,12 +243,16 @@ camera_app/
 
 | 文档 | 内容 |
 | --- | --- |
+| **[DESIGN.md](DESIGN.md)** | **v0.2 设计系统**：Design Read、token、四类字体、暗房/纸面版式、CTA 表、动效、可读性 / 可达性审计、参考取舍、Pre-Flight 自检 |
 | [docs/PRODUCT.md](docs/PRODUCT.md) | 定位、用户、核心循环、信息架构、功能规格、设计系统、内容策略、商业假设、指标与合规 |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | 能力矩阵、P0 已交付、P1 真机导入、Sony 授权申请、P2/P3、构建发布、测试矩阵、风险与里程碑 |
 | [docs/FEASIBILITY.md](docs/FEASIBILITY.md) | a6700 连接 / 固件 / LUT / 取图的可行性结论、证据分级与来源、真机测试清单 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 架构图、模块职责、色彩引擎数学、LUT 数据流、存储、原生桥接与固件安全状态机 |
 | [docs/QA.md](docs/QA.md) | 已执行自动化验收、截图证据、已知限制、原生与实机测试清单 |
 | [docs/LEGAL.md](docs/LEGAL.md) | Sony 商标与非官方声明、样片与字体许可、开源组件、品牌查重提示 |
+| [docs/research/design-repos.md](docs/research/design-repos.md) | 10 个 anti-slop 工具 / 仓库：逐个速览、A67 命中的 AI 审美簇、可吸收 / 不适合 / 自检清单 |
+| [docs/research/design-galleries.md](docs/research/design-galleries.md) | 7 个设计参考站：导航 / CTA / Landing / 风格 / 动效可借手法与反模式，18 张截图 |
+| [docs/research/refs/](docs/research/refs/) | Navbar Gallery、Refero、CTA.gallery、Landingfolio、React Bits、AffectUI 等实机截图 |
 | [docs/research/sony-a6700-feasibility.md](docs/research/sony-a6700-feasibility.md) | 原始技术研究（约 3500 字，41 个来源） |
 | [docs/research/competitive-product-brief.md](docs/research/competitive-product-brief.md) | 竞品与产品定位研究（Nikon Imaging Cloud、Sony Creators' App、Fuji / Leica / 第三方） |
 | [docs/research/asset-attribution.md](docs/research/asset-attribution.md) | 14 张样片的摄影师、来源、许可与 QA 记录 |
@@ -253,6 +268,7 @@ camera_app/
 - 导出 JPEG 不保留 EXIF / GPS；RAW（ARW）不在当前原型处理范围（需要 Sony 授权或独立 RAW 解码）。
 - 仅支持 JPG / PNG / WebP / AVIF 本地导入；HEIC 视系统浏览器解码能力而定（失败时会提示转换）。
 - 配方封面与 LUT 预生成在低端手机上可能需要数秒；已做懒加载与并发限流。
+- **设计侧**：v0.2 解决了最刺眼的 AI 模板语法（眉题、朱红词、斜体英文、满屏胶囊、图面角标），但 App 正文仍为 12.5–13px（低于移动端 15–16px 理想值），少量元数据 / 胶片标签为 9–10px；原生安全区、读屏与低端机性能尚未实测；PWA 预缓存因新增封面图增至约 9.5 MB，后续可按需缓存或拆分缩略图。
 - 尚未接入账号、云同步、支付、创作者上架与审核；Pro 为演示解锁。
 - 品牌名「Atelier 67」在欧盟多类已有其他行业主体使用；正式商业化前需做商标检索与注册（备选 Atelier 670 / 暗房 67）。
 
@@ -264,6 +280,7 @@ camera_app/
 4. **内容与创作者**：把 12 枚配方扩展到 24–30 枚；邀请 5–10 位摄影师共创；建立 LUT / 配方版权承诺、审核与下架机制。
 5. **发布与合规**：隐私政策、ICP 备案 / 软著（中国区）、IAP、Sony 非官方声明、商标检索与注册；准备 TestFlight / 内部测试。
 6. **增强体验**：EXIF 边框 / 水印 / 配方卡、批量导出、视频 LUT 预览、ARW 解码与 RAW 流程、跨机型适配（P2）、创作者市场（P3）。
+7. **设计下一轮**：App 页面 lede 提到 14px、长说明折叠；Sheet 真拖拽或移除把手；按 no-slop-design 的 moodboard 流程做 ≥30% 非 UI 的品牌情绪板；为 App Store / 小红书做同风格画面模板（不挪用 Unsplash 肖像作广告）。
 
 详见 [docs/ROADMAP.md](docs/ROADMAP.md)。
 
@@ -276,7 +293,8 @@ camera_app/
 - **字体**：Instrument Serif、Instrument Sans、Noto Serif SC、Noto Sans SC、DM Mono，均为 SIL Open Font License；许可随 `public/fonts/licenses/` 打包。
 - **开源组件**：React、Vite、Zustand、lucide-react、fflate、exifr、Capacitor 及社区插件、vite-plugin-pwa、Playwright（QA）等；详见 [docs/LEGAL.md](docs/LEGAL.md)。
 - **配方与 LUT**：12 枚配方、18 枚 LUT 与作者名均为 Atelier 67 演示原创设定；不暗示任何真实摄影师、品牌或 Sony 的合作。
-- **研究**：三份 research 报告由项目研究协作完成，所有来源均在 2026-12-27 访问核实；价格、固件、SDK 政策可能随时间变化，落地前请复核官方页面。
+- **研究**：五份 research 报告由项目研究协作完成，所有来源均在 2026-12-27 访问核实；价格、固件、SDK 政策可能随时间变化，落地前请复核官方页面。
+- **设计参考**：v0.2 参考了用户提供的 [DailyAIObserver 帖子](https://x.com/DailyAIObserver/status/2136290749478326474) 与 [maxinspo 帖子](https://x.com/maxinspo/status/2136057735317733417) 所列公开网站与开源工具；只吸收设计原则与交互手法，不复制任何站点代码、文案、图片或品牌视觉；参考站截图仅作研究档案存于 `docs/research/refs/`，不用于产品界面或宣传素材。
 
 ---
 

@@ -1,6 +1,6 @@
 # QA 验收报告
 
-> 版本：v0.1.0（2026-12-27）｜ 环境：Windows 11、Node v22.20、npm 10.9.3、Playwright 1.66（Microsoft Edge headless）  
+> 版本：v0.2.0 “Cover Story”（2026-12-27，含 v0.1 全部验收）｜ 环境：Windows 11、Node v22.20、npm 10.9.3、Playwright 1.66（Microsoft Edge headless）  
 > 测试对象：开发服务器 `http://127.0.0.1:5173` 与生产预览 `http://127.0.0.1:4173`（`npm run build` + `npm run preview`）  
 > **范围声明**：全部测试在桌面 / 移动模拟浏览器中完成；**未连接真实 α6700，未在真实 Android / iOS 设备、模拟器或原生构建上运行**。原生相册保存、分享、状态栏、安全区与性能需实机验收，清单见 [FEASIBILITY §7](FEASIBILITY.md#7-实机测试清单)。
 
@@ -11,12 +11,12 @@
 | 检查 | 结果 |
 | --- | --- |
 | `npm run typecheck`（`tsc --noEmit`） | ✅ 通过，0 错误 |
-| `npm run build` | ✅ 通过；Vite 7.3.8；2341 modules |
-| 产物 | `dist/`；主 JS 600 KB（gzip 193 KB）；CSS 138 KB（gzip 23 KB）；字体子集 ~0.8 MB |
-| PWA | ✅ `sw.js` + `workbox` 生成；预缓存 67 项 / 7,500 KB（含 14 张样片）；`manifest.webmanifest` 名称、图标、主题色正确 |
+| `npm run build` | ✅ 通过；Vite 7.3.8；2342 modules（v0.2 最终构建） |
+| 产物 | `dist/`；主 JS 595 KB（gzip 192 KB）；CSS 180 KB（gzip 32 KB）；字体子集 ~0.8 MB；6 张封面 + 12 张配方缩略图约 2 MB |
+| PWA | ✅ `sw.js` + `workbox` 生成；预缓存 85 项 / 9,482 KB（含 14 张样片、封面与缩略图、字体）；`manifest.webmanifest` 名称、图标、主题色正确 |
 | Service Worker | ✅ 生产环境 `navigator.serviceWorker.ready`；离线刷新后首页仍可渲染（`pwa-offline.png`） |
 | 控制台 | ✅ 所有自动化流程中 0 个 console error / pageerror |
-| 字体 | ✅ 子集化覆盖 1107 个字符；离线加载，无外部字体请求 |
+| 字体 | ✅ 子集化覆盖 1106 个字符；离线加载，无外部字体请求 |
 | 样片 | ✅ 14 张、共 5.2 MB；无缺失 / 404 |
 
 ---
@@ -79,14 +79,46 @@
 
 ### 2.5 最终截图
 
-`scripts/capture-final.mjs` 对生产构建自动生成 27 张最终截图到 `docs/screenshots/`（0 错误）。代表截图：
+`scripts/capture-final.mjs` 对生产构建自动生成 **30 张**最终截图到 `docs/screenshots/`（0 错误）：原有 27 个文件名全部更新为 v0.2 界面，另加 `28-home-ledger`、`29-home-contact`、`30-showcase-night`；v0.1 的 27 张基线截图保存在 `docs/screenshots/v0.1/`，用于 before / after 对照。代表截图：
 
 | | |
 | --- | --- |
-| ![首页](screenshots/01-home.png) | ![调色台](screenshots/03-editor.png) |
-| ![对比](screenshots/04-editor-compare.png) | ![LUT 包](screenshots/10-lut-pack.png) |
+| ![首页](screenshots/01-home.png) | ![桌面封面](screenshots/25-desktop-showcase.png) |
+| ![调色台](screenshots/03-editor.png) | ![夜航封面](screenshots/30-showcase-night.png) |
 | ![相机胶卷](screenshots/13-camera-roll.png) | ![固件更新](screenshots/21-firmware-updating.png) |
 | ![桌面编辑](screenshots/26-desktop-editor.png) | ![真机接入](screenshots/24-realdevice-guide.png) |
+
+### 2.6 v0.2 设计升级验收（Cover Story）
+
+依据 [DESIGN.md](../DESIGN.md) 与两份设计研究（[design-repos](research/design-repos.md)、[design-galleries](research/design-galleries.md)），对 v0.1 做了一轮 art-direction 级重构并全量回归：
+
+| 验收项 | 结果 |
+| --- | --- |
+| 信息架构 / 流程 / 数据不变 | ✅ Tab、Overlay、Editor、导入、导出、LUT、固件演示、重置全部复用；12 个流程测试重跑通过（脚本与复跑方式见 §5） |
+| 桌面 Showcase | ✅ 改为封面照片 + 6 格胶片条 + 真实手机；顶栏 5 章节可导航；点胶片条切封面（夜航）；封面 CTA 进编辑器；导航与 App 状态联动；1440×1000 无滚动、无溢出 |
+| 首页 | ✅ 62vh 封面 + Camera Ledger + 11 枚 Contact Strip + LUT 暗房段 + Recent；CTA 进编辑器、Contact Card 直接试色、最近作品无角标；修复最近作品横向初始偏移（取消 scroll-snap） |
+| 色彩 / 图库 / 相机 / 固件 / 调色台 | ✅ 下划线 Tabs、文字分类、无角标照片卡、相机 Ledger、固件 CTA 与清单、编辑器对比控件；逐屏截图复核；0 控制台错误 |
+| 可读性 / 对比 | ✅ `--muted` 4.26→5.3:1；`--muted-2` 2.58→4.6:1；主按钮白字 3.78→4.8:1；暗底说明 ≥0.68–0.82；App 页面 lede 12.5px、卡片描述 12px、元数据 10–10.5px；输入 16px |
+| 字体 / 模板语法 | ✅ 移除主页面眉题 12 处、标题朱红词 4 处、主标题斜体英文后缀 6 处、图面角标/胶囊 12+ 处；配方英文名改 mono；`INTENSITY` 重复标签移除；`VOL. 01` / `LIGHT, KEPT.` 删除 |
+| 触控 / 键盘 / 读屏 | ✅ Sheet 焦点陷阱 + 焦点恢复；Compare `role=slider` + ←/→/Home/End + 44px 手柄；IME Enter 守卫；icon button 40–42px；按钮 44–48px；`aria-pressed` / `aria-current` 保留 |
+| 动效 / 降级 | ✅ 新样式无 `transition: all`；hover 门控；`--ease-out` / `--ease-drawer`；reduced-motion 关闭封面 reveal、保留 100ms 过渡 |
+| 响应式 | ✅ 390×844（无横向溢出）、1440×1000；1024–1240 桌面压缩规则与 ≤820 高度规则已写；未做 320px 实机截图 |
+| 运行态字号审计 | ✅ `scripts/font-audit.mjs`：Home 12→8 组、Color 6→4 组、Camera 17→10 组、Editor 7→4 组为 `<10px`（剩余为印章微字、SVG 标注、编号、计数、日期等元数据） |
+| 构建 / 原生同步 | ✅ `npm run typecheck`、`npm run build`、`npx cap sync` 通过；字体重新子集化；`android/` 与 `ios/` 静态资源与 `dist` 同步；仍无原生编译 |
+
+**v0.2 新增 / 修复的问题**（接 §3）：
+
+| # | 问题 | 修复 |
+| --- | --- | --- |
+| 18 | 全站命中 AI 审美簇：每屏眉题 + 朱红词 + 斜体英文 + 满屏胶囊 + 图面角标；Showcase 用 4 条同构 feature 行靠隐藏内容保首屏 | 重写 Showcase 为 Cover Story；Home/Color/Camera/Firmware/Editor 去装饰语法；新建 `redesign.css` 与 `DESIGN.md` |
+| 19 | 对比度不达 AA：纸底 muted 4.26 / muted-2 2.58，白色主按钮 3.78；Showcase cream 0.32–0.46 | 新色彩 token；按钮与红字 `#C93D20`；暗底文字提亮；Showcase 全部 ≥0.62–0.96 |
+| 20 | 282 处功能字号 <11px；调色台 6–6.5px 角标；Showcase 8–9px | 关键功能字号上调；对比标签 9.5px、胶片 10px、按钮 11.5–14px；审计复核 |
+| 21 | Sheet 无焦点陷阱；中文 IME Enter 会误保存；Compare 仅指针、手柄 34px；`touch-action:none` 常态吞滚动 | Sheet Tab 循环 + 焦点恢复；`isComposing` 守卫；`role=slider` + 键盘 + 44px；仅 compare / hold 禁 touch-action |
+| 22 | Home 新 Recent 横向滚动初始偏移 142px（scroll-snap 导致） | 取消 recent-scroll 的 scroll-snap 与 scroll-padding；初始 `scrollLeft=0` |
+| 23 | 配方卡图面堆叠「新配方 / 试色 / info」三个元素；图库「已在图库」文字胶囊压在图上；作品有 3 种角标 | 图面最多 1 个操作；图库改「圈 / 红圈勾 / 奶油圆勾」；作品状态移到图注；配方 info 移入标题行 |
+| 24 | 图库标题「你的光，都 / 在这里。」孤字换行；Home 页脚折行；`我的 A6700` 大写变形 | 标题显式两行；页脚缩排；移除 `text-transform` |
+| 25 | 移动端 `<img>` 封面/缩略图首次渲染慢，且 Showcase 需与 App 一致 | `scripts/generate_heroes.ts` 用真实引擎预渲染 6 封面 + 12 缩略图到 `public/hero/` |
+| 26 | 相机页 / 固件页残留 `BATTERY` `SAFETY FIRST` `WHAT'S NEW` 等全大写 mono 装饰；CTA 文案「下载并安装」易误解 | 改为中文功能标签；CTA 改「演示升级到 2.00」；Pro CTA 改「解锁大师胶片 6 枚」；主按钮去箭头 |
 
 ---
 
@@ -126,6 +158,8 @@
 | Web Share 实际分享 | ⚠️ 仅 API 可用性 | headless 下未完成真实系统分享；移动浏览器不同版本行为需验证 |
 | HEIC / 超大图 / 24MP+ | ⚠️ 未覆盖 | 仅测试 1200×1800 与 1334×2000 样片；本地导入上限 40MB；HEIC 视浏览器解码能力 |
 | 低端手机性能 | ⚠️ 未测 | CPU 渲染 4096px 导出可能数秒；已分块让出主线程；建议实测并考虑 WebGL2 快路径 |
+| 设计 / 可读性残余 | ⚠️ 部分 | App 正文 12.5–13px 仍低于移动正文 15–16px；仍有少量 9–10px 胶片/计数元数据；未跑 axe 全量与读屏实测；`prefers-reduced-motion` 未做逐组件人工走查 |
+| 设计素材缓存体积 | ⚠️ 已知 | PWA 预缓存 9.5 MB（含封面与样片）；后续可按需缓存 / 分离缩略图 |
 | 离线首次安装 / 缓存更新 | ⚠️ 部分 | 已测已安装后的离线刷新；首次离线安装不适用；`autoUpdate` 更新策略需真机验证 |
 | 极端数据量 | ⚠️ 未测 | 图库 100+ 张、IndexedDB 配额、localStorage 索引大小、大量 LUT 缓存 |
 | 无障碍完整审计 | ⚠️ 部分 | 已有 aria / role / 焦点恢复 / reduced-motion；未跑 axe 全量扫描与读屏实测 |
@@ -156,6 +190,10 @@ node scripts/test-final.mjs         # 导出原图、BLE、官方指南、PWA �
 
 # 3) 最终截图（访问 4173；先 npm run build && npm run preview）
 node scripts/capture-final.mjs      # → docs/screenshots/*.png
+
+# 4) 设计审计辅助
+node scripts/font-audit.mjs         # 运行态 <10px 文本分组审计（访问 5173）
+python scripts/check-links.py       # README / docs 相对链接与截图检查
 ```
 
 **注意**：测试脚本会写入 `scripts/shots/`、`scripts/downloads/`（均在 `.gitignore`）；`test-local.mjs` 依赖 `public/samples/portrait-window-light.jpg`；`test-market.mjs` 依赖 `scripts/sample-import.cube`。

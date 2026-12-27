@@ -93,13 +93,10 @@ export function CameraScreen() {
         <header className="cam-head page">
           <div className="cam-head-row">
             <div>
-              <span className="eyebrow">
-                <span className="dot" /> Camera · 相机
-              </span>
               <h1 className="page-title">
-                你的 <span className="cam-title-alpha">α6700</span>，
+                你的 α6700，
                 <br />
-                都在<span className="title-accent">掌控中</span>。
+                都在掌控中。
               </h1>
             </div>
             <div className="cam-head-actions">
@@ -165,19 +162,19 @@ export function CameraScreen() {
 
             <div className="cam-hero-stats">
               <div>
-                <span className="mono">BATTERY</span>
+                <span>电量</span>
                 <b>{device.battery}%</b>
                 <div className="cam-battery">
                   <span style={{ width: `${device.battery}%` }} />
                 </div>
               </div>
               <div>
-                <span className="mono">STORAGE</span>
+                <span>存储</span>
                 <b>{device.storageFreeGB} GB</b>
                 <em>可用 · 约 {device.storageShots.toLocaleString()} 张</em>
               </div>
               <div>
-                <span className="mono">FIRMWARE</span>
+                <span>固件</span>
                 <b>{device.firmware}</b>
                 <em>{hasUpdate ? `${LATEST_FIRMWARE.version} 可升级` : '已是最新'}</em>
               </div>
@@ -185,7 +182,7 @@ export function CameraScreen() {
 
             <div className="cam-hero-wifi">
               <div className="cam-hero-wifi-copy">
-                <span className="mono">WI-FI DIRECT</span>
+                <span>Wi-Fi Direct</span>
                 <b>{device.ssid}</b>
                 <em>
                   {device.ip} · PTP/IP {device.port}
@@ -228,12 +225,7 @@ export function CameraScreen() {
         <section className="cam-section page">
           <div className="section-head">
             <div className="sh-left">
-              <span className="eyebrow">
-                <span className="dot" /> Connections
-              </span>
-              <h2 className="section-title">
-                连接方式 <span className="en">three ways in</span>
-              </h2>
+              <h2 className="section-title">连接方式</h2>
             </div>
             <button
               type="button"
@@ -283,12 +275,7 @@ export function CameraScreen() {
         <section className="cam-section page">
           <div className="section-head">
             <div className="sh-left">
-              <span className="eyebrow">
-                <span className="dot" /> System & Firmware
-              </span>
-              <h2 className="section-title">
-                固件与系统 <span className="en">keep it current</span>
-              </h2>
+              <h2 className="section-title">固件与系统</h2>
             </div>
             <button type="button" className="section-link" onClick={() => openOverlay({ type: 'firmware' })}>
               固件中心 <ArrowRight size={13} />
@@ -299,8 +286,8 @@ export function CameraScreen() {
               <Cpu size={20} strokeWidth={1.6} />
             </span>
             <span className="cam-fw-copy">
-              <span className="cam-fw-eyebrow mono">
-                {hasUpdate ? `UPDATE AVAILABLE · ${LATEST_FIRMWARE.date.replace(/-/g, '.')}` : 'UP TO DATE'}
+              <span className="cam-fw-eyebrow">
+                {hasUpdate ? `可升级 · ${LATEST_FIRMWARE.date.replace(/-/g, '.')}` : '已是最新'}
               </span>
               <span className="cam-fw-title">
                 {hasUpdate ? `系统固件 ${LATEST_FIRMWARE.version} 已发布` : `已是最新版本 ${device.firmware}`}
@@ -325,12 +312,7 @@ export function CameraScreen() {
         <section className="cam-section page">
           <div className="section-head">
             <div className="sh-left">
-              <span className="eyebrow">
-                <span className="dot" /> Setup Helpers
-              </span>
-              <h2 className="section-title">
-                相机设置助手 <span className="en">get set up</span>
-              </h2>
+              <h2 className="section-title">相机设置助手</h2>
             </div>
           </div>
           <div className="assist-list">
@@ -375,9 +357,7 @@ export function CameraScreen() {
           <div className="truth-card">
             <div className="truth-glow" aria-hidden="true" />
             <div className="truth-top">
-              <span className="pill pill-cream-outline pill-mono">
-                <ShieldCheck size={10} /> REALITY CHECK
-              </span>
+              <span className="pill pill-cream-outline pill-mono">真机边界</span>
               <span className="mono truth-date">{formatDateLong()}</span>
             </div>
             <h3>

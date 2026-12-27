@@ -22,6 +22,7 @@
 ## 2. 样片版权与署名
 
 - 14 张演示样片来自 **Unsplash**，逐张核对为 **Unsplash License** 免费图（非 Unsplash+、非付费图库、非 AI 生成）。下载日期：2026-12-27。
+- `public/hero/` 中的 6 张封面与 12 张缩略图是上述样片经 Atelier 67 色彩引擎处理后的衍生图，仅用于产品内 Showcase / 首页 / 配方缩略图，与样片受同一 Unsplash License 与署名约束；不单独对外提供下载包。
 - 完整台账（文件名、摄影师、来源页、直链、许可、处理方式、裁切 / 替换记录）见 [`docs/research/asset-attribution.md`](research/asset-attribution.md)。
 - **Unsplash License 允许**：免费下载、复制、修改、分发、公开表演与商业使用；不强制署名。  
   **不允许**：把原图（或仅作轻微修改后）单独转售；用本组图片搭建与 Unsplash 竞争的图库服务；暗示摄影师、人物或品牌为产品背书。

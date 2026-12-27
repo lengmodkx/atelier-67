@@ -179,6 +179,7 @@ Imported / Custom .cube ────┼─ baseLut(33³) ─ composeLut(adjustme
 - **LookImage**：统一负责「原片 → 目标 look → blob URL」的展示；传入 `cacheKey` 包含配方 / LUT 与样片；`maxWidth` 按卡片尺寸分档（190 / 260 / 640 / 900 / 980），避免同一图在多个尺寸重复渲染。加载中显示纸感 skeleton，失败自动回退原图。
 - **字体**：`scripts/fonts-src/` 保存 OFL 源文件；`scripts/subset_fonts.py` 扫描 `src/**` 中所有出现的字符，用 fontTools 子集化为 7 个 woff2 到 `public/fonts/`（约 0.8 MB），`@font-face` 中声明 unicode-range；文案改动后重跑脚本。这样离线、无外部字体请求，中文与拉丁字形统一。
 - **样式**：原生 CSS 变量与模块文件（无 Tailwind / CSS-in-JS）；`tokens.css` 定义纸色、墨色、朱红、绿、金、字体、圆角、阴影与缓动；深色编辑器有独立 token。所有动画支持 `prefers-reduced-motion`。触控目标 ≥ 36–44px；抽屉 / 弹窗有 `role="dialog"`、`aria-modal`、Esc 关闭与焦点恢复；主要按钮有可读 `aria-label`。
+- **v0.2 “Cover Story” 设计层**：`src/styles/redesign.css` 最后加载，重定 tokens（纸/墨/行动红/安全灯橙）、四类字体角色、矩形主按钮、6px 方标签、下划线 Tabs、Home 封面 / Camera Ledger / Contact Strip / LUT 暗房段、可读性下限与对比；`showcase.css` 重写为「照片封面 + 胶片条 + 真实手机」。`public/hero/` 为 `scripts/generate_heroes.ts` 用同一色彩引擎预渲染的 6 张封面与 12 张缩略图（避免首屏闪烁、保证宣传面与产品一致）。Sheet 增加 Tab 焦点陷阱与焦点恢复，Editor 对比手柄支持键盘（←/→/Home/End）与 44px 热区，配方名输入增加 IME Enter 守卫。完整规范见 [`DESIGN.md`](../DESIGN.md)；v0.1 → v0.2 差异与参考取舍见其 §1、§10。
 - **图片与版权**：样片静态存放于 `public/samples/`；全部 `crossOrigin=anonymous` 读取，不引入外部图床，避免离线 / CORS / 隐私问题。
 
 ---
@@ -242,7 +243,7 @@ export interface SonyA6700Bridge {
 - **导出**：分块异步 + 进度；1080px 导出约 0.7MP，实测在 headless Edge 中数秒内完成（含解码 / 编码 / 入库）；原始尺寸上限 4096，避免移动端内存峰值。
 - **缓存**：Look 预览上限 180 项，超限逐出并 revoke object URL；`blobUrls` 在删除时 revoke；`resetDemo` 清空 IDB。
 - **持久化风险**：localStorage 仅存索引与元数据；图库极大时索引会增长（当前量级无问题）；IndexedDB 配额满时导入会失败并提示错误；PWA 预缓存约 7.3 MB（含 5 MB 样片）。
-- **构建**：`tsc --noEmit && vite build`；主 JS 约 600 KB（gzip 193 KB），CSS 约 138 KB（gzip 23 KB）；无运行时 CDN 依赖。
+- **构建**：`tsc --noEmit && vite build`；v0.2 主 JS 约 595 KB（gzip 192 KB），CSS 约 180 KB（gzip 32 KB）；PWA 预缓存 85 项 / 约 9.5 MB（含 14 张样片、6 张封面、12 张缩略图、字体）；无运行时 CDN 依赖。
 
 ---
 
