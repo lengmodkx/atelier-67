@@ -109,7 +109,7 @@ export function Showcase() {
           ))}
         </nav>
         <span className="cover-live">
-          <span className="cover-live-dot" /> 可交互原型
+          <span className="cover-live-dot" /> 可交互原型 · v0.3.0
         </span>
       </header>
 

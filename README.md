@@ -135,6 +135,10 @@ npm run preview      # http://127.0.0.1:4173
 npm run typecheck
 ```
 
+> **如果你之前打开过旧版 / 安装过旧 PWA**：旧版会留在浏览器 Service Worker 缓存里，看起来像“固件中心还在”。请先确认新版标志：**Showcase 右上角显示「可交互原型 · v0.3.0」、底部是 5 个 Tab（首页 / 外观 / 边框 / 图库 / 相机）、相机页标题为「Sony 全系，都在掌控中。」**；旧版为 4 个 Tab（首页 / 色彩 / 图库 / 相机）且相机页是「你的 α6700，都在掌控中。」。  
+> 解决：硬刷新两次（`Ctrl+Shift+R` / `Cmd+Shift+R`），或在浏览器 DevTools → Application → Service Workers 点 **Unregister** + **Clear site data** 后重开；也可直接打开本机新端口 **[http://127.0.0.1:4174/](http://127.0.0.1:4174/)**（全新 origin，无旧缓存）。v0.3.0 起已加入新 Service Worker 接管后自动刷新一次；已安装的旧 PWA 建议关闭所有窗口后重开或重新安装。  
+> **APK**：旧版 **v0.2.1** 仍含固件升级（[Release v0.2.1](https://github.com/lengmodkx/atelier-67/releases/tag/v0.2.1) 已标记为历史）；请安装 **[v0.3.0](https://github.com/lengmodkx/atelier-67/releases/tag/v0.3.0)**。App 内「设置 → 关于」显示 `v0.3 DEMO` 即新版。
+
 ### 原生工程（Capacitor 8）
 
 ```bash

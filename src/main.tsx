@@ -17,6 +17,18 @@ import './styles/redesign.css';
 import './styles/v03.css';
 import './styles/frame.css';
 
+// Web/PWA only: when a new service worker takes over an already-controlled page,
+// reload once so a stale cached build can't keep showing the old UI.
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    window.location.reload();
+  });
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

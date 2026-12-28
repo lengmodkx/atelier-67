@@ -439,7 +439,7 @@ export function HomeScreen() {
           <div className="home-foot-line">
             <BrandSeal size={26} variant="outline" />
             <span className="home-foot-brand">Atelier 67 — 一台 Sony 相机，一间随身暗房。</span>
-            <span className="home-foot-year">ATELIER 67 / 2026</span>
+            <span className="home-foot-year">ATELIER 67 / 2026 · v0.3.0</span>
           </div>
           <p>
             独立开发，非 Sony 官方应用。当前为演示相机与演示读取数据；App 内不提供固件升级，固件请使用 Sony
