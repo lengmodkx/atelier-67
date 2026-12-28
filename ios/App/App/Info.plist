@@ -30,6 +30,8 @@
 	<string>Atelier 67 需要将你导出的作品保存到系统相册。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Atelier 67 仅在你主动保存或分享作品时访问相册，不会扫描或上传你的照片。</string>
+	<key>NSCameraUsageDescription</key>
+	<string>用于 App 内「直出」拍照：取景后套用创意外观，并把成片保存到图库或相册；不会在后台使用相机。</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>连接 Sony α6700 的 Wi-Fi Direct 热点或本地相机服务时，需要本地网络权限。</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>

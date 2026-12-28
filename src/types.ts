@@ -177,6 +177,8 @@ export interface EditSnapshot {
   vignette: number;
   intensity: number;
   adjustments: Adjustments;
+  /** captured & baked in the in-app direct camera (已直出) */
+  direct?: boolean;
 }
 
 export type SourceRef =
@@ -186,7 +188,7 @@ export type SourceRef =
 export interface LibraryPhoto {
   id: string;
   kind: 'photo';
-  source: 'camera' | 'local';
+  source: 'camera' | 'local' | 'capture';
   sampleId?: string;
   blobKey?: string;
   /** smaller display copy stored in IndexedDB for local imports */

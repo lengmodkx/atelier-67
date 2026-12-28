@@ -3,6 +3,7 @@ import {
   Check,
   Download,
   Frame as FrameIcon,
+  ImagePlus,
   Info,
   RotateCcw,
   Share2,
@@ -37,6 +38,8 @@ interface FrameSource {
   itemId?: string;
   sampleId?: string;
   title: string;
+  /** short source label shown in the picker meta */
+  label: string;
   meta?: PhotoMeta;
   /** screen preview source */
   previewSrc: string;
@@ -76,13 +79,16 @@ function sourceFromItem(item: LibraryItem, library: LibraryItem[], blobUrls: Rec
   let meta = item.meta;
   let isDemo = false;
   let exportSrc = display;
+  let label = '原片';
   if (item.kind === 'edit') {
     const original = resolveEditOriginal(item, library, blobUrls);
     meta = meta ?? original?.meta;
     isDemo = item.sourceRef.kind === 'sample' || Boolean(original?.sampleId);
+    label = item.edit.direct ? '直出作品' : '已调色';
   } else if (item.kind === 'photo') {
     isDemo = Boolean(item.sampleId);
-    if (item.source === 'local') exportSrc = resolvePhotoOriginalSrc(item, blobUrls) ?? display;
+    if (item.source === 'local' || item.source === 'capture') exportSrc = resolvePhotoOriginalSrc(item, blobUrls) ?? display;
+    label = item.sampleId ? '演示样片' : item.source === 'local' ? '本地导入' : item.source === 'capture' ? '手机直拍' : '原片';
   }
   return {
     key: `lib:${item.id}`,
@@ -90,6 +96,7 @@ function sourceFromItem(item: LibraryItem, library: LibraryItem[], blobUrls: Rec
     itemId: item.id,
     sampleId: item.kind === 'photo' ? item.sampleId : item.sourceRef.kind === 'sample' ? item.sourceRef.sampleId : undefined,
     title: item.title,
+    label,
     meta,
     previewSrc: display,
     exportSrc,
@@ -104,6 +111,7 @@ export function FrameScreen() {
   const framePresets = useAppStore((s) => s.framePresets);
   const saveFramePreset = useAppStore((s) => s.saveFramePreset);
   const removeFramePreset = useAppStore((s) => s.removeFramePreset);
+  const importLocalFiles = useAppStore((s) => s.importLocalFiles);
   const frameInit = useUiStore((s) => s.frameInit);
   const clearFrameInit = useUiStore((s) => s.clearFrameInit);
   const openOverlay = useUiStore((s) => s.openOverlay);
@@ -128,6 +136,7 @@ export function FrameScreen() {
         kind: 'sample',
         sampleId: sample.id,
         title: sample.title,
+        label: '演示样片',
         meta: sample.meta,
         previewSrc: sampleUrl(sample.file),
         exportSrc: sampleUrl(sample.file),
@@ -148,9 +157,11 @@ export function FrameScreen() {
   const [busy, setBusy] = useState<'export' | 'share' | null>(null);
   const [previewState, setPreviewState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [previewSize, setPreviewSize] = useState<{ w: number; h: number } | null>(null);
+  const [importing, setImporting] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
+  const importRef = useRef<HTMLInputElement>(null);
   const metaInitForKey = useRef<string>('');
 
   const current = useMemo(() => {
@@ -165,6 +176,27 @@ export function FrameScreen() {
     if (key) setSelectedKey(key);
     clearFrameInit();
   }, [frameInit, sources, clearFrameInit]);
+
+  const handleImportPhotos = async (fileList: FileList | null) => {
+    const files = Array.from(fileList ?? []);
+    if (importRef.current) importRef.current.value = '';
+    if (!files.length || importing) return;
+    setImporting(true);
+    void haptic('light');
+    pushToast(`正在导入 ${files.length} 张手机照片…`);
+    try {
+      const res = await importLocalFiles(files);
+      if (res.ids.length > 0) {
+        setSelectedKey(`lib:${res.ids[0]}`);
+        pushToast(`已导入 ${res.added} 张，已选中第一张；可直接调参数或导出`, 'success');
+      }
+      if (res.errors.length > 0) pushToast(res.errors[0], 'error');
+    } catch (e) {
+      pushToast(e instanceof Error ? e.message : '导入失败，请重试', 'error');
+    } finally {
+      setImporting(false);
+    }
+  };
 
   // When the photo changes, reset caption + metadata to that photo's own values.
   useEffect(() => {
@@ -402,10 +434,26 @@ export function FrameScreen() {
           <div className="fr-sec-head">
             <h2>选择照片</h2>
             <span className="fr-sec-meta">
-              {current.title} · {current.isDemo ? '样片' : current.kind === 'edit' ? '已调色' : '原片'}
+              {current.title} · {current.label}
             </span>
           </div>
           <div className="fr-source-strip hide-scrollbar">
+            <button
+              type="button"
+              className="fr-source fr-source-import"
+              onClick={() => importRef.current?.click()}
+              disabled={importing}
+              aria-label="导入手机照片"
+            >
+              {importing ? (
+                <span className="fr-spinner" aria-hidden="true" />
+              ) : (
+                <>
+                  <ImagePlus size={19} strokeWidth={1.7} />
+                  <span>导入</span>
+                </>
+              )}
+            </button>
             {sources.map((s) => {
               const active = s.key === current.key;
               return (
@@ -419,7 +467,7 @@ export function FrameScreen() {
                   }}
                   aria-pressed={active}
                   aria-label={`选择照片：${s.title}`}
-                  title={`${s.title}${s.isDemo ? ' · 演示样片' : ''}`}
+                  title={`${s.title} · ${s.label}`}
                 >
                   <img src={s.previewSrc} alt="" loading="lazy" draggable={false} />
                   {active ? (
@@ -431,6 +479,15 @@ export function FrameScreen() {
               );
             })}
           </div>
+          <input
+            ref={importRef}
+            type="file"
+            accept="image/*"
+            multiple
+            className="sr-only"
+            aria-label="选择手机照片导入边框工作室"
+            onChange={(e) => void handleImportPhotos(e.target.files)}
+          />
         </section>
 
         <section className="page fr-stage-wrap" aria-label="边框预览">

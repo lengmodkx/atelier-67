@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Download, Frame as FrameIcon, ImagePlus, Settings2, Wifi } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Camera, Download, Frame as FrameIcon, ImagePlus, Settings2, Wifi } from 'lucide-react';
 import { BrandSeal, BrandWordmark } from '../components/Brand';
 import { CameraIllustration } from '../components/CameraIllustration';
 import { FEATURED_RECIPE, RECIPE_BY_ID, RECIPES } from '../data/recipes';
@@ -25,6 +25,8 @@ export function HomeScreen() {
   const openOverlay = useUiStore((s) => s.openOverlay);
   const openEditor = useUiStore((s) => s.openEditor);
   const openFrame = useUiStore((s) => s.openFrame);
+  const openCapture = useUiStore((s) => s.openCapture);
+  const requestImport = useUiStore((s) => s.requestImport);
   const touchLastRecipe = useAppStore((s) => s.touchLastRecipe);
 
   const active = activeTransport(device);
@@ -70,6 +72,13 @@ export function HomeScreen() {
     setTab('library');
   };
 
+  const goImportLocal = () => {
+    void haptic('light');
+    setLibraryTab('mine');
+    setTab('library');
+    requestImport();
+  };
+
   const goRecipes = () => {
     setColorTab('recipes');
     setTab('color');
@@ -102,17 +111,30 @@ export function HomeScreen() {
               <BrandWordmark size="md" onDark />
               <span>Sony 全系</span>
             </div>
-            <button
-              type="button"
-              className="icon-btn on-dark"
-              aria-label="设置与关于"
-              onClick={() => {
-                void haptic('light');
-                openOverlay({ type: 'settings' });
-              }}
-            >
-              <Settings2 size={18} strokeWidth={1.7} />
-            </button>
+            <div className="home-cover-actions">
+              <button
+                type="button"
+                className="home-cover-direct"
+                aria-label="打开直出相机，拍照并套用创意外观"
+                onClick={() => {
+                  void haptic('light');
+                  openCapture();
+                }}
+              >
+                <Camera size={15} strokeWidth={1.8} /> 直出拍照
+              </button>
+              <button
+                type="button"
+                className="icon-btn on-dark"
+                aria-label="设置与关于"
+                onClick={() => {
+                  void haptic('light');
+                  openOverlay({ type: 'settings' });
+                }}
+              >
+                <Settings2 size={18} strokeWidth={1.7} />
+              </button>
+            </div>
           </header>
 
           <div className="home-cover-copy">
@@ -140,6 +162,37 @@ export function HomeScreen() {
             <span>{featured.tagline}</span>
             <span>DSC06718 · 演示样片</span>
           </div>
+        </section>
+
+        {/* ---------- phone-first: direct capture + local import ---------- */}
+        <section className="home-mobile page" aria-label="手机拍照与本地照片">
+          <button
+            type="button"
+            className="hm-card hm-card-capture"
+            onClick={() => {
+              void haptic('medium');
+              openCapture();
+            }}
+          >
+            <span className="hm-card-icon">
+              <Camera size={18} strokeWidth={1.7} />
+            </span>
+            <span className="hm-card-copy">
+              <b>直出相机</b>
+              <em>手机取景 · 选创意外观 · 快门直出并保存</em>
+            </span>
+            <ArrowUpRight size={15} />
+          </button>
+          <button type="button" className="hm-card" onClick={goImportLocal}>
+            <span className="hm-card-icon">
+              <ImagePlus size={18} strokeWidth={1.7} />
+            </span>
+            <span className="hm-card-copy">
+              <b>本地照片</b>
+              <em>从相册导入 · 套滤镜 / 加边框</em>
+            </span>
+            <ArrowUpRight size={15} />
+          </button>
         </section>
 
         {/* ---------- camera ledger: real data model, no illustration card ---------- */}
@@ -380,10 +433,12 @@ export function HomeScreen() {
                         : undefined;
                 const meta =
                   item.kind === 'edit'
-                    ? `已调色 · ${item.edit.label}`
+                    ? `${item.edit.direct ? '直出' : '已调色'} · ${item.edit.label}`
                     : item.source === 'local'
                       ? '本地导入'
-                      : `原片 · ${item.fileName}`;
+                      : item.source === 'capture'
+                        ? '手机直拍'
+                        : `原片 · ${item.fileName}`;
                 return (
                   <button
                     key={item.id}
@@ -439,7 +494,7 @@ export function HomeScreen() {
           <div className="home-foot-line">
             <BrandSeal size={26} variant="outline" />
             <span className="home-foot-brand">Atelier 67 — 一台 Sony 相机，一间随身暗房。</span>
-            <span className="home-foot-year">ATELIER 67 / 2026 · v0.3.0</span>
+            <span className="home-foot-year">ATELIER 67 / 2026 · v0.4.0</span>
           </div>
           <p>
             独立开发，非 Sony 官方应用。当前为演示相机与演示读取数据；App 内不提供固件升级，固件请使用 Sony

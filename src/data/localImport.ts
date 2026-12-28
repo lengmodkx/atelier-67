@@ -98,6 +98,24 @@ export async function inspectLocalFile(file: File): Promise<InspectedLocalFile> 
     date,
   };
 
+  // Android's Photo Picker hands WebView a content URI; some OEM/WebView builds
+  // expose only a numeric display name ("49.jpg"). Keep the real file name when
+  // it is meaningful, and fall back to a dated title / ASCII export name when it
+  // is just digits, so the library never shows a bare number as a photo title.
+  const originalName = (file.name || '').trim();
+  const extMatch = originalName.match(/\.[a-z0-9]+$/i);
+  const ext = (extMatch?.[0] ?? '.jpg').toLowerCase();
+  const base = originalName.replace(/\.[a-z0-9]+$/i, '');
+  const numericName = !base || /^\d+$/.test(base);
+  const when = new Date(date);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const title = numericName
+    ? `本地照片 · ${pad(when.getMonth() + 1)}.${pad(when.getDate())} ${pad(when.getHours())}:${pad(when.getMinutes())}`
+    : base.slice(0, 40) || '本地照片';
+  const fileName = numericName
+    ? `Atelier67_Local_${when.getFullYear()}${pad(when.getMonth() + 1)}${pad(when.getDate())}_${pad(when.getHours())}${pad(when.getMinutes())}${ext}`
+    : originalName;
+
   return {
     file,
     src,
@@ -105,7 +123,7 @@ export async function inspectLocalFile(file: File): Promise<InspectedLocalFile> 
     height,
     previewBlob,
     meta,
-    title: file.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 40) || '本地照片',
-    fileName: file.name,
+    title,
+    fileName,
   };
 }

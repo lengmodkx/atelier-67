@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
+  Camera,
   Check,
   CircleCheck,
   Download,
@@ -43,6 +44,9 @@ export function LibraryScreen() {
   const setLibraryTab = useUiStore((s) => s.setLibraryTab);
   const openOverlay = useUiStore((s) => s.openOverlay);
   const openEditor = useUiStore((s) => s.openEditor);
+  const openCapture = useUiStore((s) => s.openCapture);
+  const pendingImport = useUiStore((s) => s.pendingImport);
+  const consumeImportRequest = useUiStore((s) => s.consumeImportRequest);
   const pushToast = useUiStore((s) => s.pushToast);
 
   const active = activeTransport(device);
@@ -59,6 +63,7 @@ export function LibraryScreen() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const mountedRef = useRef(true);
   const runIdRef = useRef(0);
+  const importHandledRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -71,6 +76,20 @@ export function LibraryScreen() {
   useEffect(() => {
     if (!connected) setSelected(new Set());
   }, [connected]);
+
+  // A request from Home / Camera / Showcase to open the phone album picker.
+  // The flag is consumed here so an early request survives until this screen mounts.
+  useEffect(() => {
+    if (!pendingImport) {
+      importHandledRef.current = false;
+      return;
+    }
+    if (importHandledRef.current) return;
+    importHandledRef.current = true;
+    consumeImportRequest();
+    setLibraryTab('mine');
+    fileRef.current?.click();
+  }, [pendingImport, consumeImportRequest, setLibraryTab]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
@@ -168,7 +187,7 @@ export function LibraryScreen() {
     try {
       const res = await importLocalFiles(files);
       if (res.added > 0) {
-        pushToast(`已导入 ${res.added} 张照片，已加入「我的图库」`, 'success');
+        pushToast(`已导入 ${res.added} 张，点开照片可套用创意外观或加边框`, 'success');
         setLibraryTab('mine');
       }
       if (res.errors.length > 0) {
@@ -211,8 +230,29 @@ export function LibraryScreen() {
               {localBusy ? <LoaderCircle size={18} className="spin" /> : <ImagePlus size={18} strokeWidth={1.7} />}
             </button>
           </div>
+          <div className="lib-head-actions">
+            <button
+              type="button"
+              className="btn btn-ink btn-sm"
+              onClick={() => fileRef.current?.click()}
+              disabled={localBusy}
+            >
+              {localBusy ? <LoaderCircle size={14} className="spin" /> : <ImagePlus size={14} />}
+              {localBusy ? '正在导入…' : '从手机相册导入'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => {
+                void haptic('light');
+                openCapture();
+              }}
+            >
+              <Camera size={14} /> 直出拍照
+            </button>
+          </div>
           <p className="page-lede">
-            从 Sony 相机读取照片，或从手机相册补充。选一张照片，套用创意外观，再把它变成作品——原片保持不动。
+            从 Sony 相机读取照片、从手机相册导入本地照片，或直接用手机拍一张直出。选一张照片，套用创意外观、加边框，再把它变成作品——原片保持不动。
           </p>
         </header>
 
@@ -410,10 +450,12 @@ export function LibraryScreen() {
                           <div className="lib-card-title">{item.title}</div>
                           <div className="lib-card-meta">
                             {item.kind === 'edit'
-                              ? `已调色 · ${item.edit.label} · ${item.fileName}`
+                              ? `${item.edit.direct ? '直出' : '已调色'} · ${item.edit.label} · ${item.fileName}`
                               : item.source === 'local'
                                 ? `本地导入 · ${item.fileName}`
-                                : `原片 · ${item.fileName}`}
+                                : item.source === 'capture'
+                                  ? `手机直拍 · ${item.fileName}`
+                                  : `原片 · ${item.fileName}`}
                           </div>
                         </div>
                       </button>
@@ -428,6 +470,16 @@ export function LibraryScreen() {
                     <span className="guide-mini-copy">
                       <span className="guide-mini-title">从相机再读取一些照片</span>
                       <span className="guide-mini-desc">原片保持不动；每次调色都会生成一件新的作品。</span>
+                    </span>
+                    <ArrowUpRight size={17} className="guide-mini-arrow" />
+                  </button>
+                  <button type="button" className="guide-mini" onClick={() => fileRef.current?.click()}>
+                    <span className="guide-mini-icon">
+                      <ImagePlus size={18} strokeWidth={1.6} />
+                    </span>
+                    <span className="guide-mini-copy">
+                      <span className="guide-mini-title">从手机相册再导入一些照片</span>
+                      <span className="guide-mini-desc">本地照片可直接套用创意外观，或进边框工作室加相机参数。</span>
                     </span>
                     <ArrowUpRight size={17} className="guide-mini-arrow" />
                   </button>
@@ -447,6 +499,16 @@ export function LibraryScreen() {
                     </button>
                     <button type="button" className="btn btn-outline btn-sm" onClick={() => fileRef.current?.click()}>
                       <ImagePlus size={13} /> 导入本地照片
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => {
+                        void haptic('light');
+                        openCapture();
+                      }}
+                    >
+                      <Camera size={13} /> 直出拍一张
                     </button>
                   </div>
                 </div>

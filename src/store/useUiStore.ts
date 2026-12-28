@@ -35,6 +35,8 @@ interface UiState {
   overlayLocked: boolean;
   editor: EditorInit | null;
   editorLocked: boolean;
+  captureOpen: boolean;
+  pendingImport: boolean;
   frameInit: FrameInit | null;
   colorTab: ColorTab;
   libraryTab: LibraryTab;
@@ -48,6 +50,10 @@ interface UiState {
   openEditor: (init: EditorInit) => void;
   closeEditor: () => void;
   setEditorLocked: (locked: boolean) => void;
+  openCapture: () => void;
+  closeCapture: () => void;
+  requestImport: () => void;
+  consumeImportRequest: () => void;
   openFrame: (init?: FrameInit) => void;
   clearFrameInit: () => void;
   setColorTab: (t: ColorTab) => void;
@@ -66,6 +72,8 @@ export const useUiStore = create<UiState>((set, get) => ({
   overlayLocked: false,
   editor: null,
   editorLocked: false,
+  captureOpen: false,
+  pendingImport: false,
   frameInit: null,
   colorTab: 'recipes',
   libraryTab: 'camera',
@@ -84,6 +92,10 @@ export const useUiStore = create<UiState>((set, get) => ({
     set({ editor: null });
   },
   setEditorLocked: (editorLocked) => set({ editorLocked }),
+  openCapture: () => set({ captureOpen: true, overlay: null, overlayLocked: false, editor: null }),
+  closeCapture: () => set({ captureOpen: false }),
+  requestImport: () => set({ pendingImport: true }),
+  consumeImportRequest: () => set({ pendingImport: false }),
   openFrame: (init) => set({ tab: 'frame', overlay: null, overlayLocked: false, editor: null, frameInit: init ?? null }),
   clearFrameInit: () => set({ frameInit: null }),
   setColorTab: (colorTab) => set({ colorTab }),

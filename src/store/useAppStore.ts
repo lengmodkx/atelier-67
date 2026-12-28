@@ -99,6 +99,15 @@ interface SaveCustomRecipeInput {
   baseLabel: string;
 }
 
+interface AddCaptureInput {
+  blob: Blob;
+  width: number;
+  height: number;
+  meta: PhotoMeta;
+  title: string;
+  fileName: string;
+}
+
 interface AppState {
   device: DeviceState;
   library: LibraryItem[];
@@ -119,7 +128,8 @@ interface AppState {
   saveFramePreset: (name: string, config: FrameConfig) => FramePreset;
   removeFramePreset: (id: string) => void;
   importSamples: (sampleIds: string[]) => number;
-  importLocalFiles: (files: File[]) => Promise<{ added: number; errors: string[] }>;
+  importLocalFiles: (files: File[]) => Promise<{ added: number; errors: string[]; ids: string[] }>;
+  addCapturePhoto: (input: AddCaptureInput) => Promise<LibraryPhoto>;
   removeLibraryItem: (id: string) => Promise<void>;
   addEditFromExport: (input: AddEditInput) => Promise<LibraryEdit>;
   installPack: (packId: string) => Promise<number>;
@@ -307,6 +317,7 @@ export const useAppStore = create<AppState>()(
 
       importLocalFiles: async (files) => {
         const errors: string[] = [];
+        const ids: string[] = [];
         let added = 0;
         const state = get();
         let library = [...state.library];
@@ -337,13 +348,41 @@ export const useAppStore = create<AppState>()(
               meta: info.meta,
             };
             library = [item, ...library];
+            ids.push(id);
             added++;
           } catch (e) {
             errors.push(e instanceof Error ? e.message : `导入 ${file.name} 失败`);
           }
         }
         if (added > 0) set({ library, blobUrls });
-        return { added, errors };
+        return { added, errors, ids };
+      },
+
+      addCapturePhoto: async (input) => {
+        const id = `capture-${Date.now()}-${Math.floor(Math.random() * 999)}`;
+        const photoKey = `photo:${id}`;
+        const previewKey = `preview:${id}`;
+        await idbPut(photoKey, input.blob);
+        await idbPut(previewKey, input.blob);
+        const url = URL.createObjectURL(input.blob);
+        const item: LibraryPhoto = {
+          id,
+          kind: 'photo',
+          source: 'capture',
+          blobKey: photoKey,
+          previewKey,
+          fileName: input.fileName,
+          title: input.title,
+          addedAt: Date.now(),
+          width: input.width,
+          height: input.height,
+          meta: input.meta,
+        };
+        set({
+          library: [item, ...get().library],
+          blobUrls: { ...get().blobUrls, [photoKey]: url, [previewKey]: url },
+        });
+        return item;
       },
 
       removeLibraryItem: async (id) => {

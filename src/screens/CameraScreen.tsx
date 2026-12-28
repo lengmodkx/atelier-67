@@ -2,6 +2,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Bluetooth,
+  Camera,
   ChevronRight,
   Copy,
   Download,
@@ -37,6 +38,8 @@ export function CameraScreen() {
   const setLibraryTab = useUiStore((s) => s.setLibraryTab);
   const openOverlay = useUiStore((s) => s.openOverlay);
   const openFrame = useUiStore((s) => s.openFrame);
+  const openCapture = useUiStore((s) => s.openCapture);
+  const requestImport = useUiStore((s) => s.requestImport);
   const pushToast = useUiStore((s) => s.pushToast);
 
   const camera = SONY_CAMERAS.find((c) => c.id === device.cameraId) ?? SONY_CAMERAS[0];
@@ -100,6 +103,13 @@ export function CameraScreen() {
     setTab('library');
   };
 
+  const goImportLocal = () => {
+    void haptic('light');
+    setLibraryTab('mine');
+    setTab('library');
+    requestImport();
+  };
+
   return (
     <div className="screen camera-screen">
       <div className="screen-scroll hide-scrollbar">
@@ -132,8 +142,8 @@ export function CameraScreen() {
             </div>
           </div>
           <p className="page-lede">
-            Wi-Fi / 蓝牙连接、读取相机里刚拍的照片，再用创意外观与边框完成作品。App 内不提供固件升级；固件请走 Sony
-            官方渠道。当前为演示设备，真机边界写在下面。
+            Wi-Fi / 蓝牙连接、读取相机里刚拍的照片，再用创意外观与边框完成作品；也可以直接用手机拍照直出，或从手机相册导入本地照片。
+            App 内不提供固件升级；固件请走 Sony 官方渠道。当前为演示设备，真机边界写在下面。
           </p>
         </header>
 
@@ -237,6 +247,48 @@ export function CameraScreen() {
               </span>
             </div>
           </div>
+        </section>
+
+        <section className="cam-section page" aria-label="手机直出与本地照片">
+          <div className="section-head">
+            <div className="sh-left">
+              <h2 className="section-title">手机直出与本地照片</h2>
+            </div>
+            <span className="pill pill-ok pill-mono">已实现 · 本机处理</span>
+          </div>
+          <div className="cam-mobile-grid">
+            <button
+              type="button"
+              className="cam-mobile-card is-dark"
+              onClick={() => {
+                void haptic('medium');
+                openCapture();
+              }}
+            >
+              <span className="cam-mobile-icon">
+                <Camera size={19} strokeWidth={1.8} />
+              </span>
+              <b>直出相机</b>
+              <em>用手机摄像头取景，选一枚创意外观（或原片），按下快门直接烘焙成片并保存到相册。</em>
+              <span className="cam-mobile-cta">
+                拍一张直出 <ArrowRight size={13} />
+              </span>
+            </button>
+            <button type="button" className="cam-mobile-card" onClick={goImportLocal}>
+              <span className="cam-mobile-icon">
+                <ImagePlus size={19} strokeWidth={1.8} />
+              </span>
+              <b>从手机相册导入</b>
+              <em>读取手机本地照片（JPEG / PNG / WebP / AVIF），支持 EXIF；导入后可调色、加边框。</em>
+              <span className="cam-mobile-cta">
+                选择本地照片 <ArrowRight size={13} />
+              </span>
+            </button>
+          </div>
+          <p className="cam-read-note">
+            <Info size={12} /> 取景与拍摄使用手机摄像头，不是 Sony 相机取景；成片按 App 内创意外观直出（33³ LUT + 颗粒 +
+            暗角），不是机内 Creative Look。成片元数据标注「手机相机」，不写 EXIF / GPS。
+          </p>
         </section>
 
         <section className="cam-section page">
@@ -506,7 +558,7 @@ export function CameraScreen() {
             <span>
               演示相机 · {camera.model} / 电池 {device.battery}% / {device.wifi ? 'Wi-Fi 已连接' : '未连接'}
             </span>
-            <span className="mono">DEMO BUILD 0.3.0</span>
+            <span className="mono">DEMO BUILD 0.4.0</span>
           </div>
           <p>
             独立开发，非 Sony 官方应用。Sony、α、ILCE、Creators&apos; App 等是 Sony Corporation

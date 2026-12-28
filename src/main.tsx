@@ -16,6 +16,7 @@ import './styles/settings.css';
 import './styles/redesign.css';
 import './styles/v03.css';
 import './styles/frame.css';
+import './styles/capture.css';
 
 // Web/PWA only: when a new service worker takes over an already-controlled page,
 // reload once so a stale cached build can't keep showing the old UI.

@@ -1,10 +1,33 @@
 import { chromium } from 'playwright-core';
-import { mkdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 const OUT = 'docs/screenshots';
 mkdirSync(OUT, { recursive: true });
 
-const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--force-color-profile=srgb'] });
+// v0.4: a photographic Y4M feed for the fake camera, so the direct-capture
+// screenshots show a real photo instead of Chromium's green test pattern.
+// Requires ffmpeg (build-time only); falls back to the built-in fake device.
+let fakeCamArgs = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
+try {
+  if (!existsSync('scripts/fake-camera.y4m')) {
+    execFileSync(
+      'ffmpeg',
+      ['-y', '-loglevel', 'error', '-loop', '1', '-i', 'public/samples/coast-morning-haze.jpg', '-vf', 'scale=960:720:force_original_aspect_ratio=increase,crop=960:720', '-t', '3', '-r', '8', '-pix_fmt', 'yuv420p', 'scripts/fake-camera.y4m'],
+      { stdio: 'ignore' },
+    );
+  }
+  fakeCamArgs.push('--use-file-for-fake-video-capture=' + resolve('scripts/fake-camera.y4m'));
+} catch {
+  console.log('ffmpeg unavailable — using default fake camera feed');
+}
+
+const browser = await chromium.launch({
+  channel: 'msedge',
+  headless: true,
+  args: ['--force-color-profile=srgb', ...fakeCamArgs],
+});
 const errors = [];
 const URL = 'http://127.0.0.1:4173/';
 
@@ -208,6 +231,77 @@ const scrollTop = async (page) => {
   await page.locator('.cover-link', { hasText: '创意外观' }).click();
   await page.waitForTimeout(2800);
   await shot(page, '36-desktop-color', 800);
+  await context.close();
+}
+
+/* ---------- group 4: v0.4 direct capture + local photo ---------- */
+{
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    acceptDownloads: true,
+  });
+  await context.grantPermissions(['camera'], { origin: 'http://127.0.0.1:4173' });
+  const page = await context.newPage();
+  page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
+  await page.goto(URL, { waitUntil: 'networkidle', timeout: 60000 });
+  await page.waitForTimeout(3200);
+  await page.locator('.hm-card-capture').click();
+  await page.waitForSelector('.cap-root', { timeout: 10000 });
+  await page.waitForFunction(
+    () => {
+      const v = document.querySelector('.cap-video');
+      return v && v.readyState >= 2 && v.videoWidth > 0 && !v.paused;
+    },
+    null,
+    { timeout: 15000 },
+  );
+  await page.getByRole('button', { name: '直出外观：夜航' }).click();
+  await shot(page, '37-capture-live', 1100);
+  await page.locator('.cap-shutter').click();
+  await page.waitForSelector('.cap-result', { timeout: 20000 });
+  await shot(page, '38-capture-result', 1300);
+  await page.locator('.cap-cta-primary').click();
+  await page.waitForSelector('.frame-screen', { timeout: 10000 });
+  await shot(page, '39-capture-to-frame', 2600);
+  await context.close();
+}
+{
+  // local photo → PhotoSheet (调色 / 加边框 entry)
+  const { context, page } = await openMobile();
+  await tab(page, '图库');
+  await page.locator('.library-screen input[type=file][accept="image/*"]').setInputFiles('public/samples/portrait-window-light.jpg');
+  await page.waitForTimeout(2600);
+  await page.locator('.lib-card').first().click();
+  await shot(page, '40-local-photosheet', 1400);
+  await context.close();
+}
+{
+  // camera denied → fallback card (also shows the Camera page mobile section)
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+  });
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: { getUserMedia: () => Promise.reject(new DOMException('denied', 'NotAllowedError')) },
+      configurable: true,
+    });
+  });
+  const page = await context.newPage();
+  page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
+  await page.goto(URL, { waitUntil: 'networkidle', timeout: 60000 });
+  await page.waitForTimeout(3200);
+  await tab(page, '相机');
+  await scrollTo(page, '.cam-mobile-grid', -150);
+  await shot(page, '41-camera-mobile', 900);
+  await page.locator('.cam-mobile-card.is-dark').click();
+  await page.waitForSelector('.cap-error-card', { timeout: 12000 });
+  await shot(page, '42-capture-error', 800);
   await context.close();
 }
 

@@ -8,6 +8,7 @@ import { ToastStack } from './components/ToastStack';
 import { useIsDesktop } from './hooks/useMediaQuery';
 import { initNativeChrome, onNativeBack, setEditorChrome } from './native/bridge';
 import { CameraScreen } from './screens/CameraScreen';
+import { CaptureScreen } from './screens/CaptureScreen';
 import { ColorScreen } from './screens/ColorScreen';
 import { EditorScreen } from './screens/EditorScreen';
 import { FrameScreen } from './screens/FrameScreen';
@@ -35,6 +36,7 @@ function AppContent({ showChrome }: { showChrome: boolean }) {
   const hydrated = useAppStore((s) => s.hydrated);
   const tab = useUiStore((s) => s.tab);
   const editor = useUiStore((s) => s.editor);
+  const captureOpen = useUiStore((s) => s.captureOpen);
   const overlay = useUiStore((s) => s.overlay);
   const [bootHold, setBootHold] = useState(false);
   const [bootDone, setBootDone] = useState(false);
@@ -46,6 +48,10 @@ function AppContent({ showChrome }: { showChrome: boolean }) {
     })();
     const cleanupPromise = onNativeBack(() => {
       const ui = useUiStore.getState();
+      if (ui.captureOpen) {
+        ui.closeCapture();
+        return true;
+      }
       if (ui.editor) {
         if (ui.editorLocked) return true;
         ui.closeEditor();
@@ -80,13 +86,14 @@ function AppContent({ showChrome }: { showChrome: boolean }) {
   }, [bootHold]);
 
   useEffect(() => {
-    void setEditorChrome(Boolean(editor));
-  }, [editor]);
+    void setEditorChrome(Boolean(editor || captureOpen));
+  }, [editor, captureOpen]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       const ui = useUiStore.getState();
+      if (ui.captureOpen) return;
       if (ui.editor) {
         ui.closeEditor();
       } else if (ui.overlay) {
@@ -99,11 +106,15 @@ function AppContent({ showChrome }: { showChrome: boolean }) {
 
   const showBoot = !bootDone;
 
+  const dark = Boolean(editor || captureOpen);
+
   return (
-    <div className={`app ${editor ? 'is-dark' : ''}`}>
-      {showChrome ? <StatusBar dark={Boolean(editor)} /> : null}
+    <div className={`app ${dark ? 'is-dark' : ''}`}>
+      {showChrome ? <StatusBar dark={dark} /> : null}
       <div className="app-body">
-        {editor ? (
+        {captureOpen ? (
+          <CaptureScreen />
+        ) : editor ? (
           <EditorScreen />
         ) : (
           <>
