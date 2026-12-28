@@ -1,7 +1,7 @@
 {
   "name": "atelier-67",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.4.1",
   "license": "SEE LICENSE IN LICENSE",
   "description": "Atelier 67 — 为 Sony 相机而生的随身暗房：本地/相机读片、手机直出、创意外观、LUT 与相机参数边框",
   "type": "module",

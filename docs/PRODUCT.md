@@ -1,12 +1,14 @@
 # Atelier 67 产品白皮书
 
-> **版本** v0.4.0 “手机直出 · 本地照片” ｜ **日期** 2026-12-28 ｜ **构建** DEMO 0.4.0 原型（`studio.atelier67.app`）
-> **状态** 可交互原型 / P0 交付候选（v0.4 新增直出相机与本地照片工作流）：Web/PWA 可运行；**Android Debug APK v0.4.0（22.58 MB）已在 Android 16 模拟器通过 35/35 项 E2E（真机待复核；详见 [QA §2.10](QA.md#210-v04-手机直出与本地照片验收2026-12-28)）**；iOS 工程已生成（0.4.0+5）、未编译；未上架。
+> **版本** v0.4.1 “手机直出 · 本地照片 · 真机验证补丁” ｜ **日期** 2026-12-28 ｜ **构建** DEMO 0.4.1 原型（`studio.atelier67.app`）
+> **状态** 可交互原型 / P0 交付候选（v0.4.1 真机验证补丁）：Web/PWA 可运行；**Android Debug APK v0.4.1（22.35 MB，versionCode 6）已在 Xiaomi 2407FRK8EC（Android 17 / API 37 / WebView 159）真机实测核心流程（详见 [QA §2.11](QA.md#211-v041-真机验证2026-12-28)），并在 Android 16 模拟器通过 35/35 项 E2E（详见 [QA §2.10](QA.md#210-v04-手机直出与本地照片验收2026-12-28)）**；其它真机 / iOS 未验证（iOS 工程 0.4.1+6、未编译）；未上架。
 > **配套**：[制作基线](BASELINE.md) ｜ [路线图](ROADMAP.md) ｜ [设计系统](../DESIGN.md) ｜ [QA](QA.md) ｜ [边框 App 研究](research/frame-apps.md) ｜ [Sony 全系连接研究](research/sony-multicamera-connectivity.md) ｜ [竞品与定位](research/competitive-product-brief.md) ｜ [样片授权](research/asset-attribution.md)
 
 > 约定：`已实现`＝本机真实运行；`演示`＝可交互模拟，不接触真实相机；`规划`＝未实现。除注明外，价格、留存、成功率均为**假设或目标**，不是实测数据。
 
 > **v0.4 版本升级（2026-12-28）**：在 v0.3 基线（Sony 全系 / 边框工作室 / 移除固件）之上新增：① **App 内「直出相机」**（[`CaptureScreen.tsx`](../src/screens/CaptureScreen.tsx)）——手机摄像头实时取景（前后可切）、原片 + 12 枚创意外观共 13 个外观、强度 40–100%、快门后以真实 33³ LUT + 颗粒 + 暗角烘焙、自动保存相册并同步保留「直拍原片 / 直出作品」；② **手机本地照片 → 滤镜 / 边框**全链路与首页 / 相机 / 图库 / 边框源条四处入口；③ 相机权限最小化（Android `CAMERA` / iOS `NSCameraUsageDescription`，仅用户主动进入直出相机时请求）。**取景是手机摄像头，不是 Sony 相机取景；直出是 App 内 LUT，不是机内 Creative Look；成片不写 EXIF / GPS。** 以下正文已按 v0.4 更新；v0.3 的方向调整（移除固件、Sony 全系、边框工作室）继续有效。
+
+> **v0.4.1 真机验证补丁（2026-12-28）**：v0.4.0 的首轮真机验证（Xiaomi 2407FRK8EC / Android 17 / API 37 / WebView 159，1220×2712 @520dpi，CSS 375×834，HyperOS）修复 3 个问题：① **相册回退误标**——「从相册选一张」记录来源：结果「手机相册 · 已套用…」、原片「相册原片 · HH:mm」、meta「手机相册 / 来自相册」，图库 / 边框 / PhotoSheet 标注「手机相册 / 相册原片 / 相册直出 / 相册直出作品 / 相册直出记录」；直接拍摄保持「手机相机 / 内置摄像头 / 直拍原片 / 手机直拍 / 直出作品」。两条路径都**不读源 EXIF、不编造、不写 EXIF / GPS**。② **结果页 Toast 遮挡主 CTA**——去掉直出成功 toast（结果页已显示保存去向与烘焙状态），避免 2.8s 内盖住「给这张直出加边框」。③ **每次保存打印 `Album already exists`**——`saveImageToDevice` 先 `getAlbums`，仅在相册不存在时才 `createAlbum`（模拟器 bridgeLogs 3→1；真机保存后控制台 0 报错）。真机已验证核心流程：相机权限允许 / 「拒绝且不再询问」→ 错误卡 → 相册回退仍直出、真实摄像头 1200×1600 取景 / 13 外观 / 前后切换（镜像）、直出 731ms 保存相册 + MediaStore、直出 → 边框 1281×2000、系统 Photo Picker → 调色 → 边框 1242×2000、硬件返回键 / 分享取消、覆盖安装保留数据、0 崩溃。**边界**：仅 1 台 Xiaomi；实拍画面过暗（成像质量未评估）、前置仅验证切换与镜像预览；其它 OEM / Android 版本 / iOS 未测；模拟器仍为虚拟摄像头。验收见 [QA §2.11](QA.md#211-v041-真机验证2026-12-28)。APK v0.4.1 22.35 MB / SHA-256 `ad8872b7d9f55e35e0226054a24513d3d7f8535178e3120d50e98b0fcf2a2d2a` / versionCode 6；`test-capture.mjs` 38/38；真机证据 4 张见 `docs/screenshots/android-real/`。
 
 > **v0.3 方向调整（2026-12-28，用户确认）**：① **移除 App 内固件升级**（不做固件中心 / 演示升级 / 刷机引导 / 远程写入）；② 保留 **Wi-Fi / 蓝牙连接 Sony 相机并读取相机中已拍照片**（当前为演示；真机按机型分层，见 §4.5 / §4.6）；③ 参考 **GearFrame / 光影边框** 新增 **相机参数 + 自定义边框工作室（Frame Studio）**（原创模板，不使用品牌 Logo / 机身素材）；④ 从 α6700 扩展到 **Sony 全系**（29 款代表机型目录与选择器）。以下正文已按此更新；旧版 a6700 单机型 / 固件内容仅在历史文档与 [研究档案](research/sony-a6700-feasibility.md) 中保留。
 
@@ -20,7 +22,7 @@ Atelier 67（A67，徽记 67）是 **Sony 全系相机的随身暗房 / 影像�
 | 定位 | 连接读片（演示 / 官方接力）／手机直出与本地照片 — 创意外观 / LUT — 调色 — 相机参数边框 — 出片分享；**不做固件升级 / 刷机**、不做通用修图 / 传输 / 云相册 |
 | 已实现 | 本地导入（JPEG/PNG/WebP/AVIF、EXIF、IndexedDB）、12 枚创意外观、4 组 18 枚 LUT、`.cube` 导入/导出、CPU 3D LUT、对比/微调、JPEG 导出（≤4096/2048/1080）、作品回存与级联删除、自定义外观、**6 款原创边框 + 相机参数 + 自定义 + 我的边框（JPEG/PNG 2000px）**、**29 款 Sony 机型目录 / 切换**、SD 卡 ZIP、PWA 离线；**v0.4 新增 App 内直出相机**（手机摄像头实时取景、原片 + 12 外观、33³ LUT 烘焙、自动存相册、直拍原片 + 直出作品双记录）与**手机本地照片 → 调色 / 边框全链路** |
 | 仅演示 | Wi-Fi / 蓝牙 / USB-C 连接、读取相机照片、Pro 体验解锁；**无真实相机会话、无刷写、无账号 / 云 / 支付**；**无 App 内固件升级**（手机直出用手机摄像头，不是 Sony 相机取景） |
-| 阶段 | P0 可演示（v0.4.0）：Web 14 个 Playwright 脚本通过（含直出 37 项断言）；Android 16 模拟器 **35/35 项 v0.4 E2E**（详见 [QA §2.10](QA.md#210-v04-手机直出与本地照片验收2026-12-28)）；P1 全系读片：官方 CA / IEM 接力 + α6700 Android PTP/IP + SSH 内测 + Camera Remote Command 企业授权 |
+| 阶段 | P0 可演示（v0.4.1）：Web 14 个 Playwright 脚本通过（含直出 38 项断言）；Android 16 模拟器 **35/35 项**（详见 [QA §2.10](QA.md#210-v04-手机直出与本地照片验收2026-12-28)）；**Xiaomi 2407FRK8EC（Android 17 / WebView 159）真机核心流程实测通过（详见 [QA §2.11](QA.md#211-v041-真机验证2026-12-28)）**；P1 全系读片：官方 CA / IEM 接力 + α6700 Android PTP/IP + SSH 内测 + Camera Remote Command 企业授权 |
 | 北极星（建议） | **WEW（周出片用户数）**：每周至少完成一次「选片/导入→套用或微调→导出并保存」的去重用户 |
 | 商业与底线 | 单包 ¥18–38、Pro ¥68–98/年或 ¥15–18/月（假设）；App 内 `¥28` 为占位。非 Sony 官方；不刷机/不装插件/不写内部存储；照片无机内 LUT；BLE 不传图；手机直出非 Sony 取景、成片不写 EXIF/GPS；本地优先 |
 
@@ -84,7 +86,7 @@ Atelier 67（A67，徽记 67）是 **Sony 全系相机的随身暗房 / 影像�
 
 ### 4.1 首页 `已实现`（相机 / 连接数据 `演示`）
 
-品牌刊头「Sony 全系」、主标题「把这一刻，调成你的颜色。」；**v0.4 封面右上「直出拍照」**与**封面下双卡「直出相机 / 本地照片」**（暗卡直出 + 暖纸本地；本地照片卡直接唤起相册选择器并进入「我的图库」）；**演示相机 Ledger** 显示当前机型（默认 α6700）、连接状态、电量 / 空间、读取照片 / 相机与连接、切换机型入口（默认 Wi-Fi 演示连接）；**本周精选**金阳 Sol 200 直接试色；**边框工作室印样入口**；**更多创意外观** Contact Strip；LUT 波段；最近作品（最多 8 件）；页脚 `ATELIER 67 / 2026 · v0.4.0` 并明确「不提供固件升级」。
+品牌刊头「Sony 全系」、主标题「把这一刻，调成你的颜色。」；**v0.4.1 封面右上「直出拍照」**与**封面下双卡「直出相机 / 本地照片」**（暗卡直出 + 暖纸本地；本地照片卡直接唤起相册选择器并进入「我的图库」）；**演示相机 Ledger** 显示当前机型（默认 α6700）、连接状态、电量 / 空间、读取照片 / 相机与连接、切换机型入口（默认 Wi-Fi 演示连接）；**本周精选**金阳 Sol 200 直接试色；**边框工作室印样入口**；**更多创意外观** Contact Strip；LUT 波段；最近作品（最多 8 件）；页脚 `ATELIER 67 / 2026 · v0.4.1` 并明确「不提供固件升级」。
 
 ### 4.2 外观（创意外观 / LUT）
 
@@ -98,7 +100,7 @@ Atelier 67（A67，徽记 67）是 **Sony 全系相机的随身暗房 / 影像�
 
 - **相机照片** `演示`：14 张演示样片（模拟多款 Sony 机型文件名与参数）；需 Wi-Fi / USB 演示连接（仅 BLE 不算）；多选/已导入标记、模拟进度与完成页；初始 4 张已在库、不重复导入；标注「演示模式，不访问真实相机」（[`LibraryScreen.tsx`](../src/screens/LibraryScreen.tsx)）。
 - **本地导入** `已实现`：JPEG/PNG/WebP/AVIF，多选，单文件 ≤40 MB；exifr 读相机、镜头、曝光与时间，**不读 GPS**；生成 ≤1400px 预览；原图/预览写 IndexedDB，索引写 localStorage；**不支持 HEIC/ARW**（HEIC 提示先转 JPEG）。**v0.4 入口强化**：首页「本地照片」、相机页「手机直出与本地照片」、图库动作行「从手机相册导入」（保留原图标按钮）、边框源条「导入」tile；`importLocalFiles()` 返回 `{ added, errors, ids }`，导入后 toast 提示可套创意外观或加边框，边框页自动选中第一张。见 [`localImport.ts`](../src/data/localImport.ts)。
-- **我的图库与删除** `已实现`：原片与作品混排；照片详情含 EXIF、作品参数、**加边框**、继续调整、分享预览 / 导出原图、移除；首次启动预置 4 张原片 + 1 件示例作品「逆光里 · 金阳」；移除原片级联移除其作品，已导出文件不受影响。**v0.4 直出双记录**：同时保留「直拍原片」（`LibraryPhoto.source: 'capture'`，meta 相机=手机相机 / 镜头=内置摄像头 / 焦距、光圈、快门留空 / ISO 0；不读取手机 EXIF、不编造）与「直出作品」（`LibraryEdit`，`EditSnapshot.direct: true`，`sourceRef` 指向直拍原片）；卡片标注「本地导入」「手机直拍」「直出 · <外观>」「已调色 · <外观>」；删除直拍原片会级联移除其直出作品，已保存到相册的文件不受影响。见 [`useAppStore.ts`](../src/store/useAppStore.ts)、[`PhotoSheet.tsx`](../src/screens/sheets/PhotoSheet.tsx)。
+- **我的图库与删除** `已实现`：原片与作品混排；照片详情含 EXIF、作品参数、**加边框**、继续调整、分享预览 / 导出原图、移除；首次启动预置 4 张原片 + 1 件示例作品「逆光里 · 金阳」；移除原片级联移除其作品，已导出文件不受影响。**v0.4 / v0.4.1 直出双记录**：同时保留来源原片（直接拍摄 =「直拍原片」，`LibraryPhoto.source: 'capture'`，meta 相机=手机相机 / 镜头=内置摄像头；相册回退 =「相册原片」，meta 相机=手机相册 / 镜头=来自相册；两类原片焦距、光圈、快门留空 / ISO 0，均不读取源 EXIF、不编造）与「直出作品」（`LibraryEdit`，`EditSnapshot.direct: true`，`sourceRef` 指向原片）；卡片标注「本地导入」「手机直拍 / 手机相册」「直出 · <外观> / 相册直出 · <外观>」「已调色 · <外观>」；删除原片会级联移除其直出作品，已保存到相册的文件不受影响。见 [`useAppStore.ts`](../src/store/useAppStore.ts)、[`PhotoSheet.tsx`](../src/screens/sheets/PhotoSheet.tsx)。
 - **限制**：无真实相机读取；无搜索/筛选/批量删除；作品「分享预览」用 960px 预览图，全尺寸需回调色台重导；原片不被覆盖。
 
 ### 4.4 调色台 Editor `已实现`
@@ -131,7 +133,7 @@ Wi-Fi 直连（PC Remote + PTP/IP 15740）、USB-C（PC Remote，演示速率 38
 
 ### 4.8 设置与指南 `已实现`
 
-设置含品牌简介、计数、Pro 体验解锁、5 个指南入口（真机接入、边框与相机参数、SD 卡 LUT、隐私、样片与版权）、演示相机 / 更换相机（打开机型选择）、本机数据说明、重置与版权链接；版本标记「v0.4 DEMO」（[`SettingsSheet.tsx`](../src/screens/sheets/SettingsSheet.tsx)）。指南含四档能力、机型分组、CA / IEM、边框与参数、连接设置、隐私与版权，外链 Sony 官方帮助（[`GuideSheet.tsx`](../src/screens/sheets/GuideSheet.tsx)）；**无固件指南**。localStorage 存索引、元数据与自定义边框，IndexedDB 存原片、预览与 `.cube`；无账号、无云、无分析 SDK。
+设置含品牌简介、计数、Pro 体验解锁、5 个指南入口（真机接入、边框与相机参数、SD 卡 LUT、隐私、样片与版权）、演示相机 / 更换相机（打开机型选择）、本机数据说明、重置与版权链接；版本标记「v0.4.1 DEMO」/「BUILD 0.4.1」（[`SettingsSheet.tsx`](../src/screens/sheets/SettingsSheet.tsx)）。指南含四档能力、机型分组、CA / IEM、边框与参数、连接设置、隐私与版权，外链 Sony 官方帮助（[`GuideSheet.tsx`](../src/screens/sheets/GuideSheet.tsx)）；**无固件指南**。localStorage 存索引、元数据与自定义边框，IndexedDB 存原片、预览与 `.cube`；无账号、无云、无分析 SDK。
 
 ### 4.9 直出相机与本地照片 `已实现`（v0.4 新增）
 
@@ -139,19 +141,19 @@ Wi-Fi 直连（PC Remote + PTP/IP 15740）、USB-C（PC Remote，演示速率 38
 
 - **取景**：全屏手机摄像头实时取景（`getUserMedia`，`facingMode` 后置 / 前置可切换，前置镜像预览），理想 1600×1200；取景页常驻诚实标签「手机摄像头 · 非 Sony 相机取景」与「快门后直出」。
 - **外观**：13 个选择 = 原片 + 12 枚创意外观（复用配方 look）；强度 40–100%（原片不显示强度）；外观条为 48px 缩略图，选中为奶油描边 + 朱红晕圈与勾选，支持横向滑动。
-- **直出管线**：按下快门 → Canvas 取帧（`videoWidth × videoHeight`，JPEG 0.95）→ 选中外观时走真实 App LUT 烘焙（33³ LUT + 颗粒 + 暗角，`renderPhotoToBlob`，最长边 2048、JPEG 0.92）→ 自动保存到系统相册 / 下载（`saveImageToDevice`）→ 结果页；原片直出不烘焙。
-- **双记录**：图库同时保留「直拍原片」（`LibraryPhoto.source: 'capture'`；meta 相机=手机相机 / 镜头=内置摄像头 / 焦距、光圈、快门留空 / ISO 0；不读取手机 EXIF、不编造）与「直出作品」（`LibraryEdit`，`EditSnapshot.direct = true`，`sourceRef` 指向直拍原片）；成片文件名 `Atelier67_Direct_<外观英文代号>_<时间戳>.jpg`，直拍原片 `Atelier67_Direct_raw_<时间戳>.jpg`。原片模式只保留直拍原片。
-- **结果页**：标题「直出 · <外观>」/「直出原片」；显示「手机摄像头 · 已套用「…」（xx%）· 宽×高」、保存去向与「原片不动；成片不写 EXIF / GPS」说明；动作：**给这张直出加边框**（进入 Frame Studio 并选中）、**再拍一张**、**继续调整**（直出带 snapshot 进入 Editor，基于原片重新渲染，不覆盖已成片）、**完成 · 返回**。
-- **回退**：相机不可用或拒绝权限时显示错误卡（权限 / 无摄像头 / 被占用分别说明）+「用系统相机拍」（`<input type="file" capture="environment">`）或「从相册选一张」；回退文件按所选外观执行同一烘焙，仍标注手机相机；`Esc` / Android 返回键关闭（处理中锁定 `Esc`）。
-- **边界**：取景是手机摄像头，**不是 Sony 相机取景**；直出是 App 内 LUT，**不是机内 Creative Look**；无连拍 / 变焦 / 美颜 / 录像 / 多摄切换；成片不写 EXIF / GPS；元数据标注「手机相机」；手机直拍不读取手机 EXIF、不编造参数；Web / PWA 需安全上下文；Android WebView 与真机行为待验。
+- **直出管线**：按下快门 → Canvas 取帧（`videoWidth × videoHeight`，JPEG 0.95）→ 选中外观时走真实 App LUT 烘焙（33³ LUT + 颗粒 + 暗角，`renderPhotoToBlob`，最长边 2048、JPEG 0.92）→ 自动保存到系统相册 / 下载（`saveImageToDevice`，v0.4.1 先 `getAlbums` 仅缺失时 `createAlbum`，避免 `Album already exists` 报错）→ 结果页；原片直出不烘焙。
+- **双记录与来源**：图库同时保留来源原片与「直出作品」（`LibraryEdit`，`EditSnapshot.direct = true`，`sourceRef` 指向原片）。**直接拍摄**：原片「直拍原片」、meta 相机=手机相机 / 镜头=内置摄像头、图库「手机直拍」、作品「直出作品」；**相册回退**（「从相册选一张」）：原片「相册原片 · HH:mm」、meta 相机=手机相册 / 镜头=来自相册、图库「手机相册」、作品「相册直出作品」。两类原片焦距 / 光圈 / 快门留空、ISO 0，**不读取源 EXIF、不编造**。成片文件名 `Atelier67_Direct_<外观英文代号>_<时间戳>.jpg`，原片 `Atelier67_Direct_raw_<时间戳>.jpg`；原片模式只保留来源原片。
+- **结果页**：标题「直出 · <外观>」/「直出原片」；副行按来源显示「手机摄像头 · 已套用「…」（xx%）· 宽×高」或「手机相册 · 已套用「…」（xx%）· 宽×高」；保存去向与「原片不动；成片不写 EXIF / GPS」说明；**v0.4.1 起不再弹直出成功 toast**（结果页已显示保存去向与烘焙状态，避免 2.8s 内遮挡主 CTA）；动作：**给这张直出加边框**（进入 Frame Studio 并选中）、**再拍一张**、**继续调整**（直出带 snapshot 进入 Editor，基于原片重新渲染，不覆盖已成片）、**完成 · 返回**。
+- **回退**：相机不可用或拒绝权限时显示错误卡（权限 / 无摄像头 / 被占用分别说明）+「用系统相机拍」（`<input type="file" capture="environment">`）或「从相册选一张」；回退文件按所选外观执行同一烘焙。来源记录为 `camera`（系统相机）或 `album`（相册）：前者仍标「手机相机 / 内置摄像头」，后者标「手机相册 / 来自相册 / 相册原片」。`Esc` / Android 返回键关闭（处理中锁定 `Esc`）。
+- **边界**：取景是手机摄像头，**不是 Sony 相机取景**；直出是 App 内 LUT，**不是机内 Creative Look**；无连拍 / 变焦 / 美颜 / 录像 / 多摄切换；成片不写 EXIF / GPS；直接拍摄标「手机相机 / 内置摄像头」，相册回退标「手机相册 / 来自相册」，两条路径均不读取源 EXIF、不编造参数；Web / PWA 需安全上下文。**已在 Xiaomi 2407FRK8EC（Android 17 / API 37 / WebView 159）真机验证核心流程（详见 QA §2.11）；其它 OEM / Android 版本 / iOS 未验**；实拍画面过暗、成像质量未评估；前置仅验证切换与镜像预览。
 
 **手机本地照片 → 滤镜 / 边框**：
 
 - **入口**：首页封面下「本地照片」双卡（唤起相册选择器并进入「我的图库」）、相机页「手机直出与本地照片」区块、图库页动作行「从手机相册导入」（保留原图标按钮）、边框源条最前「导入」tile（`.fr-source-import`）；导入成功 toast 提示可套创意外观或加边框，边框页自动选中第一张导入图。
-- **链路**：导入（JPEG / PNG / WebP / AVIF + EXIF，≤40 MB）→ 我的图库（标注「本地导入」）→ PhotoSheet（「本地导入 · 原片」、EXIF 本机读取）→ 开始调色（Editor）或 给这张照片加边框（Frame Studio）→ 2000 px JPEG 导出；本地 / 直拍源作边框源时使用原图导出。
-- **PhotoSheet 标识**：本地 =「本地导入 · 原片」；直拍 =「手机直拍 · 原片」+ 徽标「手机直拍」；直出作品 =「直出作品 · <外观>」+「Atelier 67 直出」+「直出烘焙 JPEG」；meta 注「手机直拍记录」；本地 EXIF 注「读取自原文件」；删除 / 级联文案按来源区分。
+- **链路**：导入（JPEG / PNG / WebP / AVIF + EXIF，≤40 MB）→ 我的图库（标注「本地导入」）→ PhotoSheet（「本地导入 · 原片」、EXIF 本机读取）→ 开始调色（Editor）或 给这张照片加边框（Frame Studio）→ 2000 px JPEG 导出；本地 / 直拍 / 相册原片作边框源时使用原图导出。
+- **PhotoSheet 标识**：本地 =「本地导入 · 原片」；直接拍摄 =「手机直拍 · 原片」+ 徽标「手机直拍」；相册回退 =「手机相册 · 原片」+ 徽标「手机相册」；直出作品 =「直出作品 · <外观>」（相册回退为「相册直出作品 · <外观>」）+「Atelier 67 直出」+「直出烘焙 JPEG」；meta 注「手机直拍记录」/「相册直出记录」；本地 EXIF 注「读取自原文件」；删除 / 级联文案按来源区分。
 - **权限**：相机仅用户主动进入直出相机时请求（Android `CAMERA` / iOS `NSCameraUsageDescription`）；本地照片始终走系统文件选择器，**不申请存储权限**。
-- **限制**：见 §11；直出相机截图（37–42）与自动化测试使用虚拟摄像头（ffmpeg Y4M 海岸样片 / Chromium fake device），不是真实手机摄像头样张。
+- **限制**：见 §11；直出相机截图（37–42）与自动化测试使用虚拟摄像头（ffmpeg Y4M 海岸样片 / Chromium fake device），不是真实手机摄像头样张；真机证据 4 张（`docs/screenshots/android-real/`）为去隐私真机截图（相册回退用 Unsplash 样片），不含真实摄像头取景或用户个人照片。
 
 ## 5. 配方双轨模型
 
@@ -201,7 +203,7 @@ Wi-Fi 直连（PC Remote + PTP/IP 15740）、USB-C（PC Remote，演示速率 38
 
 **18 枚 LUT / 4 组主题**：夜行城市（免费，×陈屿：霓虹之下、雨夜车窗、末班地铁、午夜肖像）；人像柔光（免费，×小满：午后窗光、奶油肌、蜜桃汽水、冷白月光）；远山与海（免费，×林见夏：海岸雾、青岚、苔原公路、公路日落）；大师胶片（Pro 体验，Atelier Lab：金阳 200、银盐 400、绯红 1600、暗房 800、暮行 500T、素瓷 100）。全部由 App 引擎生成真实 33³ `.cube`；包内说明「仅视频机内使用」与颗粒/暗角不写入 `.cube`。
 
-**14 张样片**：全部 Unsplash License 免费图（非 Unsplash+），14 位摄影师，9 竖 5 横，合计约 5.08 MB；覆盖人像 3、夜景 2、山海/公路 2、咖啡馆/静物 2、建筑/花卉/轨道各 1、黑白 2；逐张目检，排除品牌广告、Unsplash+ 与疑似 AI 图；夜景含真实街景招牌（广告用途需复核）；拍摄参数为**演示数据**，非原图 EXIF；v0.3 起演示相机覆盖 α7 IV / α7R V / α7C II / α9 III / α6700 等机型，便于验证全系与边框参数。许可边界：不转售、不搭竞品图库、不暗示代言。台账见 [`asset-attribution.md`](research/asset-attribution.md)；App 内展示 14 位摄影师署名。**v0.4 直出截图与自动化测试**的虚拟摄像头画面取自 `coast-morning-haze` 样片（ffmpeg Y4M），仅作测试与界面演示，不是真实手机摄像头样张；v0.4 不新增配方 / LUT / 样片。
+**14 张样片**：全部 Unsplash License 免费图（非 Unsplash+），14 位摄影师，9 竖 5 横，合计约 5.08 MB；覆盖人像 3、夜景 2、山海/公路 2、咖啡馆/静物 2、建筑/花卉/轨道各 1、黑白 2；逐张目检，排除品牌广告、Unsplash+ 与疑似 AI 图；夜景含真实街景招牌（广告用途需复核）；拍摄参数为**演示数据**，非原图 EXIF；v0.3 起演示相机覆盖 α7 IV / α7R V / α7C II / α9 III / α6700 等机型，便于验证全系与边框参数。许可边界：不转售、不搭竞品图库、不暗示代言。台账见 [`asset-attribution.md`](research/asset-attribution.md)；App 内展示 14 位摄影师署名。**v0.4 直出截图与自动化测试**的虚拟摄像头画面取自 `coast-morning-haze` 样片（ffmpeg Y4M），仅作测试与界面演示，不是真实手机摄像头样张；**v0.4.1 真机证据 4 张**（`docs/screenshots/android-real/`）为去隐私真机截图，相册回退使用 Unsplash 样片，不含真实摄像头取景或用户个人照片；v0.4 / v0.4.1 不新增配方 / LUT / 样片。
 
 **创作者（假设）**：当前 5 位作者为演示设定；正式版邀请制（首批 10–20 位），先联名/预售再开放申请；节奏假设每 2 周 1 枚配方、每季 1 组 LUT；内容过「许可—目检—实拍对照—文案—标注」SOP；UGC 需版权承诺、原创声明、样片授权、AI 标注、审核与下架。
 
@@ -228,7 +230,7 @@ Wi-Fi 直连（PC Remote + PTP/IP 15740）、USB-C（PC Remote，演示速率 38
 - **与 Sony 的关系**：独立产品，非 Sony 官方、未获背书；Sony、α、ILCE、Creators' App、Imaging Edge Mobile 等为 Sony 商标或产品名，仅作兼容性描述，不用其 Logo 作产品名 / 图标 / 域名 / 商店截图主体，物料标注非官方。若获 Command / SDK 许可：遵守非独占、不可转让、不逆向、不拆分 / 再分发、不绕过保护、自行支持、告知「控制设备可能影响 Sony 保修」、出口管制；不把 SDK / 命令参考 / 示例打包进公开仓库或移动端；PowerBox 等非官方插件不依赖、不引导、不默认安装。
 - **固件与 LUT 边界**：**App 内不提供固件升级**——不打包、不写入、不触发任何固件；固件只走 Sony 官方 Creators' App 或 SD 卡 `BODYDATA.DAT`；固件版本仅作兼容性提示（CA / SDK / Command 依赖最新固件）。USB PD 仅关机充电，不承诺边拍边充；**不要求关闭 Access Authen / SSH**；α7 V / α7R VI / RX10 V 强制 SSH，产品不得引导关闭。照片没有机内 LUT，在 App 内调色；User1–User16 仅部分机型的 S-Log3 视频（Display LUT 监看、PPLUT1–PPLUT4 烧录）；SD 路径 `/Private/Sony/PRO/LUT`、17/33 点、文件名 ≤63 单字节字符。**v0.4 直出相机使用手机摄像头取景，不是 Sony 相机取景；直出是 App 内 33³ LUT + 颗粒 + 暗角烘焙，不是机内 Creative Look，也不写入相机。**
 - **内容与版权**：创意外观与 LUT 原创命名，不用胶片商标、不搬运官方 / 社区配方；UGC 需版权承诺、原创声明、样片授权、审核与下架。**边框模板、片边码与 67 印章原创，不使用 Sony / Leica / Hasselblad 等品牌 Logo、机身素材或仿官方边框；不复制 GearFrame / 光影边框界面或模板**。样片依 Unsplash License：不转售、不搭竞品图库、不暗示代言；肖像 / 商标权不随许可转移，广告用途前复核，保留 14 位摄影师署名；v0.4 直出测试与截图的虚拟摄像头画面由 Unsplash 样片生成，仅作功能演示，不冒充手机实拍。开源组件遵循 MIT / Apache / ISC；字体 OFL；项目原创部分采用 MITNC-1.0（详见 [LEGAL](LEGAL.md)）。
-- **数据与隐私**：本地优先、免注册、无云；不上传照片、LUT、EXIF 或设备信息，不接分析/广告 SDK。本地导入只读必要拍摄信息，**不读 GPS**；调色 / 直出 / 边框导出不含 EXIF/GPS；「导出原图」时原文件按原样离开 App，界面区分两种操作。**直出与相机权限（v0.4）**：相机权限只在用户主动进入「直出相机」时请求（Web/PWA 走 `getUserMedia`；Android WebView 经 Capacitor `onPermissionRequest` 运行时授权；iOS 为 `NSCameraUsageDescription`）；拒绝后回退系统相机 / 相册，不后台取景、不录像、不上传画面。手机直拍不读取手机 EXIF、不编造焦距 / 光圈 / 快门（留空、ISO 0），图库 meta 标注「手机相机 / 内置摄像头」；本地照片 EXIF 仅本机读取；本地照片走系统文件选择器，**不申请存储权限**。相册仅在保存时请求写入（Android 写 `Atelier 67` 相册；iOS add-only）；文件选择器只读选中文件，无后台扫描；Android `allowBackup=false`；重置清空 IndexedDB 与 localStorage。未来云/账号默认关闭、单独同意、可导出删除，遵守 PIPL/GDPR/CCPA，不做照片云相册、不训练模型。iOS 已配相册 / 相机 / 本地网络 / 蓝牙文案；Android 当前为 `INTERNET`、`CAMERA` 与可选 USB Host（camera / autofocus 均 `required=false`），P1/P2 按最小必要补充。
+- **数据与隐私**：本地优先、免注册、无云；不上传照片、LUT、EXIF 或设备信息，不接分析/广告 SDK。本地导入只读必要拍摄信息，**不读 GPS**；调色 / 直出 / 边框导出不含 EXIF/GPS；「导出原图」时原文件按原样离开 App，界面区分两种操作。**直出与相机权限（v0.4 / v0.4.1）**：相机权限只在用户主动进入「直出相机」时请求（Web/PWA 走 `getUserMedia`；Android WebView 经 Capacitor `onPermissionRequest` 运行时授权；iOS 为 `NSCameraUsageDescription`）；拒绝后回退系统相机 / 相册，不后台取景、不录像、不上传画面。**手机直拍不读取源 EXIF、不编造焦距 / 光圈 / 快门（留空、ISO 0）**：直接拍摄图库 meta 为「手机相机 / 内置摄像头」，相册回退为「手机相册 / 来自相册」；两条路径成片均不写 EXIF / GPS。本地照片 EXIF 仅本机读取；本地照片走系统文件选择器，**不申请存储权限**。相册仅在保存时请求写入（Android 写 `Atelier 67` 相册；iOS add-only；v0.4.1 先查询相册再按需创建，不重复 `createAlbum`）；文件选择器只读选中文件，无后台扫描；Android `allowBackup=false`；重置清空 IndexedDB 与 localStorage。未来云/账号默认关闭、单独同意、可导出删除，遵守 PIPL/GDPR/CCPA，不做照片云相册、不训练模型。iOS 已配相册 / 相机 / 本地网络 / 蓝牙文案；Android 当前为 `INTERNET`、`CAMERA`、`VIBRATE`（合并清单）与可选 USB Host（camera / autofocus 均 `required=false`），P1/P2 按最小必要补充。**真机验证**：在 Xiaomi 2407FRK8EC（Android 17 / WebView 159）验证首次授权、「拒绝且不再询问」→ 错误卡 → 相册回退、真实取景 / 直出 / 相册写入；其它 OEM / Android 版本 / iOS 未测。
 - **品牌与上架**：公开初筛未见同名摄影 App，但「Atelier 67」在欧盟多类已有其他主体，「A67」亦与高速、手机、船机重合；商业化前做 CNIPA（9/35/42 类）与 EUIPO/UKIPO 检索与注册，备选 **Atelier 670**、**暗房 67**，当前保留 Atelier 67、A67 仅作徽记；初筛不是法律意见。上架硬门槛（ICP/App 备案、软著、正式隐私政策与协议、权限说明、IAP 与自动续订、退款客服、非官方/商标声明、UGC 审核、审核账号与视频）未完成，详见路线图 §6。
 
 ## 11. 已知限制与下一步
@@ -240,13 +242,13 @@ Wi-Fi 直连（PC Remote + PTP/IP 15740）、USB-C（PC Remote，演示速率 38
 | 3 | 导出不含 EXIF/ICC；图库分享为 960px；删除 LUT 后作品再编辑可能失败 | 专业交付与体验一致性受限 | 可选保留 EXIF、存全尺寸；P0.1 增加重装引导与全尺寸分享 |
 | 4 | Pro 为本地开关、`¥28` 占位、无 IAP；机内参考未逐枚真机比对 | 无法验证真实付费与直出效果 | 定价实验 + IAP；P1 实机校准 |
 | 5 | 机型 / 固件口径仍需逐条复核：29 款能力字段源自 2026-12-28 公开资料；CA 支持约 22 款、SSH 强制机型、Command 约 50 款、RX10 V / FX5 缺口、2027 PTP2 风险；机内 Creative Look 参考未逐枚实机比对 | 细节严谨性与直出效果 | 发布前对照 Sony 官方页逐条复核；P1 做创意外观 × 机内观感对照；能力字段随研究更新 |
-| 6 | Android 模拟器已验收（v0.3 21 项 + v0.4 35 项，详见 [QA §2.10](QA.md#210-v04-手机直出与本地照片验收2026-12-28)）；真实手机未验证；iOS 未编译；测试为 14 个 Playwright 脚本（含直出 37 项断言）/ raw-CDP 脚本，无 CI / 单测 | 无法上架；真实手机仍可能暴露 OEM / WebView / 相机权限差异 | Android 真机复核 + release 签名；macOS 编译 iOS；补引擎 / 直出 / 边框单测、强化断言与 CI |
+| 6 | Android 16 模拟器已验收（v0.3 21 项 + v0.4.1 35 项，详见 [QA §2.10](QA.md#210-v04-手机直出与本地照片验收2026-12-28)）；**已在 Xiaomi 2407FRK8EC（Android 17 / API 37 / WebView 159）真机实测核心流程（详见 [QA §2.11](QA.md#211-v041-真机验证2026-12-28)）**；其它真机 / Android 版本未测；iOS 未编译；测试为 14 个 Playwright 脚本（含直出 38 项断言）/ raw-CDP 脚本，无 CI / 单测 | 仍无法上架；其它 OEM / WebView / 相机权限与 iOS 仍可能暴露差异；成像质量未评估 | 扩充真机矩阵（其它 OEM / Android 版本）+ iOS 编译 + release 签名；补引擎 / 直出 / 边框单测、强化断言与 CI |
 | 7 | 无正式隐私政策 / 协议 / ICP / 软著 / 商标；无真实用户研究；边框工作室无批量 / 模板分享码 / 原图像素导出 | 不能合规上架；JTBD 属假设；边框效率待补 | 30 天内补法务与 8–12 人访谈；边框 1.1 迭代；P3 再评估跨机型 |
-| 8 | 直出相机边界：取景是手机摄像头而非 Sony 相机取景；直出为 App 内 LUT 而非机内 Creative Look；无连拍 / 变焦 / 美颜 / 录像 / 多摄切换；成片不写 EXIF / GPS；手机直拍不读取手机 EXIF、不编造参数 | 用户可能误以为「已连 Sony / 机内直出」；直出拍摄能力有限 | UI 常驻「手机摄像头 · 非 Sony 相机取景」、结果页 / PhotoSheet / 文档三处说明；不承诺 Sony 拍摄控制；P1 真机读片另行推进 |
-| 9 | 手机相机权限与 WebView 差异：Android WebView、iOS WKWebView、桌面浏览器的首次授权 / 拒绝 / 被占用 / 前后切换表现不同；真机未验 | 真机可能弹窗 / 黑屏 / 回退，首次体验不一致 | 拒绝 / 不可用回退系统相机或相册；Android 运行时授权 + iOS 文案；真机矩阵复核（见 [ROADMAP §7](ROADMAP.md#7-实机测试矩阵与步骤)） |
+| 8 | 直出相机边界：取景是手机摄像头而非 Sony 相机取景；直出为 App 内 LUT 而非机内 Creative Look；无连拍 / 变焦 / 美颜 / 录像 / 多摄切换；成片不写 EXIF / GPS；直接拍摄标「手机相机 / 内置摄像头」，相册回退标「手机相册 / 来自相册」，均不读取源 EXIF、不编造参数 | 用户可能误以为「已连 Sony / 机内直出」；直出拍摄能力有限 | UI 常驻「手机摄像头 · 非 Sony 相机取景」、结果页 / PhotoSheet / 文档说明；v0.4.1 修复相册回退误标；不承诺 Sony 拍摄控制；P1 真机读片另行推进 |
+| 9 | 手机相机权限与 WebView 差异：已在 Xiaomi 2407FRK8EC（Android 17 / WebView 159）验证允许 / 拒绝且不再询问 / 回退；其它 OEM、Android 版本、iOS WKWebView、桌面浏览器未验；实拍画面暗（成像质量未评估）、前置未拍 | 其它设备可能弹窗 / 黑屏 / 回退，首次体验不一致；成像质量尚无结论 | 拒绝 / 不可用回退系统相机或相册；Android 运行时授权 + iOS 文案；扩充真机矩阵（见 [ROADMAP §7](ROADMAP.md#7-实机测试矩阵与步骤)）与成像 / 前置复核 |
 
-**下一步**：**0–30 天**冻结 P0（v0.4），补全尺寸分享与重装引导，补引擎 / 直出单测与 E2E，**Android / iOS 真机复核直出相机权限、相册写入与本地照片 → 边框**；复核 Sony 官方口径与机内参考；商标检索与隐私政策初稿；访谈 8–12 位 a6700 用户；准备 Command 申请并留资。**30–60 天**：企业主体与 Sony 沟通；`SonyLink` 接口 + Mock；Android USB PTP、iOS ImageCaptureCore PoC；真机环境就位；在 2027 PTP2 前确认协议路线。**60–90 天**：按第 6 周 Go/No-Go 决定 Beta 或 Plan B；若 No-Go，转 HEIC、导入引导、水印/边框与创作者预售。详见 [ROADMAP.md](ROADMAP.md)。
+**下一步**：**0–30 天**冻结 P0（v0.4.1），补全尺寸分享与重装引导，补引擎 / 直出单测与 E2E；**在首台 Xiaomi 真机验证基础上扩充真机矩阵（其它 OEM / Android 版本 / iOS 编译）与成像质量 / 前置拍摄复核**；复核 Sony 官方口径与机内参考；商标检索与隐私政策初稿；访谈 8–12 位 a6700 用户；准备 Command 申请并留资。**30–60 天**：企业主体与 Sony 沟通；`SonyLink` 接口 + Mock；Android USB PTP、iOS ImageCaptureCore PoC；真机环境就位；在 2027 PTP2 前确认协议路线。**60–90 天**：按第 6 周 Go/No-Go 决定 Beta 或 Plan B；若 No-Go，转 HEIC、导入引导、水印/边框与创作者预售。详见 [ROADMAP.md](ROADMAP.md)。
 
 ---
 
-**主要依据**：Sony 中国 [ILCE-6700 Ver.2.00 固件页](https://service.sony.com.cn/download/firm/00003046.html)、α6700 [帮助指南](https://helpguide.sony.net/ilc/2320/v1/en/index.html)、[Camera Remote Command](https://support.d-imaging.sony.co.jp/app/cameraremotecommand/en/index.html)、[索尼中国相机遥控工具包](https://www.sonystyle.com.cn/minisite/cross/appcenter/di/camera_remote_toolkit/index.html)；项目内研究文档与 `src/`、`scripts/` 实测物（v0.4 直出相机 / 本地照片验收见 [QA §2.10](QA.md#210-v04-手机直出与本地照片验收2026-12-28)）。Sony 信息核对日 2026-12-27；v0.4 文档与实测核对日 2026-12-28；Sony 页面与协议可能变化，发布前需复核。
+**主要依据**：Sony 中国 [ILCE-6700 Ver.2.00 固件页](https://service.sony.com.cn/download/firm/00003046.html)、α6700 [帮助指南](https://helpguide.sony.net/ilc/2320/v1/en/index.html)、[Camera Remote Command](https://support.d-imaging.sony.co.jp/app/cameraremotecommand/en/index.html)、[索尼中国相机遥控工具包](https://www.sonystyle.com.cn/minisite/cross/appcenter/di/camera_remote_toolkit/index.html)；项目内研究文档与 `src/`、`scripts/` 实测物（v0.4 直出相机 / 本地照片验收见 [QA §2.10](QA.md#210-v04-手机直出与本地照片验收2026-12-28)；v0.4.1 真机验证见 [QA §2.11](QA.md#211-v041-真机验证2026-12-28)）。Sony 信息核对日 2026-12-27；v0.4.1 文档与实测核对日 2026-12-28；Sony 页面与协议可能变化，发布前需复核。

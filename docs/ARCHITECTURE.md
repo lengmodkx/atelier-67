@@ -1,10 +1,12 @@
 # Atelier 67 工程架构
 
+> **v0.4.1 真机验证补丁（2026-12-28）**：首轮真机（Xiaomi 2407FRK8EC / Android 17 / API 37 / WebView 159）后修复 3 项并补真机证据：① `CaptureScreen.processRaw(rawBlob, w, h, origin: 'camera' | 'album')` 记录来源；相册回退（`fromAlbum`）原片 / 结果 / meta 改为「相册原片 / 手机相册 / 来自相册」，直接拍摄保持「直拍原片 / 手机相机 / 内置摄像头」；图库 / 边框 / PhotoSheet 按 `meta.camera === '手机相册'` 区分「手机相册 / 相册原片 / 相册直出 / 相册直出作品 / 相册直出记录」；② 去掉直出成功 toast（结果页已显示保存去向与烘焙状态，避免遮挡主 CTA）；③ `saveImageToDevice` 改为先 `getAlbums`、仅相册不存在才 `createAlbum`（不再每次打印 `Album already exists`；模拟器 bridgeLogs 3→1，真机 0 报错）。APK v0.4.1 22.35 MB / SHA-256 `ad8872b7…` / versionCode 6；`test-capture.mjs` 38/38；Android 16 模拟器 35/35；真机证据 4 张 `docs/screenshots/android-real/`；QA §2.11。
+
 > **v0.4.0 更新（2026-12-28）**：新增 `screens/CaptureScreen.tsx` + `styles/capture.css`（App 内「直出相机」）；`useUiStore` 新增 `captureOpen / pendingImport` 与 `openCapture / closeCapture / requestImport / consumeImportRequest`；`useAppStore` 新增 `addCapturePhoto`、`importLocalFiles` 返回 `ids`、`EditSnapshot.direct`、`LibraryPhoto.source: 'capture'`；图库 / 边框 / PhotoSheet 适配 `capture` 源与直出作品。原生新增 Android `CAMERA`（+ camera / autofocus `uses-feature required=false`）与 iOS `NSCameraUsageDescription`；Android WebView 经 Capacitor `BridgeWebChromeClient.onPermissionRequest` 运行时授权。手机摄像头不是 Sony 相机取景，直出是 App 内 LUT 而非机内 Creative Look。下文 §4.3 / §6.3 中的固件条目仅作 v0.2 历史记录，v0.3 起固件已移出产品，v0.4 仍无固件。
 
 > **v0.3.0 更新（2026-12-28）**：新增 `engine/frame.ts` + `data/frames.ts` + `FrameScreen`（边框工作室）、`data/sonyCameras.ts` + `CameraPickerSheet`（29 款 Sony 机型）、`v03.css` / `frame.css`；**移除 `FirmwareScreen` / `data/firmware.ts` / `firmware.css` 与固件状态**；`TabId` 扩为 5 个（home / color / frame / library / camera）；`AppChromePlugin` 系统栏方案保留。下文 §4.3 / §6.3 中的「固件」条目仅作 v0.2 历史记录，v0.3 不再存在；以本节 + 下文的 v0.3 段落为准。
 
-> 版本：0.4.0（2026-12-28）｜ 配套：[README](../README.md)、[DESIGN](../DESIGN.md)、[FEASIBILITY](FEASIBILITY.md)、[QA](QA.md)
+> 版本：0.4.1（2026-12-28）｜ 配套：[README](../README.md)、[DESIGN](../DESIGN.md)、[FEASIBILITY](FEASIBILITY.md)、[QA](QA.md)
 
 ![系统架构](assets/architecture.png)
 
@@ -188,10 +190,10 @@ Imported / Custom .cube ────┼─ baseLut(33³) ─ composeLut(adjustme
 1. **进入**：`openCapture()`（首页 `.home-cover-direct` / `.hm-card-capture`、相机页 `.cam-mobile-card.is-dark`、图库页 `.lib-head-actions` 第二按钮、Showcase 入口）→ `captureOpen = true`，同时清空 overlay / editor；`App.tsx` 将 `is-dark` 与系统栏切到暗色。
 2. **取景**：`getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1600 }, height: { ideal: 1200 } } })`；`<video playsInline muted autoPlay>`；`facing = 'environment' | 'user'`，前置加 `.is-mirror`；切换 / 重试通过 `streamKey` 重建流，卸载或切换前 `stopStream()` 停掉全部 track。
 3. **快门**：仅 `phase === 'live'` 可拍；Canvas 按 `videoWidth × videoHeight` 取帧（JPEG 0.95）；处理中禁用快门并锁定 Esc。
-4. **写入**：`addCapturePhoto` 先写直拍原片（`source: 'capture'`、`photo:` / `preview:` 键、文件名 `Atelier67_Direct_raw_<ts>.jpg`）；选中外观时 `renderPhotoToBlob`（2048 / 0.92）→ `addEditFromExport({ sourceRef: { kind: 'library', itemId: rawId }, edit: { ..., direct: true }, ... })`；成片文件名 `Atelier67_Direct_<LookEn>_<ts>.jpg`，标题「直出 · <外观>」；原片模式只保留直拍原片，成片 `Atelier67_Direct_RAW_<ts>.jpg`。手机相机 meta：`camera: '手机相机'`、`lens: '内置摄像头'`、`focal/aperture/shutter: ''`、`iso: 0`、`location: ''`；不读取手机 EXIF，不写 EXIF / GPS。
-5. **保存**：`saveImageToDevice(bakedBlob, fileName, title)` → Android 相册 `Atelier 67` / iOS add-only / Web 下载；失败时保留图库记录并提示可在作品页再次保存。
+4. **写入与来源（v0.4.1）**：`processRaw(rawBlob, w, h, origin: 'camera' | 'album')`，`fromAlbum = origin === 'album'`。`addCapturePhoto` 先写来源原片（`source: 'capture'`、`photo:` / `preview:` 键、文件名 `Atelier67_Direct_raw_<ts>.jpg`）：直接拍摄 `title: '直拍原片 · HH:mm'`、meta `camera: '手机相机'` / `lens: '内置摄像头'`；相册回退 `title: '相册原片 · HH:mm'`、meta `camera: '手机相册'` / `lens: '来自相册'`；两类均 `focal/aperture/shutter: ''`、`iso: 0`、`location: ''`，不读取源 EXIF。选中外观时 `renderPhotoToBlob`（2048 / 0.92）→ `addEditFromExport({ sourceRef: { kind: 'library', itemId: rawId }, edit: { ..., direct: true }, ... })`；成片文件名 `Atelier67_Direct_<LookEn>_<ts>.jpg`，标题「直出 · <外观>」，`EditSnapshot.direct = true`；不写 EXIF / GPS。原片模式只保留来源原片，成片 `Atelier67_Direct_RAW_<ts>.jpg`。
+5. **保存**：`saveImageToDevice(bakedBlob, fileName, title)` → Android 相册 `Atelier 67` / iOS add-only / Web 下载；**v0.4.1 起先 `getAlbums()` 查 `Atelier 67`，仅缺失时才 `createAlbum`**（避免每次保存打印 `Album already exists`）；失败时保留图库记录并提示可在作品页再次保存。**直出成功不再弹 toast**（结果页已显示保存去向与烘焙状态，避免遮挡「给这张直出加边框」）；仅保存失败时提示。
 6. **结果页**：`给这张直出加边框` → `openFrame({ itemId: editId ?? rawId })`；`再拍一张` → 重置并重建流；`继续调整` → 直出带 `snapshot` 进 Editor（原片模式带 `recipeId`）；`完成 · 返回` → `closeCapture()`。
-7. **回退**：`phase === 'error'` 时显示错误卡 + 两个隐藏 file input（`capture="environment"` / 相册选择）；`handleFallbackFile()` 读取文件尺寸后走同一 `processRaw()`，回退文件同样写入直拍原片，并在选外观时直出烘焙。
+7. **回退**：`phase === 'error'` 时显示错误卡 + 两个隐藏 file input（`capture="environment"` / 相册选择）；`handleFallbackFile(file, origin)` 读取文件尺寸后走同一 `processRaw()`：系统相机回退传 `'camera'`，从相册选一张传 `'album'`。回退文件同样写入来源原片，并在选外观时直出烘焙；相册回退的结果 / 原片 / meta / 图库 / PhotoSheet 全部按 `album` 标注（见 §4.4 步骤 4 与 §8）。
 8. **关闭**：`CaptureScreen` 自己监听 Esc（`phase === 'capturing'` 时不关闭）；`App.tsx` 的 Android `App.backButton` 在 `captureOpen` 时先调用 `closeCapture()`；全局 Esc / Overlay 逻辑在 `captureOpen` 时让位给直出相机。
 
 **本地照片请求与入口**：
@@ -199,7 +201,7 @@ Imported / Custom .cube ────┼─ baseLut(33³) ─ composeLut(adjustme
 - 首页「本地照片」/ 相机页「从手机相册导入」：`requestImport()` + `setTab('library')` + `setLibraryTab('mine')`；`pendingImport` 由 `LibraryScreen` 的 effect 消费（`importHandledRef` 防止 StrictMode / 重渲染重复触发），调用 `consumeImportRequest()` 后点击隐藏 `<input type="file" accept="image/*" multiple>`。
 - 图库动作行 / 图标按钮：直接点击 `fileRef`；`handleLocalFiles` → `importLocalFiles()` → toast「已导入 N 张，点开照片可套用创意外观或加边框」。
 - 边框源条：`.fr-source-import` → `importLocalFiles()` → `res.ids[0]` → `setSelectedKey('lib:' + id)`；`sources` 含演示样片 / 本地导入 / 手机直拍 / 已调色作品 / 直出作品；`source === 'local' || 'capture'` 时 `exportSrc` 用原图（`resolvePhotoOriginalSrc`），直出作品沿用已烘焙预览。
-- PhotoSheet：`isDirect = edit.direct`；`isCapture = source === 'capture'`（直出作品沿 `sourceRef` 找原片）；直出作品「继续调整」以 `snapshot` 进 Editor，基于直拍原片重新渲染；本地照片 EXIF 仍读取自原文件；直拍提示不读取手机 EXIF、不编造。
+- PhotoSheet：`isDirect = edit.direct`；`isCapture = source === 'capture'`（直出作品沿 `sourceRef` 找原片）；`isAlbumCapture = captureMeta?.camera === '手机相册'`（v0.4.1），用于切换「手机相册 / 相册原片 / 相册直出作品 / 相册直出记录 / 来自相册」与直接拍摄的「手机直拍 / 直拍原片 / 直出作品 / 手机直拍记录 / 内置摄像头」；直出作品「继续调整」以 `snapshot` 进 Editor，基于原片重新渲染；本地照片 EXIF 仍读取自原文件；两类直出均不读取源 EXIF、不编造。
 
 ---
 
@@ -224,13 +226,13 @@ Imported / Custom .cube ────┼─ baseLut(33³) ─ composeLut(adjustme
 
 | 能力 | 实现 | Web 回退 | 状态 |
 | --- | --- | --- | --- |
-| 保存作品 / 边框到相册 | Android：`Media.createAlbum('Atelier 67')` → `getAlbums()` → `Media.savePhoto({path: dataURL, albumIdentifier})`；文件落在 `Android/media/studio.atelier67.app/Atelier 67` 并经 MediaStore 索引（Google Photos 显示「Atelier 67」相簿）；iOS：`Media.savePhoto({path: dataURL})`（add-only）。调色导出、边框导出与 **v0.4 直出成片**共用 `saveImageToDevice` | 触发 `<a download>` | Android 16 模拟器已验证（调色 1334×2000 / 702 KB；边框 1170×2000 / 227 KB；MediaStore / Google Photos；v0.4 直出 / 本地照片回归见 QA §2.10）；真机待复核 |
-| 分享作品 | 写入 `Directory.Cache/exports/`（base64）→ `Share.share({files:[uri]})`；取消 → `{mode:'cancelled'}`（不弹错误） | `navigator.share({files})` → 失败回退下载 | Android 模拟器已验证（ChooserActivity + 取消）；真机待复核 |
+| 保存作品 / 边框到相册 | Android：先 `Media.getAlbums()` 查 `Atelier 67`，仅缺失时 `Media.createAlbum({name})` → `Media.savePhoto({path: dataURL, albumIdentifier, fileName})`（**v0.4.1 getAlbums-first**，避免每次保存打印 `Album already exists`）；文件落在 `Android/media/studio.atelier67.app/Atelier 67` 并经 MediaStore 索引（Google Photos 显示「Atelier 67」相簿）；iOS：`Media.savePhoto({path: dataURL})`（add-only）。调色导出、边框导出与 **v0.4 直出成片**共用 `saveImageToDevice` | 触发 `<a download>` | 模拟器已验证（调色 1334×2000 / 702 KB；边框 1170×2000 / 227 KB；MediaStore / Google Photos；v0.4.1 直出 / 本地照片回归见 QA §2.10）；**Xiaomi Android 17 真机已验证**（直出 396,747 bytes、边框 329,312 bytes、本地照片边框 440,099 bytes 均写相册 + MediaStore；保存后 0 报错，见 QA §2.11）；其它真机待复核 |
+| 分享作品 | 写入 `Directory.Cache/exports/`（base64）→ `Share.share({files:[uri]})`；取消 → `{mode:'cancelled'}`（不弹错误） | `navigator.share({files})` → 失败回退下载 | Android 模拟器已验证（ChooserActivity + 取消）；真机小米已验证（ChooserActivity 打开、取消无错误 Toast，QA §2.11） |
 | 导出 `.cube` / ZIP | 写入缓存 → 系统分享面板（可存「文件」） | 直接下载 | 已接入 |
 | 状态栏 / 系统栏 | 浅色页 `SystemBars.setStyle(Light)` + 纸色窗口底；调色台 `Dark` + `#0B0A09`（`AppChromePlugin` 设窗口底色，兼容 Android 15+ edge-to-edge）；`StatusBar` 仅作旧系统兼容 | 无 | Android 16 模拟器已验证（暗色编辑器无白条 / 无全屏提示）；WebView ≥140 待真机复核 |
 | 启动屏 / 返回键 / 触感 | `SplashScreen.hide`；`App.backButton` 路由回退；`Haptics.impact` | 无（Esc 关闭） | 已接入 |
-| 相册保存失败 | 自动回退到系统分享；UI 提示权限 / 再次保存 | — | 已实现（模拟器走成功路径；失败回退待真机验证） |
-| **直出相机取景（v0.4）** | Web/PWA：`navigator.mediaDevices.getUserMedia`（需 HTTPS / localhost）；Android WebView：Capacitor `BridgeWebChromeClient.onPermissionRequest` 运行时请求 `CAMERA`（AndroidManifest 已声明，camera / autofocus `uses-feature required=false`）；iOS：`NSCameraUsageDescription`；无额外原生插件 | 浏览器权限弹窗；拒绝 / 不可用 → 错误卡 + 隐藏 file input（系统相机 `capture="environment"` / 相册）→ 同一 `processRaw()` | Web 用虚拟摄像头测试（`test-capture.mjs`）；Android 16 模拟器 v0.4 回归见 QA §2.10；**真机 / iOS 待验证** |
+| 相册保存失败 | 自动回退到系统分享；UI 提示权限 / 再次保存 | — | 已实现（模拟器与 Xiaomi 真机均走成功路径；失败回退待专项验证） |
+| **直出相机取景（v0.4 / v0.4.1）** | Web/PWA：`navigator.mediaDevices.getUserMedia`（需 HTTPS / localhost）；Android WebView：Capacitor `BridgeWebChromeClient.onPermissionRequest` 运行时请求 `CAMERA`（AndroidManifest 已声明，camera / autofocus `uses-feature required=false`）；iOS：`NSCameraUsageDescription`；无额外原生插件 | 浏览器权限弹窗；拒绝 / 不可用 → 错误卡 + 隐藏 file input（系统相机 `capture="environment"` / 相册）→ 同一 `processRaw(file, origin)` | Web 用虚拟摄像头（`test-capture.mjs`）；Android 16 模拟器见 QA §2.10；**Xiaomi Android 17 真机已验证**：允许 → 1200×1600 / readyState 4 / 13 外观 / 前后切换（镜像）；`pm revoke` 后「拒绝且不再询问」→ 错误卡（video 0×0）→ 相册回退成功（QA §2.11）；iOS 待验证 |
 
 ### 6.2 计划的 Sony 适配器（P1）
 
@@ -285,6 +287,7 @@ export interface SonyA6700Bridge {
 ```
 
 - **Android**：`AndroidManifest.xml` 声明 `CAMERA` 与 `uses-feature camera / autofocus required=false`；`pm clear` 会清掉运行时授权，自动化测试在进入直出相机前 `pm grant`（以 `scripts/test-android.mjs` 实际实现为准）；用户拒绝后仍可用「系统相机拍 / 从相册选一张」。
+- **真机验证（v0.4.0 / v0.4.1，Xiaomi 2407FRK8EC / Android 17 / API 37 / WebView 159.0.8154.107）**：首次进入弹窗「允许“Atelier 67”拍摄照片或录制视频？」→ 选「仅在使用中允许」→ granted；`pm revoke` 后重弹 → 选「拒绝且不再询问」→ 错误卡（实时取景不可用 / 用系统相机拍 / 从相册选一张 / 重试实时取景 / 返回，video 0×0）→ 「从相册选一张」回退仍直出成功；关闭 / 切流释放 track。其它 OEM / Android 版本 / iOS 未测（QA §2.11）。
 - **iOS**：`Info.plist` 的 `NSCameraUsageDescription` 说明仅用于 App 内直出取景、不后台使用相机。
 - **本地照片**：始终走系统文件选择器（只读选中文件），**不申请存储权限**；相册写入只在用户触发导出 / 直出保存时发生（Android MediaStore 自有相册 / iOS add-only）。
 - **最小化**：相机权限只在进入直出相机时请求；不请求麦克风（`audio: false`）、不持续定位、不读取手机 EXIF。
@@ -296,10 +299,10 @@ export interface SonyA6700Bridge {
 - **LUT 构建**：编译一次曲线，33³ ≈ 36k 节点；Node 实测 12 枚配方共 0.62s（含解码 / 编码）。
 - **预览**：1000px 长边；1.0MP 图像在桌面 Edge 调色台交互流畅；低端手机需实测；滑块变动通过 `requestAnimationFrame` 合并。
 - **导出**：分块异步 + 进度；1080px 导出约 0.7MP，实测在 headless Edge 中数秒内完成（含解码 / 编码 / 入库）；原始尺寸上限 4096，避免移动端内存峰值。
-- **直出相机（v0.4）**：`getUserMedia` 理想 1600×1200；快门取帧后 2048 长边烘焙（JPEG 0.92）；`test-capture.mjs` 在 Edge 虚拟摄像头下断言实时取景 1600×1200、夜航 80% 直出 1600×1200；`capture-final.mjs` 与截图使用 ffmpeg 生成的 **960×720 Y4M 虚拟摄像头画面**（仅测试与截图，不是产品能力，也不是真实手机摄像头）；真机取景分辨率 / 烘焙耗时 / 相册写入待实测。
+- **直出相机（v0.4 / v0.4.1）**：`getUserMedia` 理想 1600×1200；快门取帧后 2048 长边烘焙（JPEG 0.92）；`test-capture.mjs` 在 Edge 虚拟摄像头下断言实时取景 1600×1200、夜航 80% 直出 1600×1200；`capture-final.mjs` 与截图使用 ffmpeg 生成的 **960×720 Y4M 虚拟摄像头画面**（仅测试与截图，不是产品能力，也不是真实手机摄像头）。**真机（Xiaomi Android 17）**：取景 1200×1600 / readyState 4 / 13 外观；夜航快门直出 **731ms**、1200×1600、396,747 bytes、`已保存到相册 · Atelier 67`、MediaStore 索引；直出 → 边框 1281×2000 / 329,312 bytes / 4.4s；本地照片 → 调色 1.87s、→ 边框 1242×2000 / 440,099 bytes / 4.7s；**实拍画面过暗（RGB 约 9/20/40），仅验证管线，未评估成像质量；前置仅验证切换 / 镜像预览**；其它 OEM / iOS 未测（QA §2.11）。
 - **缓存**：Look 预览上限 180 项，超限逐出并 revoke object URL；`blobUrls` 在删除时 revoke；`resetDemo` 清空 IDB。
-- **持久化风险**：localStorage 仅存索引与元数据；图库极大时索引会增长（当前量级无问题）；IndexedDB 配额满时导入 / 直出会失败并提示错误；PWA 预缓存 85 项 / 9,569.08 KiB（约 9.34 MiB，含 14 张样片、6 张封面、12 张缩略图、字体）。
-- **构建**：`tsc --noEmit && vite build`；v0.4.0 主 JS 637 KB（gzip 205 KB）、CSS 198 KB（gzip 35 KB，含新增 `capture.css`）；PWA 预缓存 **85 项 / 9,569.08 KiB**；无运行时 CDN 依赖。边框导出：2000px 长边，Canvas 2D；模拟器导出 1170×2000 JPEG 约 227–238 KB。v0.3.0 历史数字（JS 614 KB / gzip 199 KB、预缓存 85 项 / 9,532 KiB）见 [BASELINE](BASELINE.md)。
+- **持久化风险**：localStorage 仅存索引与元数据；图库极大时索引会增长（当前量级无问题）；IndexedDB 配额满时导入 / 直出会失败并提示错误；PWA 预缓存 85 项 / **9,570.02 KiB**（含 14 张样片、6 张封面、12 张缩略图、字体）。
+- **构建**：`tsc --noEmit && vite build`；v0.4.1 主 JS **637.58 KB（gzip 205.31 KB）**、CSS **197.89 KB（gzip 34.70 KB，含 `capture.css`）**；PWA 预缓存 **85 项 / 9,570.02 KiB**；无运行时 CDN 依赖。边框导出：2000px 长边，Canvas 2D；模拟器导出 1170×2000 JPEG 约 227–238 KB。v0.4.0 初始交付（37 项、APK 22.58 MB / versionCode 5 / SHA `efd8866d…`、PWA 9,568.71 KiB）与 v0.3.0 数字见 [BASELINE](BASELINE.md)。
 
 ---
 
@@ -309,8 +312,8 @@ export interface SonyA6700Bridge {
 - **外部链接**：指南中 Sony 官方链接使用 `target="_blank" rel="noreferrer"`；不加载外部脚本 / 字体 / 图片。
 - **输入校验**：`.cube` 大小 ≤12MB、解析失败清晰报错；本地图片 ≤40MB、格式白名单 + 解码校验；文件名清洗；LUT 文件名 ASCII 化并限制长度。
 - **导出**：调色 / 直出 / 边框导出的 JPEG 均不写入 EXIF / GPS（避免位置泄露），UI 与文档均提示；原片仍在图库保留。
-- **手机直拍与直出元数据（v0.4）**：不读取手机 EXIF；直拍原片 meta 固定 `camera: '手机相机'`、`lens: '内置摄像头'`、焦距 / 光圈 / 快门留空、`iso: 0`、`location: ''`；不编造拍摄参数；成片不写 EXIF / GPS。PhotoSheet 标注「手机直拍记录」，结果页与文档同步说明。本地导入照片的 EXIF 仍由本机 `exifr` 读取、不上传。
-- **权限最小化**：Web 端为文件选择器 + 用户主动进入直出相机时的 `getUserMedia`；原生为相册写入（用户触发）、分享、触感、**相机（仅直出相机，运行时请求；`audio: false`、不录像、不后台取景）**；本地照片走系统文件选择器，无存储权限；本地网络 / 蓝牙文案已为 P1 预留，当前不请求。Android `allowBackup=false`、`largeHeap=true`、`CAMERA` + camera / autofocus `uses-feature required=false`；iOS `NSCameraUsageDescription`，强制浅色外观与竖屏，避免系统暗色 / 横屏破坏版式。
+- **手机直拍、相册回退与直出元数据（v0.4 / v0.4.1）**：不读取源 EXIF、不编造拍摄参数。**直接拍摄**：`camera: '手机相机'`、`lens: '内置摄像头'`、原片「直拍原片」、图库「手机直拍」、作品「直出作品 / 手机直拍记录」；**相册回退**：`camera: '手机相册'`、`lens: '来自相册'`、原片「相册原片」、图库「手机相册」、作品「相册直出作品 / 相册直出记录」。两类均焦距 / 光圈 / 快门留空、`iso: 0`、`location: ''`；成片不写 EXIF / GPS。PhotoSheet / 结果页 / 边框与文档同步标注。本地导入照片的 EXIF 仍由本机 `exifr` 读取、不上传。
+- **权限最小化**：Web 端为文件选择器 + 用户主动进入直出相机时的 `getUserMedia`；原生为相册写入（用户触发）、分享、触感、**相机（仅直出相机，运行时请求；`audio: false`、不录像、不后台取景）**；本地照片走系统文件选择器，无存储权限；本地网络 / 蓝牙文案已为 P1 预留，当前不请求。Android `allowBackup=false`、`largeHeap=true`、`CAMERA` + camera / autofocus `uses-feature required=false`（合并清单含 `INTERNET` / `VIBRATE` 与系统项）；iOS `NSCameraUsageDescription`，强制浅色外观与竖屏，避免系统暗色 / 横屏破坏版式。**真机**：Xiaomi 2407FRK8EC（Android 17 / WebView 159）已验证授权 / 拒绝且不再询问 / 相册回退、保存后控制台 0 报错；其它设备待验。
 - **待补**：正式发布前补充隐私政策、ICP / 软著 / 商店数据安全表、CSP、依赖审计与签名 / 公证；原生权限与第三方 SDK 逐项复核。
 
 ---
@@ -328,7 +331,8 @@ export interface SonyA6700Bridge {
 | 边框为 Canvas 2D | 跨端 WYSIWYG、可复现、无第三方依赖；无 GPU / 批处理 | 2000px 上限；1.1 评估批量、模板分享码、原图像素、本地 Logo |
 | **直出相机用手机摄像头** | 无 Sony 授权 / 真机读片尚未实现；先让「没带相机 / 没连相机」的场景闭环 | 与 P1 Sony 读片并行；UI / 文档明确「手机摄像头 · 非 Sony 相机取景」；不宣称替代真机；真机权限矩阵复核 |
 | **直出用 App LUT 而非机内 Look** | 机内无公开写入 API，照片无机内 LUT；与 App 轨一致 | 保留配方机内参考；P2 待授权 API + 实机确认；不写「已写入机内」假象 |
-| **直拍不读手机 EXIF / 成片不写 EXIF** | 隐私、诚实、实现简单；手机取帧本无可靠拍摄参数 | 固定「手机相机 / 内置摄像头」并留空参数；可选保留 EXIF / 配方元数据另议；不编造 |
+| **直拍 / 相册回退均不读源 EXIF、成片不写 EXIF** | 隐私、诚实、实现简单；手机取帧 / 相册选片均无可靠拍摄参数 | 直接拍摄固定「手机相机 / 内置摄像头」，相册回退固定「手机相册 / 来自相册」，参数留空不编造；v0.4.1 修正相册回退误标为手机相机；可选保留 EXIF / 配方元数据另议 |
+| **真机验证范围有限** | 首轮仅 1 台 Xiaomi（Android 17 / WebView 159） | UI / 文档明确「仅 1 台 Xiaomi 已验证」；保留系统相机 / 相册回退；成像质量未评估、前置未拍；后续扩其它 OEM / Android 版本 / iOS |
 | **直出相机不持久化取景流** | `getUserMedia` 生命周期与省电 / 隐私 | 关闭 / 切流即 `stopStream()`；不后台取景、不录像；后续若做录像须单独立项与评审 |
 | Pro 演示解锁 | 无支付与账号 | IAP + 服务端校验（或本地签名包）；创作者上架与审核后台 |
 | PWA 预缓存全部样片 | 离线可用 | 按需缓存 + 图片变体（缩略图 / 大图分离） |

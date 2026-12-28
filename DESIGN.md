@@ -1,6 +1,6 @@
 # Atelier 67 · DESIGN.md
 
-> **Version** v0.4.0 “手机直出 · 本地照片” · 2026-12-28 · **Status**: ✅ 当前制作基线（见 [docs/BASELINE.md](docs/BASELINE.md)）；v0.2 的封面 / 暗房 / 字体 / 纸色体系、v0.3 的 5-Tab / 边框工作室 / 全系机型与「无固件」方向继续有效，v0.4 增补直出相机与手机入口。不是官方 Sony 设计，不含未授权素材。 · **Scope**: Web/PWA + Capacitor Android/iOS prototype  
+> **Version** v0.4.1 “手机直出 · 本地照片 · 真机验证补丁” · 2026-12-28 · **Status**: ✅ 当前制作基线（见 [docs/BASELINE.md](docs/BASELINE.md)）；v0.2 的封面 / 暗房 / 字体 / 纸色体系、v0.3 的 5-Tab / 边框工作室 / 全系机型与「无固件」方向、v0.4 的直出相机与手机入口继续有效，v0.4.1 补真机验证的 3 处修复与来源标签。不是官方 Sony 设计，不含未授权素材。 · **Scope**: Web/PWA + Capacitor Android/iOS prototype  
 > **Companion docs**: [README](README.md) · [PRODUCT](docs/PRODUCT.md) · [ARCHITECTURE](docs/ARCHITECTURE.md) · [QA](docs/QA.md) · [设计资源研究](docs/research/design-repos.md) · [参考站研究](docs/research/design-galleries.md)
 
 > **Design Read**：Reading this as a **mobile photo atelier for Sony camera owners** (with a phone-first direct-capture path), with an **editorial / darkroom** language, leaning toward **photo-magazine covers + contact-sheet artifacts + a live, tappable app** — not a SaaS landing page and not a generic filter app.
@@ -142,11 +142,11 @@
 - **Home**：封面右上 `.home-cover-direct`（34px 照片内小胶囊：半透明暗底 + 奶油描边 + 10px 模糊，Camera 图标 +「直出拍照」；作为照片上覆盖控件的既有例外）；封面下 `.home-mobile` 双卡等宽（10px gap，15px 圆角）：
   - 暗卡 `.hm-card-capture`（`#211F1C → #12110F` 渐变 + 奶油字，`#FFB49F` 图标）：「直出相机」/「手机取景 · 选创意外观 · 快门直出并保存」；
   - 暖纸卡 `.hm-card`（`--card` + 墨字）：`本地照片 / 从相册导入 · 套外观 / 加边框`；点击直接唤起相册并落到「我的图库」。
-- **Camera**：新增「手机直出与本地照片」区块（`.cam-mobile-grid`，标题右侧 `已实现 · 本机处理` 绿 pill）：暗卡 `.cam-mobile-card.is-dark`「直出相机 / 拍一张直出 →」+ 暖纸卡「从手机相册导入 / 选择本地照片 →」；区块下 `.cam-read-note` 说明「取景与拍摄使用手机摄像头，不是 Sony 相机取景；成片按 App 内创意外观直出…不是机内 Creative Look…不写 EXIF / GPS」。底部 `DEMO BUILD 0.4.0`。
-- **Library**：头部 `.lib-head-actions` 显式按钮「从手机相册导入」（`btn btn-ink btn-sm`）与「直出拍照」（`btn btn-outline btn-sm`），保留原图标按钮；页 lede 补「从手机相册导入本地照片，或直接用手机拍一张直出」；卡片标签「本地导入 · 文件名」「手机直拍 · 文件名」「直出 · <外观> · 文件名」「已调色 · <外观> · 文件名」；导入成功 toast「已导入 N 张，点开照片可套用创意外观或加边框」。
-- **Frame**：源条最前 `.fr-source-import`（2px 虚线边框 + ImagePlus +「导入」；hover 变朱红）；导入后 `lib:<id>` 自动选中；源标签「演示样片 / 本地导入 / 手机直拍 / 原片」；本地与直拍源按原图导出，直出作品沿用已烘焙预览。
-- **PhotoSheet**：副行「本地导入 · 原片」「手机直拍 · 原片」「直出作品 · <外观>」「已调色作品 · <外观>」；直拍徽标「手机直拍」；直出作品卡「Atelier 67 直出」+「直出烘焙 JPEG」；meta 注「手机直拍记录」/「读取自原文件」/「演示拍摄参数」；直出提示「继续调整会基于原片重新渲染，不覆盖已保存的直出文件」；删除确认按来源区分（直拍原片 / 本地导入 / 演示样片）。
-- **版本标记**：Showcase「可交互原型 · v0.4.0」；Home 页脚 `ATELIER 67 / 2026 · v0.4.0`；Settings「v0.4 DEMO」；Camera「DEMO BUILD 0.4.0」。**5-Tab 不变；直出相机是全屏层，不是第 6 个 Tab。**
+- **Camera**：新增「手机直出与本地照片」区块（`.cam-mobile-grid`，标题右侧 `已实现 · 本机处理` 绿 pill）：暗卡 `.cam-mobile-card.is-dark`「直出相机 / 拍一张直出 →」+ 暖纸卡「从手机相册导入 / 选择本地照片 →」；区块下 `.cam-read-note` 说明「取景与拍摄使用手机摄像头，不是 Sony 相机取景；成片按 App 内创意外观直出…不是机内 Creative Look…不写 EXIF / GPS」。底部 `DEMO BUILD 0.4.1`。
+- **Library**：头部 `.lib-head-actions` 显式按钮「从手机相册导入」（`btn btn-ink btn-sm`）与「直出拍照」（`btn btn-outline btn-sm`），保留原图标按钮；页 lede 补「从手机相册导入本地照片，或直接用手机拍一张直出」；卡片标签「本地导入 · 文件名」「手机直拍 · 文件名」「手机相册 · 文件名」「直出 · <外观> · 文件名」「相册直出 · <外观> · 文件名」「已调色 · <外观> · 文件名」；导入成功 toast「已导入 N 张，点开照片可套用创意外观或加边框」。
+- **Frame**：源条最前 `.fr-source-import`（2px 虚线边框 + ImagePlus +「导入」；hover 变朱红）；导入后 `lib:<id>` 自动选中；源标签「演示样片 / 本地导入 / 手机直拍 / 手机相册 / 直出作品 / 相册直出 / 原片」；本地 / 直拍 / 相册源按原图导出，直出作品沿用已烘焙预览。
+- **PhotoSheet**：副行「本地导入 · 原片」「手机直拍 · 原片」「手机相册 · 原片」「直出作品 · <外观>」「相册直出作品 · <外观>」「已调色作品 · <外观>」；徽标「手机直拍 / 手机相册」；直出作品卡「Atelier 67 直出」+「直出烘焙 JPEG」；meta 注「手机直拍记录 / 相册直出记录 / 读取自原文件 / 演示拍摄参数」；直出提示「继续调整会基于原片重新渲染，不覆盖已保存的直出文件」；删除确认按来源区分（直拍原片 / 相册原片 / 本地导入 / 演示样片）。
+- **版本标记（v0.4.1）**：Showcase「可交互原型 · v0.4.1」；Home 页脚 `ATELIER 67 / 2026 · v0.4.1`；Settings「v0.4.1 DEMO」/「BUILD 0.4.1」；Camera「DEMO BUILD 0.4.1」。**5-Tab 不变；直出相机是全屏层，不是第 6 个 Tab。**
 
 ### V0.4-3 CTA 增补（替换 / 新增）
 
@@ -158,18 +158,19 @@
 | 图库动作行 | 从手机相册导入（ink）/ 直出拍照（outline） | 保留图标按钮 | 导入后 toast 提示「可套用创意外观或加边框」 |
 | 边框源条 | 导入（虚线 tile） | 点选已有缩略图 | 导入后自动选中第一张；本地 / 直拍用原图导出 |
 | 直出相机 | 奶油圆环快门（`aria-label="拍照并直出"`） | 相册 / 系统相机 / 切换前后摄像头 | 非 live 禁用；处理中锁定 Esc |
-| 直出结果 | 给这张直出加边框（奶油实心，46px） | 再拍一张 / 继续调整 / 完成 · 返回 | 直出 → 印样闭环；继续调整带 snapshot 回原片重渲染 |
-| 错误卡 | 用系统相机拍 | 从相册选一张 / 重试实时取景 / 返回 | 回退后仍按所选外观直出；仍标注手机相机 |
+| 直出结果 | 给这张直出加边框（奶油实心，46px） | 再拍一张 / 继续调整 / 完成 · 返回 | 直出 → 印样闭环；继续调整带 snapshot 回原片重渲染；**不弹成功 toast**（结果页状态已足够） |
+| 错误卡 | 用系统相机拍 | 从相册选一张 / 重试实时取景 / 返回 | 回退后仍按所选外观直出；直接拍摄 / 系统相机回退标「手机相机」，相册回退标「手机相册 / 来自相册 / 相册原片」 |
 | PhotoSheet（直拍 / 本地） | 开始调色 | 给这张照片加边框 / 导出原图 | 直出作品为「继续调整」 |
 | 固件 | —（已移除） | — | v0.4 不重新引入任何固件入口 / CTA |
 
 ### V0.4-4 诚实标签与边界（v0.4 必守）
 
 - **取景页常驻**：`● 手机摄像头 · 非 Sony 相机取景`；镜头区提示「快门后直出」；底部法务小字写清「取景是手机摄像头的原片画面；快门后按所选创意外观直出（真实 33³ LUT + 颗粒 + 暗角），不是 Sony 相机取景，也不写入相机；成片元数据标注『手机相机』，不写 EXIF / GPS」。
-- **结果页**：副行以「手机摄像头」开头；说明「原片保留为直拍原片…成片不写 EXIF / GPS」；保存去向明确「已保存到相册 · Atelier 67」或「已下载直出照片」。
-- **PhotoSheet**：直拍原片「手机直拍 · 原片」+ 徽标「手机直拍」；meta 注「手机直拍记录」；说明「相机 / 镜头显示为『手机相机 / 内置摄像头』，不读取手机相机的 EXIF；焦距 / 光圈 / 快门 / ISO 留空，不编造。直出成片不写 EXIF / GPS」。
-- **不做 / 不承诺**：手机直出不是 Sony 相机取景、不是机内 Creative Look、不写相机；无连拍 / 变焦 / 美颜 / 录像 / 多摄切换；WebView 与浏览器相机权限 / 取景表现可能不同，真机未验；不把虚拟摄像头测试画面当作真实手机样张。
-- **截图说明**：`37-capture-live` … `42-capture-error` 使用 ffmpeg 生成的 960×720 Y4M 虚拟摄像头（海岸样片）；测试用 1600×1200 fake device。均为测试 / 界面演示，不是产品能力承诺。
+- **来源标签规则（v0.4.1）**：**直接拍摄** → 取景页「手机摄像头」、结果副行「手机摄像头 · …」、原片「直拍原片」、meta「手机相机 / 内置摄像头」、图库「手机直拍」、作品「直出作品 / 手机直拍记录」；**相册回退**（「从相册选一张」）→ 结果副行「手机相册 · 已套用…」、原片「相册原片 · HH:mm」、meta「手机相册 / 来自相册」、图库「手机相册」、作品「相册直出作品 / 相册直出记录」。两条路径都**不读源 EXIF、不编造、不写 EXIF / GPS**；相册回退不显示「手机摄像头」。
+- **结果页**：副行按来源以「手机摄像头」或「手机相册」开头；说明「原片保留为直拍原片 / 相册原片…成片不写 EXIF / GPS」；保存去向明确「已保存到相册 · Atelier 67」或「已下载直出照片」；**v0.4.1 起不再弹直出成功 toast**（避免 2.8s 内遮挡主 CTA）。
+- **PhotoSheet**：直接拍摄「手机直拍 · 原片」+ 徽标「手机直拍」、meta「手机直拍记录」；相册回退「手机相册 · 原片」+ 徽标「手机相册」、meta「相册直出记录」；直出编辑卡「Atelier 67 直出 / 直出烘焙 JPEG」（相册回退为「相册直出作品 · <外观>」）。说明「相机 / 镜头显示为『手机相机 / 内置摄像头』或『手机相册 / 来自相册』，不读取源 EXIF；焦距 / 光圈 / 快门 / ISO 留空，不编造。直出成片不写 EXIF / GPS」。
+- **不做 / 不承诺**：手机直出不是 Sony 相机取景、不是机内 Creative Look、不写相机；无连拍 / 变焦 / 美颜 / 录像 / 多摄切换；**已在 Xiaomi 2407FRK8EC（Android 17 / WebView 159）真机验证主流程；其它 OEM / Android 版本 / iOS 未验**；不把 1 台 Xiaomi 或虚拟摄像头测试画面当作全机型 / 成像结论。
+- **截图说明**：`37-capture-live` … `42-capture-error` 使用 ffmpeg 生成的 960×720 Y4M 虚拟摄像头（海岸样片）；测试用 1600×1200 fake device。**真机证据 4 张**位于 `docs/screenshots/android-real/`（`01-album-fallback-result.png`、`02-local-photosheet.png`、`03-permission-denied.png`、`04-album-raw-sheet.png`）：Xiaomi 真机截屏、去隐私、相册回退用 Unsplash 样片，不含真实摄像头取景或用户个人照片。
 
 ### V0.4-5 Pre-Flight 增补
 
@@ -180,12 +181,26 @@
 - [x] Home 双卡在 390 / 360px 等宽不溢出、暗卡 / 暖纸对比达标；Camera 双卡与说明完整；Library 动作行、Frame 导入 tile、PhotoSheet 直拍徽标均可用。
 - [x] 错误卡：拒绝权限 / 无设备 / 被占用有明确原因与「用系统相机拍 / 从相册选一张」；回退文件走同一外观烘焙；处理中锁定 Esc；Android 返回键可关闭。
 - [x] 本地照片四处入口可用；导入后 toast 与边框自动选中；本地 / 直拍原图导出 2000px；无存储权限。
-- [x] 无新字体 / 新强调色 / 新导航结构；5-Tab 不变；无固件入口回归；14 个 Web 测试（`test-capture.mjs` 37/37）+ 42 张 Web 截图通过；Android v0.4 **35/35 项 E2E** + 29 张 Android 截图（详见 QA §2.10）。
-- [x] 许可 / 法务：相机权限仅用户主动触发；手机直拍不读 EXIF、成片不写 EXIF / GPS；虚拟摄像头截图按 Unsplash 样片署名边界处理；无 Sony 素材。
+- [x] 无新字体 / 新强调色 / 新导航结构；5-Tab 不变；无固件入口回归；14 个 Web 测试（`test-capture.mjs` **38/38**）+ 42 张 Web 截图通过；Android **35/35 项 E2E** + 29 张 Android 模拟器截图（详见 QA §2.10）。
+- [x] v0.4.1 真机修复：相册回退标「手机相册 / 来自相册 / 相册原片 / 相册直出…」、直接拍摄标「手机相机 / 内置摄像头 / 直拍原片 / 手机直拍 / 直出作品」；直出成功无 toast；保存不重复 `createAlbum`（真机保存 0 报错）；**Xiaomi 真机** 4 张证据 + QA §2.11。
+- [x] 许可 / 法务：相机权限仅用户主动触发；手机直拍 / 相册回退均不读源 EXIF、成片不写 EXIF / GPS；虚拟摄像头截图与 4 张真机证据按 Unsplash 样片署名边界处理；无 Sony 素材。
 
 ---
 
-## 0. Compact · 一页自检（v0.4 当前版；§1–§12 为 v0.2 设计档案）
+### V0.4.1 真机验证补丁（2026-12-28）
+
+**视觉不变**：不改 5-Tab、暗房 / 暖纸 / 字体 / 色彩；只补真机反馈的 3 处行为与文案。
+
+- **来源标签**：结果副行「手机摄像头 · …」/「手机相册 · …」；原片「直拍原片 / 相册原片」；meta「手机相机 / 内置摄像头」或「手机相册 / 来自相册」；图库「手机直拍 / 手机相册 / 直出 · <外观> / 相册直出 · <外观>」；边框「直出作品 / 相册直出 / 手机直拍 / 手机相册」；PhotoSheet「直出作品 / 相册直出作品 / 手机直拍记录 / 相册直出记录」；两者都不读源 EXIF、不编造、不写 EXIF / GPS。
+- **无成功 toast**：去掉直出成功 toast（结果页已显示「已保存到相册 · Atelier 67 / 创意外观已烘焙」），避免 2.8s 内遮挡「给这张直出加边框」。
+- **相册保存**：`saveImageToDevice` 先 `getAlbums`，仅相册不存在才 `createAlbum`；不再每次保存打印 `Album already exists`（模拟器 bridgeLogs 3→1；真机保存后控制台 0 报错）。
+- **真机证据**：Xiaomi 2407FRK8EC（Android 17 / API 37 / WebView 159.0.8154.107 / CSS 375×834 / DPR 3.25 / HyperOS）核心流程通过；`docs/screenshots/android-real/` 4 张（去隐私、相册回退用 Unsplash 样片）；详细边界见 QA §2.11。
+- **边界**：仅 1 台 Xiaomi；其它 OEM / Android 版本 / iOS 未测；实拍画面过暗（成像质量未评估）、前置仅验证切换 / 镜像预览未拍；模拟器仍虚拟摄像头。
+- **版本标记**：Showcase / Home / Settings / Camera 全部 v0.4.1（见 V0.4-2）。
+
+---
+
+## 0. Compact · 一页自检（v0.4.1 当前版；§1–§12 为 v0.2 设计档案）
 
 ```text
 品牌：Atelier 67（A67 / 徽记 67）· 一台 Sony 相机，一间随身暗房

@@ -75,7 +75,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet
       title="设置与关于"
-      subtitle="本地优先 · 免注册 · 演示构建 0.4.0"
+      subtitle="本地优先 · 免注册 · 演示构建 0.4.1"
       onClose={onClose}
       footer={
         <button type="button" className="btn btn-ink btn-block" onClick={onClose}>
@@ -93,7 +93,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
               </div>
               <div className="settings-hero-tag">一台 Sony 相机，一间随身暗房。</div>
             </div>
-                <span className="pill pill-outline pill-mono settings-version">v0.4 DEMO</span>
+                <span className="pill pill-outline pill-mono settings-version">v0.4.1 DEMO</span>
           </div>
           <p>
             为 Sony 全系相机打造的随身影像工坊：连接、创意外观、LUT、边框与胶片配方。当前为可交互原型——创意外观、LUT、本地导入、边框与导出均为真实本机运行；无线连接、相机读取与 Pro 解锁为演示模拟；App 内不提供固件升级。
@@ -244,7 +244,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           <div className="settings-about-line">
             <BrandSeal size={24} variant="outline" />
             <span>Atelier 67 — 一台 Sony 相机，一间随身暗房。</span>
-              <span className="mono">BUILD 0.4.0 · 2026.12</span>
+              <span className="mono">BUILD 0.4.1 · 2026.12</span>
           </div>
           <p>
             独立开发，非 Sony 官方应用；Sony、α、ILCE、Creators&apos; App 为 Sony Corporation 的商标或产品名。配方、LUT

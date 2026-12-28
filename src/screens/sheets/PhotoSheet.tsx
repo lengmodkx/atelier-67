@@ -59,10 +59,16 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
     ? library.find((i) => i.id === editOriginal.libraryPhotoId)
     : undefined;
   const isDirect = item.kind === 'edit' && Boolean(item.edit.direct);
-  const isCapture =
+  const captureMeta =
     item.kind === 'photo'
       ? item.source === 'capture'
-      : editSourceItem?.kind === 'photo' && editSourceItem.source === 'capture';
+        ? item.meta
+        : undefined
+      : editSourceItem?.kind === 'photo' && editSourceItem.source === 'capture'
+        ? editSourceItem.meta
+        : undefined;
+  const isCapture = Boolean(captureMeta);
+  const isAlbumCapture = captureMeta?.camera === '手机相册';
   const editOriginalInLibrary = item.kind === 'edit' && item.sourceRef.kind === 'library';
   const editedCount =
     item.kind === 'photo'
@@ -140,11 +146,11 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
       title={item.title}
       subtitle={
         isEdit
-          ? `${isDirect ? '直出作品' : '已调色作品'} · ${item.edit.label}`
+          ? `${isDirect ? (isAlbumCapture ? '相册直出作品' : '直出作品') : '已调色作品'} · ${item.edit.label}`
           : item.source === 'local'
             ? '本地导入 · 原片'
             : item.source === 'capture'
-              ? '手机直拍 · 原片'
+              ? `${isAlbumCapture ? '手机相册' : '手机直拍'} · 原片`
               : `相机原片 · 来自 ${meta?.camera ? friendlyCameraName(meta.camera) : 'Sony 相机'}`
       }
       onClose={onClose}
@@ -199,7 +205,7 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
           ) : item.source === 'capture' ? (
             <div className="ps-photo-badge">
               <span className="pill pill-mono">
-                <Check size={10} /> 手机直拍
+                <Check size={10} /> {isAlbumCapture ? '手机相册' : '手机直拍'}
               </span>
             </div>
           ) : null}
@@ -259,7 +265,7 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
             </div>
             <p className="ps-edit-hint">
               {isDirect
-                ? '直出相机已把创意外观烘焙进成片；手机直拍原片仍保存在我的图库中。「继续调整」会基于原片重新渲染，不会覆盖已保存的直出文件。'
+                ? `直出相机已把创意外观烘焙进成片；${isAlbumCapture ? '相册原片' : '手机直拍原片'}仍保存在我的图库中。「继续调整」会基于原片重新渲染，不会覆盖已保存的直出文件。`
                 : editOriginalInLibrary
                   ? '原片仍保存在我的图库中；「继续调整」会基于原片与这组参数重新渲染，不会覆盖原片。已导出的文件在手机相册或下载目录中。'
                   : '原片仍在演示相机中；「继续调整」会基于原片与这组参数重新渲染，不会覆盖原片。已导出的文件在手机相册或下载目录中。'}
@@ -271,7 +277,9 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
           <div className="ps-meta-block">
             <div className="ps-meta-head">
               <span className="ps-meta-title">拍摄参数</span>
-              <span className="mono ps-meta-note">{isDemo ? '演示拍摄参数' : isCapture ? '手机直拍记录' : '读取自原文件'}</span>
+              <span className="mono ps-meta-note">
+                {isDemo ? '演示拍摄参数' : isCapture ? (isAlbumCapture ? '相册直出记录' : '手机直拍记录') : '读取自原文件'}
+              </span>
             </div>
             <div className="exif-grid">
               <div>
@@ -316,8 +324,9 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
             ) : null}
             {isCapture ? (
               <p className="ps-demo-note">
-                手机直拍记录：相机 / 镜头显示为「手机相机 / 内置摄像头」，不读取手机相机的 EXIF；焦距 / 光圈 / 快门 / ISO
-                留空，不编造。直出成片不写 EXIF / GPS。
+                {isAlbumCapture
+                  ? '相册直出记录：照片来自手机相册，不读取原文件 EXIF；相机 / 镜头显示为「手机相册 / 来自相册」，焦距 / 光圈 / 快门 / ISO 留空、不编造。成片不写 EXIF / GPS。'
+                  : '手机直拍记录：相机 / 镜头显示为「手机相机 / 内置摄像头」，不读取手机相机的 EXIF；焦距 / 光圈 / 快门 / ISO 留空，不编造。直出成片不写 EXIF / GPS。'}
               </p>
             ) : null}
           </div>
@@ -334,7 +343,7 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
                   : editedCount > 0
                     ? `这张原片关联 ${editedCount} 件已调色作品；移除原片会同时移除这些作品。已导出到手机的文件不受影响。`
                     : item.source === 'capture'
-                      ? '移除后无法恢复；基于它直出的作品也会一并移除。已保存到手机相册的文件不受影响。'
+                      ? `${isAlbumCapture ? '相册原片' : '直拍原片'}移除后无法恢复；基于它直出的作品也会一并移除。已保存到手机相册的文件不受影响。`
                       : item.source === 'local'
                         ? '移除后本机不再保留这张照片；如需再用，请重新从手机相册选择文件。此操作不可撤销。'
                         : '移除后可在「读取相机照片」中重新导入；本地导入的照片需要重新选择文件。此操作不可撤销。'}

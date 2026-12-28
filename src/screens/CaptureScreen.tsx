@@ -28,6 +28,8 @@ interface CaptureResult {
   rawId: string;
   editId?: string;
   edited: boolean;
+  /** true when the source frame came from the album fallback, not the camera */
+  fromAlbum: boolean;
   previewUrl: string;
   fileName: string;
   title: string;
@@ -179,16 +181,17 @@ export function CaptureScreen() {
     }
   };
 
-  const processRaw = async (rawBlob: Blob, w: number, h: number) => {
+  const processRaw = async (rawBlob: Blob, w: number, h: number, origin: 'camera' | 'album' = 'camera') => {
     setProcessError(null);
     setPhase('capturing');
+    const fromAlbum = origin === 'album';
     const rawUrl = URL.createObjectURL(rawBlob);
     const now = new Date();
     const stamp = Date.now();
     const timeLabel = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
     const meta: PhotoMeta = {
-      camera: '手机相机',
-      lens: '内置摄像头',
+      camera: fromAlbum ? '手机相册' : '手机相机',
+      lens: fromAlbum ? '来自相册' : '内置摄像头',
       focal: '',
       aperture: '',
       shutter: '',
@@ -202,7 +205,7 @@ export function CaptureScreen() {
         width: w,
         height: h,
         meta,
-        title: `直拍原片 · ${timeLabel}`,
+        title: `${fromAlbum ? '相册原片' : '直拍原片'} · ${timeLabel}`,
         fileName: `Atelier67_Direct_raw_${stamp}.jpg`,
       });
 
@@ -278,6 +281,7 @@ export function CaptureScreen() {
         rawId: rawItem.id,
         editId,
         edited: Boolean(recipe),
+        fromAlbum,
         previewUrl,
         fileName,
         title,
@@ -288,7 +292,6 @@ export function CaptureScreen() {
         snapshot,
       });
       setPhase('done');
-      pushToast(recipe ? `已直出「${recipe.name}」` : '已直出原片', 'success');
     } catch (e) {
       if (!mountedRef.current) return;
       const message = e instanceof Error ? e.message : '直出失败，请重试';
@@ -327,7 +330,7 @@ export function CaptureScreen() {
     }
   };
 
-  const handleFallbackFile = async (file: File | undefined | null) => {
+  const handleFallbackFile = async (file: File | undefined | null, origin: 'camera' | 'album') => {
     if (!file) return;
     if (rawInputRef.current) rawInputRef.current.value = '';
     if (pickInputRef.current) pickInputRef.current.value = '';
@@ -338,7 +341,7 @@ export function CaptureScreen() {
       let dims = await blobSize(blob);
       if (!dims.w || !dims.h) dims = { w: 1600, h: 1200 };
       stopStream();
-      await processRaw(blob, dims.w, dims.h);
+      await processRaw(blob, dims.w, dims.h, origin);
     } catch (e) {
       setProcessError(e instanceof Error ? e.message : '读取照片失败，请换一张');
       setPhase('error');
@@ -573,7 +576,7 @@ export function CaptureScreen() {
             accept="image/*"
             capture="environment"
             aria-label="用系统相机拍"
-            onChange={(e) => void handleFallbackFile(e.target.files?.[0])}
+            onChange={(e) => void handleFallbackFile(e.target.files?.[0], 'camera')}
           />
           <input
             ref={pickInputRef}
@@ -581,7 +584,7 @@ export function CaptureScreen() {
             type="file"
             accept="image/*"
             aria-label="从相册选一张"
-            onChange={(e) => void handleFallbackFile(e.target.files?.[0])}
+            onChange={(e) => void handleFallbackFile(e.target.files?.[0], 'album')}
           />
         </>
       ) : null}
@@ -612,14 +615,14 @@ export function CaptureScreen() {
               <h2>{result.title}</h2>
               <p className="cap-result-sub">
                 {result.edited
-                  ? `手机摄像头 · 已套用「${result.lookName}」（${Math.round((result.snapshot?.intensity ?? intensity) * 100)}%）· ${result.width}×${result.height}`
-                  : `手机摄像头 · 未套用创意外观 · ${result.width}×${result.height}`}
+                  ? `${result.fromAlbum ? '手机相册' : '手机摄像头'} · 已套用「${result.lookName}」（${Math.round((result.snapshot?.intensity ?? intensity) * 100)}%）· ${result.width}×${result.height}`
+                  : `${result.fromAlbum ? '手机相册' : '手机摄像头'} · 未套用创意外观 · ${result.width}×${result.height}`}
               </p>
               <div className="cap-result-delivery">
                 <Check size={13} /> {result.deliveryMsg}
               </div>
               <p className="cap-result-note">
-                <Info size={12} /> 已存入「我的图库」：原片保留为「直拍原片」，直出成片可作为作品继续调整或加边框。原片不动；成片不写 EXIF / GPS。
+                <Info size={12} /> 已存入「我的图库」：原片保留为「{result.fromAlbum ? '相册原片' : '直拍原片'}」，直出成片可作为作品继续调整或加边框。原片不动；成片不写 EXIF / GPS。
               </p>
             </div>
 

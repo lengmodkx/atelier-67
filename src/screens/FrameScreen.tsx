@@ -84,11 +84,19 @@ function sourceFromItem(item: LibraryItem, library: LibraryItem[], blobUrls: Rec
     const original = resolveEditOriginal(item, library, blobUrls);
     meta = meta ?? original?.meta;
     isDemo = item.sourceRef.kind === 'sample' || Boolean(original?.sampleId);
-    label = item.edit.direct ? '直出作品' : '已调色';
+    label = item.edit.direct ? (item.meta?.camera === '手机相册' ? '相册直出' : '直出作品') : '已调色';
   } else if (item.kind === 'photo') {
     isDemo = Boolean(item.sampleId);
     if (item.source === 'local' || item.source === 'capture') exportSrc = resolvePhotoOriginalSrc(item, blobUrls) ?? display;
-    label = item.sampleId ? '演示样片' : item.source === 'local' ? '本地导入' : item.source === 'capture' ? '手机直拍' : '原片';
+    label = item.sampleId
+      ? '演示样片'
+      : item.source === 'local'
+        ? '本地导入'
+        : item.source === 'capture'
+          ? item.meta?.camera === '手机相册'
+            ? '手机相册'
+            : '手机直拍'
+          : '原片';
   }
   return {
     key: `lib:${item.id}`,

@@ -433,11 +433,13 @@ export function HomeScreen() {
                         : undefined;
                 const meta =
                   item.kind === 'edit'
-                    ? `${item.edit.direct ? '直出' : '已调色'} · ${item.edit.label}`
+                    ? `${item.edit.direct ? (item.meta?.camera === '手机相册' ? '相册直出' : '直出') : '已调色'} · ${item.edit.label}`
                     : item.source === 'local'
                       ? '本地导入'
                       : item.source === 'capture'
-                        ? '手机直拍'
+                        ? item.meta?.camera === '手机相册'
+                          ? '手机相册'
+                          : '手机直拍'
                         : `原片 · ${item.fileName}`;
                 return (
                   <button
@@ -494,7 +496,7 @@ export function HomeScreen() {
           <div className="home-foot-line">
             <BrandSeal size={26} variant="outline" />
             <span className="home-foot-brand">Atelier 67 — 一台 Sony 相机，一间随身暗房。</span>
-            <span className="home-foot-year">ATELIER 67 / 2026 · v0.4.0</span>
+            <span className="home-foot-year">ATELIER 67 / 2026 · v0.4.1</span>
           </div>
           <p>
             独立开发，非 Sony 官方应用。当前为演示相机与演示读取数据；App 内不提供固件升级，固件请使用 Sony

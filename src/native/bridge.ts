@@ -196,17 +196,28 @@ export async function saveImageToDevice(blob: Blob, filename: string, title?: st
     const dataUrl = await blobToDataUrl(blob);
     const platform = Capacitor.getPlatform();
     if (platform === 'android') {
-      try {
-        await Media.createAlbum({ name: 'Atelier 67' });
-      } catch {
-        /* album may already exist */
-      }
       let albumIdentifier: string | undefined;
       try {
         const { albums } = await Media.getAlbums();
         albumIdentifier = albums.find((a) => a.name === 'Atelier 67')?.identifier;
       } catch {
         albumIdentifier = undefined;
+      }
+      // Only create the album when it does not exist yet. Calling createAlbum on
+      // every save rejects with "Album already exists" (caught, but noisy) and
+      // Capacitor logs every native rejection to console.error.
+      if (!albumIdentifier) {
+        try {
+          await Media.createAlbum({ name: 'Atelier 67' });
+        } catch {
+          /* album may have been created concurrently */
+        }
+        try {
+          const { albums } = await Media.getAlbums();
+          albumIdentifier = albums.find((a) => a.name === 'Atelier 67')?.identifier;
+        } catch {
+          albumIdentifier = undefined;
+        }
       }
       await Media.savePhoto({
         path: dataUrl,

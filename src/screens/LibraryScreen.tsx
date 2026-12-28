@@ -450,11 +450,11 @@ export function LibraryScreen() {
                           <div className="lib-card-title">{item.title}</div>
                           <div className="lib-card-meta">
                             {item.kind === 'edit'
-                              ? `${item.edit.direct ? '直出' : '已调色'} · ${item.edit.label} · ${item.fileName}`
+                              ? `${item.edit.direct ? (item.meta?.camera === '手机相册' ? '相册直出' : '直出') : '已调色'} · ${item.edit.label} · ${item.fileName}`
                               : item.source === 'local'
                                 ? `本地导入 · ${item.fileName}`
                                 : item.source === 'capture'
-                                  ? `手机直拍 · ${item.fileName}`
+                                  ? `${item.meta?.camera === '手机相册' ? '手机相册' : '手机直拍'} · ${item.fileName}`
                                   : `原片 · ${item.fileName}`}
                           </div>
                         </div>

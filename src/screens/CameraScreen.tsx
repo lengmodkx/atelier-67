@@ -558,7 +558,7 @@ export function CameraScreen() {
             <span>
               演示相机 · {camera.model} / 电池 {device.battery}% / {device.wifi ? 'Wi-Fi 已连接' : '未连接'}
             </span>
-            <span className="mono">DEMO BUILD 0.4.0</span>
+            <span className="mono">DEMO BUILD 0.4.1</span>
           </div>
           <p>
             独立开发，非 Sony 官方应用。Sony、α、ILCE、Creators&apos; App 等是 Sony Corporation

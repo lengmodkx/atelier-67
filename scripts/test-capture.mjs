@@ -207,7 +207,7 @@ try {
   await pageB.waitForTimeout(600);
   const fbTitle = await pageB.locator('.cap-result-info h2').innerText();
   const fbSub = await pageB.locator('.cap-result-sub').innerText();
-  log('Album fallback bakes the look and records phone origin', fbTitle === '直出 · 金阳' && fbSub.includes('手机摄像头') && fbSub.includes('1200×1800'), `${fbTitle} / ${fbSub}`);
+log('Album fallback bakes the look and records album origin (not phone camera)', fbTitle === '直出 · 金阳' && fbSub.includes('手机相册') && !fbSub.includes('手机摄像头') && fbSub.includes('1200×1800'), `${fbTitle} / ${fbSub}`);
 
   await pageB.locator('.cap-result-secondary .btn', { hasText: '继续调整' }).click();
   await pageB.waitForSelector('.ed-root', { timeout: 12000 });
@@ -220,12 +220,14 @@ try {
   await pageB.waitForTimeout(900);
   await pageB.locator('.lib-tabs-wrap .segmented-item', { hasText: '我的图库' }).click();
   await pageB.waitForTimeout(1200);
-  const capCard = pageB.locator('.lib-card', { hasText: '手机直拍' }).first();
+  const capCard = pageB.locator('.lib-card', { hasText: '手机相册' }).first();
+  const capCardText = (await capCard.innerText()).replace(/\n/g, ' / ');
+  log('Album fallback raw is labelled 手机相册 in My Library', capCardText.includes('手机相册'), capCardText);
   await capCard.click();
   await pageB.waitForTimeout(1000);
   const capHead = (await pageB.locator('.sheet-head').innerText()).replace(/\n/g, ' / ');
   const capMeta = await pageB.locator('.ps-meta-note').innerText();
-  log('Raw capture opens as 手机直拍 with honest meta and frame entry', capHead.includes('手机直拍 · 原片') && capMeta === '手机直拍记录' && (await pageB.locator('.ps-frame-entry').count()) === 1, capHead);
+log('Album raw opens as 手机相册 with honest meta and frame entry', capHead.includes('手机相册 · 原片') && capMeta === '相册直出记录' && (await pageB.locator('.ps-frame-entry').count()) === 1, capHead);
   await ctxB.close();
 
   /* ============================================================
@@ -296,7 +298,7 @@ try {
   await pageD.goto(BASE, { waitUntil: 'networkidle', timeout: 60000 });
   await pageD.waitForTimeout(1600);
   const live = await pageD.locator('.cover-live').innerText();
-  log('Desktop Showcase shows v0.4 and new entries', live.includes('v0.4.0') && (await pageD.locator('.hm-card').count()) === 2, live);
+  log('Desktop Showcase shows v0.4.1 and new entries', live.includes('v0.4.1') && (await pageD.locator('.hm-card').count()) === 2, live);
   await ctxD.close();
 } catch (e) {
   log('FATAL: unexpected error', false, e instanceof Error ? e.message.split('\n')[0] : String(e));

@@ -1,8 +1,8 @@
 # QA 验收报告
 
-> 版本：v0.4.0 “手机直出 · 本地照片”（2026-12-28，含 v0.1 / v0.2 / v0.2.1 / v0.3 历史验收）｜ 环境：Windows 11、Node v22.20、npm 10.9.3、Playwright 1.66（Microsoft Edge headless）、Android 16 (API 36) 模拟器  
+> 版本：v0.4.1 “手机直出 · 本地照片”真机验证补丁（2026-12-28，含 v0.1 / v0.2 / v0.2.1 / v0.3 / v0.4.0 历史验收）｜ 环境：Windows 11、Node v22.20、npm 10.9.3、Playwright 1.66（Microsoft Edge headless）、Android 16 (API 36) 模拟器、**Xiaomi 2407FRK8EC 真机（Android 17 / API 37 / WebView 159）**  
 > 测试对象：开发服务器 `http://127.0.0.1:5173` 与生产预览 `http://127.0.0.1:4173`（`npm run build` + `npm run preview`）  
-> **范围声明**：Web/PWA 测试在桌面 / 移动模拟浏览器中完成；**Android Debug APK（v0.4.0）已在 Android 16 (API 36)、Pixel 7 AVD、WebView 133 模拟器上安装并跑通 35/35 项 E2E 断言**（详见 §2.10；v0.3 的 21 项见 §2.9）；**未在真实 Android / iOS 手机运行**；**未连接真实 Sony 相机**；无线连接 / 相机读取为演示；直出相机只用**手机摄像头 / AVD 虚拟摄像头**，不是 Sony 相机取景。真实手机与 Sony 相机实机清单见 [FEASIBILITY](FEASIBILITY.md) 与 [全系连接研究](research/sony-multicamera-connectivity.md)。
+> **范围声明**：Web/PWA 测试在桌面 / 移动模拟浏览器中完成；**Android Debug APK（v0.4.1）已在 Android 16 (API 36)、Pixel 7 AVD、WebView 133 模拟器上跑通 35/35 项 E2E 断言**（§2.10 / §2.11）；并首次在 **Xiaomi 2407FRK8EC（Android 17 / API 37 / WebView 159）真机**完成直出相机权限、真实摄像头、相册、本地照片、边框、分享与返回键实测（§2.11）。**仅此 1 台真机**；其它 Android 机型与 **iOS 未测**；**未连接真实 Sony 相机**；无线连接 / 相机读取为演示；直出相机只用**手机摄像头 / AVD 虚拟摄像头**，不是 Sony 相机取景。真实手机与 Sony 相机实机清单见 [FEASIBILITY](FEASIBILITY.md) 与 [全系连接研究](research/sony-multicamera-connectivity.md)。
 
 ---
 
@@ -12,14 +12,15 @@
 | --- | --- |
 | `npm run typecheck`（`tsc --noEmit`） | ✅ 通过，0 错误 |
 | `npm run build` | ✅ 通过；Vite 7.3.8（v0.4.0 最终构建） |
-| 产物 | `dist/`；主 JS 637 KB（gzip 205 KB）；CSS 198 KB（gzip 35 KB）；字体子集 ~0.8 MB；6 张封面 + 12 张创意外观缩略图约 2 MB |
-| PWA | ✅ `sw.js` + `workbox` 生成；预缓存 85 项 / 9,569.08 KiB（含 14 张样片、封面与缩略图、字体）；`manifest.webmanifest` 更新为「Atelier 67 — Sony 相机影像工坊」 |
+| 产物 | `dist/`；主 JS 637.58 KB（gzip 205.31 KB）；CSS 197.89 KB（gzip 34.70 KB）；字体子集 ~0.8 MB；6 张封面 + 12 张创意外观缩略图约 2 MB |
+| PWA | ✅ `sw.js` + `workbox` 生成；预缓存 85 项 / 9,570.02 KiB（含 14 张样片、封面与缩略图、字体）；`manifest.webmanifest` 更新为「Atelier 67 — Sony 相机影像工坊」 |
 | Service Worker | ✅ 生产环境 `navigator.serviceWorker.ready`；离线刷新后首页仍可渲染（`pwa-offline.png`） |
 | 控制台 | ✅ 所有自动化流程中 0 个 console error / pageerror |
 | 字体 | ✅ 子集化覆盖新文案用字（含边框 / 全系 / 机型名）；离线加载，无外部字体请求 |
 | 样片 | ✅ 14 张、共 5.2 MB；无缺失 / 404 |
-| **Android 构建** | ✅ `gradlew assembleDebug` BUILD SUCCESSFUL；产物 `release/Atelier67-v0.4.0-debug.apk`（22.58 MB）；`aapt2`：`studio.atelier67.app` / versionName 0.4.0 / versionCode 5 / minSdk 24 / targetSdk 36 / compileSdk 36；权限 `INTERNET`、`VIBRATE`、**`CAMERA`**、`DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`；`camera` / `camera.autofocus` 为 `uses-feature-not-required`；SHA-256 `efd8866d23d5b1b15d0ffcb5724ad70a121f2baead0ba9f463e6f687d3de5291`；APK 内 JS/CSS 静态校验：含「直出相机 / 本地照片 / v0.4 DEMO / 手机摄像头」，不含「固件中心」 |
-| **Android 模拟器 E2E** | ✅ Android 16 (API 36) / Pixel 7 AVD / WebView 133 / Google APIs；**35/35 断言通过**（保留 v0.3 的 21 项 + **直出相机取景 / 快门直出 / 相册写入 / 本地照片 → 调色或加边框**）；详见 §2.10 |
+| **Android 构建** | ✅ `gradlew assembleDebug` BUILD SUCCESSFUL；产物 `release/Atelier67-v0.4.1-debug.apk`（22.35 MB）；`aapt2`：`studio.atelier67.app` / versionName 0.4.1 / versionCode 6 / minSdk 24 / targetSdk 36 / compileSdk 36；权限 `INTERNET`、`VIBRATE`、**`CAMERA`**、`DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`；`camera` / `camera.autofocus` 为 `uses-feature-not-required`；SHA-256 `ad8872b7d9f55e35e0226054a24513d3d7f8535178e3120d50e98b0fcf2a2d2a`；APK 内 JS/CSS 静态校验：含「直出相机 / 本地照片 / v0.4.1 DEMO / 手机摄像头」，不含「固件中心」 |
+| **Android 模拟器 E2E** | ✅ Android 16 (API 36) / Pixel 7 AVD / WebView 133 / Google APIs；**35/35 断言通过**（v0.4.1 重跑；保留 v0.3 的 21 项 + **直出相机取景 / 快门直出 / 相册写入 / 本地照片 → 调色或加边框**）；详见 §2.10 / §2.11 |
+| **Android 真机（首次）** | ✅ **Xiaomi 2407FRK8EC / Android 17 / API 37 / WebView 159 / HyperOS**：相机权限弹窗与拒绝回退、真实 Camera2 前后摄取景、夜航直出、相册 + MediaStore、直出 → 边框、HyperOS Photo Picker → 本地照片 → 调色 / 边框、硬件返回、分享与取消、v0.4.1 相册回退标签修复均实测；**仅 1 台真机、成像质量未评估（测试时画面暗）、其它 OEM / iOS 未测**；详见 §2.11 |
 | iOS 构建 | ❌ 未编译（需 macOS + Xcode；Windows 环境） |
 
 > 权限口径：上述为合并后的清单（`VIBRATE` / `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` 由 Capacitor 插件合并进入）；App 源码 `android/app/src/main/AndroidManifest.xml` 仅声明 `INTERNET`、`CAMERA` 与可选 `uses-feature`（camera / autofocus / USB Host，均 `required=false`）；iOS `Info.plist` 为相册 add-only、相机、本地网络与蓝牙用途文案（后两者为 P1 预留）。
@@ -70,7 +71,7 @@
 | 无固件入口 | `test-camera.mjs` / `test-android.mjs` | ✅ Home / Camera / 指南无「固件中心」「演示升级」；保留只读兼容性提示与「固件请使用 Sony 官方渠道」；v0.3 起已删除全部固件代码与测试 |
 | SD 卡 LUT 指南 | `test-final.mjs` | ✅ 四步导入、硬规则、监看 vs PPLUT、官方帮助链接、风险提醒 |
 | 真机接入说明 | `test-sheets.mjs` | ✅ 今天可用 / 真机缺口 / 推荐路线 / 授权与安全；可从设置进入并「返回设置」 |
-| 设置与关于 | `test-sheets.mjs` | ✅ 统计、Pro、5 条指南、演示数据、重置确认、版权与开源、外部入口；v0.4 显示 `v0.4 DEMO` / `BUILD 0.4.0` |
+| 设置与关于 | `test-sheets.mjs` | ✅ 统计、Pro、5 条指南、演示数据、重置确认、版权与开源、外部入口；v0.4.1 显示 `v0.4.1 DEMO` / `BUILD 0.4.1` |
 | 照片详情（原片 / 作品） | `test-sheets.mjs` / `test-delete.mjs` | ✅ 原片：DEMO EXIF、来源、开始调色 / 导出原图 / 删除；作品：配方、强度 / 颗粒 / 暗角、导出时间、EXIF、继续调整 / 分享预览 / 删除 |
 
 ### 2.4 响应式与展示
@@ -84,7 +85,7 @@
 
 ### 2.5 最终截图
 
-`scripts/capture-final.mjs` 对生产构建自动生成 **42 张** v0.4 最终截图到 `docs/screenshots/`（0 错误）：v0.3 的 36 张全部重拍，新增 `37-capture-live`、`38-capture-result`、`39-capture-to-frame`、`40-local-photosheet`、`41-camera-mobile`、`42-capture-error`。v0.2.1 的 30 张存档在 `docs/screenshots/v0.2.1/`，v0.1 的 27 张在 `docs/screenshots/v0.1/`；Android 截图 **29 个文件**在 `docs/screenshots/android/`（v0.2.1 的 24 张在 `android-v0.2.1/`），v0.4 新增 `25-capture-live-cdp.png`、`25-capture-live-native.png`、`26-capture-result-cdp.png`、`27-capture-export-file.jpg`、`28-local-photosheet-cdp.png`。v0.3.0 的 36 张 Web 截图可在 git tag `v0.3.0` 查看。**直出相机截图使用虚拟摄像头**（Web：ffmpeg Y4M 海岸样片 + Chromium fake device；Android：AVD 虚拟后置摄像头），仅用于展示界面与流程，不代表真实手机相机成像。Android 的 `25-capture-live-native.png` 是原生截屏（可见虚拟摄像头彩条画面与夜航选中态）；`25-capture-live-cdp.png` 的取景区域为黑，因为 CDP 截屏抓不到 WebView 的 `<video>` SurfaceView（界面叠加层正常）。代表截图：
+`scripts/capture-final.mjs` 对生产构建自动生成 **42 张** v0.4.1 最终截图到 `docs/screenshots/`（0 错误）：v0.3 的 36 张全部重拍，新增 `37-capture-live`、`38-capture-result`、`39-capture-to-frame`、`40-local-photosheet`、`41-camera-mobile`、`42-capture-error`。v0.2.1 的 30 张存档在 `docs/screenshots/v0.2.1/`，v0.1 的 27 张在 `docs/screenshots/v0.1/`；Android 模拟器截图 **29 个文件**在 `docs/screenshots/android/`（v0.2.1 的 24 张在 `android-v0.2.1/`），v0.4 新增 `25-capture-live-cdp.png`、`25-capture-live-native.png`、`26-capture-result-cdp.png`、`27-capture-export-file.jpg`、`28-local-photosheet-cdp.png`；另有 **4 张真机证据**在 [`docs/screenshots/android-real/`](screenshots/android-real/)（v0.4.1 真机验证，去隐私：`01-album-fallback-result.png`、`02-local-photosheet.png`、`03-permission-denied.png`、`04-album-raw-sheet.png`）。v0.3.0 的 36 张 Web 截图可在 git tag `v0.3.0` 查看。**Web / 模拟器直出截图使用虚拟摄像头**（Web：ffmpeg Y4M 海岸样片 + Chromium fake device；Android 模拟器：AVD 虚拟后置摄像头），仅用于展示界面与流程，不代表真实手机相机成像。Android 模拟器的 `25-capture-live-native.png` 是原生截屏（可见虚拟摄像头彩条画面与夜航选中态）；`25-capture-live-cdp.png` 的取景区域为黑，因为 CDP 截屏抓不到 WebView 的 `<video>` SurfaceView（界面叠加层正常）。深色真机实拍画面 / 个人相册内容未入库。代表截图：
 
 | | |
 | --- | --- |
@@ -94,6 +95,16 @@
 | ![边框工作室](screenshots/26-frame-studio.png) | ![参数铭牌](screenshots/27-frame-spec.png) |
 | ![Sony 全系](screenshots/23-camera-picker.png) | ![相机页手机入口](screenshots/41-camera-mobile.png) |
 | ![胶片齿孔](screenshots/28-frame-film.png) | ![相机回退](screenshots/42-capture-error.png) |
+
+| 真机 · 相册回退结果（v0.4.1，Unsplash 样片） | 真机 · 本地照片 PhotoSheet |
+| --- | --- |
+| ![真机相册回退](screenshots/android-real/01-album-fallback-result.png) | ![真机本地照片](screenshots/android-real/02-local-photosheet.png) |
+| Xiaomi Android 17：从相册选片直出，结果标「手机相册」、原片记「相册原片」，无 Toast 遮挡、控制台 0 报错 | 真机 HyperOS Photo Picker 导入 1200×1800 样片；数字文件名回退为「本地照片 · 12.28 16:43」 |
+
+| 真机 · 拒绝相机权限 | 真机 · 相册原片 PhotoSheet（v0.4.1） |
+| --- | --- |
+| ![真机拒绝权限](screenshots/android-real/03-permission-denied.png) | ![真机相册原片](screenshots/android-real/04-album-raw-sheet.png) |
+| Android 17 拒绝后：错误卡 + 用系统相机拍 / 从相册选一张 / 重试 / 返回；video 0×0 | 相册回退原片：手机相册 / 来自相册 / 相册直出记录；不读源 EXIF、不编造参数 |
 
 ### 2.6 v0.2 设计升级验收（Cover Story，历史）
 
@@ -206,9 +217,11 @@
 **旧缓存混淆与修复（2026-12-28 用户反馈）**：用户截图显示的是 **v0.2.1 桌面 Showcase 的旧缓存**（4 Tab、固件 2.00、固件中心；手机框内时钟为实时 11:25，说明是网页而非 APK）。核查：当前 `http://127.0.0.1:4173/` 与 `http://127.0.0.1:4174/` 均返回 v0.3.0（Showcase 5 链接 + `可交互原型 · v0.3.0`；5 Tab；`固件中心` 文本 0 次）；GitHub Release v0.3.0 为最新，v0.2.1 已加历史警告；APK v0.3.0 已静态校验无固件入口。  
 修复 / 缓解：① `main.tsx` 增加 `controllerchange`（已有 controller 时）自动 reload 一次，避免后续版本继续停在旧 SW 缓存；② Showcase 右上角增加 `v0.3.0`、Home 页脚 `ATELIER 67 / 2026 · v0.3.0`、设置 `v0.3 DEMO`，便于一眼识别；③ 提供全新 origin 预览 `http://127.0.0.1:4174/` 绕过旧缓存；④ README / Release / v0.2.1 Release Notes 写明旧版与升级步骤。
 
-### 2.10 v0.4 手机直出与本地照片验收（2026-12-28）
+### 2.10 v0.4 手机直出与本地照片验收（2026-12-28，v0.4.0）
 
 依据 2026-12-28 用户新需求——**① App 读取手机本地照片，并使用 App 的滤镜和边框；② App 内拍照，直接套用滤镜直出**——完成 v0.4.0 并全量回归。v0.3 的方向（无固件、5-Tab、边框工作室、Sony 全系）保持不变。
+
+> v0.4.1 真机验证补丁、相册回退标签修复、38 项 Web 断言与真实设备结果见 [§2.11](#211-v041-真机验证2026-12-28)；本节保留 v0.4.0（模拟器）验收记录。
 
 | 验收项 | 结果 | 证据 |
 | --- | --- | --- |
@@ -236,6 +249,39 @@
 **Android 模拟器边界（v0.4）**：① 模拟器后置摄像头是无窗口模式下的**静态彩条测试卡**（真实 Camera2 管线帧、`camera2 0, facing back`、1200×1600、readyState 4，但非实景；无前摄，前后摄切换仅 Web 虚拟摄像头与真机验证）；② 测试在 `pm clear` 后显式 `adb shell pm grant studio.atelier67.app android.permission.CAMERA`，因此**首次运行时权限弹窗**与「拒绝后回退」仍以 Web 测试 + 真机清单为准；③ 打开直出相机到 live 约 1.5s、快门到结果约 1.1s（AVD / WebView 133 实测）；④ Photo Picker 返回数字文件名、只授予所选照片访问；⑤ CDP 截屏抓不到 `<video>` 层，取景证据用原生截屏；⑥ 测试期间 qemu 无窗口进程崩溃过一次（ADB 失联），重启 AVD 后全部通过（环境问题，非 App 崩溃）。
 
 **v0.4 仍未覆盖**：真实手机（前后摄切换、OEM WebView 相机权限弹窗与拒绝、系统相机 / 相册回退、成像 / 编码耗时 / 发热 / 存储）、iOS 编译与 WKWebView 相机、真实 Sony 相机直连、边框批量 / 模板分享码 / 原图像素、低端机性能、读屏全量、release 签名 / AAB。直出相机无变焦 / 闪光灯 / 倒计时 / 连拍 / 美颜 / 录像 / 多摄选择；单帧最长边 2048px。**以上请在真机与后续版本中继续验证。**
+
+### 2.11 v0.4.1 真机验证（2026-12-28）
+
+首次通过 USB 连接真实手机完成端到端实测，并据此发布 **v0.4.1 真机验证补丁**。
+
+**设备 / 方式**：**Xiaomi 2407FRK8EC**（Android **17 / API 37**，WebView **159.0.8154.107**，HyperOS，1220×2712 @ 520dpi → CSS 375×834 / DPR 3.25）；用本机 `adb` 先安装 v0.4.0、再覆盖安装 v0.4.1（versionCode 6，数据保留）；通过 raw CDP（`scripts/android-cdp.mjs`）+ 原生 `input` / `uiautomator` / `screencap` 驱动；真实相机画面、个人相册内容与大部分真机截图**仅保留在测试机 / 本机 `scripts/shots/`，不入库**；入库的 4 张见 `docs/screenshots/android-real/`（去隐私、相册回退使用 Unsplash 样片）。
+
+| 验收项 | 结果 | 证据 |
+| --- | --- | --- |
+| 安装 / 启动 / 布局 | ✅ v0.4.0 → v0.4.1 覆盖安装成功，图库 / 数据保留；冷启动约 0.9s；首页、5-Tab、直出/本地双卡、页脚 `v0.4.1` 正常；CSS 无横向溢出；0 崩溃 | 本机 `device-01-home*.png`、`device-11-home-v041.png`（未入库） |
+| 首次相机权限（Android 17） | ✅ 首次进入直出相机弹出「允许“Atelier 67”拍摄照片或录制视频？」→ 选「仅在使用中允许」→ `CAMERA granted=true`；再次进入不再弹窗 | 系统 `GrantPermissionsActivity`（UI dump）；`dumpsys package` |
+| 真实摄像头取景 / 切换 | ✅ 真实 Camera2 后置取景 **1200×1600 / readyState 4 / paused=false**；13 个外观；快门可用；「手机摄像头 · 非 Sony 相机取景」标签；**后置 → 前置（`is-mirror`、track facing=user）→ 后置（facing=environment）** 切换成功；0 WebView 报错 | 本机 `device-02-capture-live*.png`（未入库，含真实取景） |
+| 直出「夜航」+ 相册 | ✅ 快门到结果 **731ms**；结果 `直出 · 夜航` / `手机摄像头 · 已套用「夜航」（94%）· 1200×1600` / `已保存到相册 · Atelier 67`；原生相册 `Atelier67_Direct_NightFlight_1798447012662.jpg` **396,747 bytes / 1200×1600 JPEG**；MediaStore Row 3626；0 报错。**画面边界**：测试时后置摄像头被遮 / 对暗处，成片平均 RGB 约 9 / 20 / 40，仅验证管线，未评估成像质量 | 本机 `device-03-direct-night.jpg`（未入库）；`content query` 行 3626 |
+| 直出 → 边框 | ✅ 结果页「给这张直出加边框」→ 边框页自动选中 `直出 · 夜航 · 直出作品`（selected=1，6 模板，导入 tile 存在）；改 `Sony α7R V` + 参数铭牌 → `直出·夜航_Atelier67_参数铭牌.jpg`，**1281×2000 / 329,312 bytes / 4.4s**，相册 + MediaStore Row 3629 | `device-04-frame-export.jpg`（拉回校验，未入库） |
+| 图库 / PhotoSheet（直出） | ✅ 我的图库出现 `直出 · 夜航` 与 `直拍原片 · 16:36`；直出 PhotoSheet：`直出作品 · 夜航 / Atelier 67 直出 / 直出烘焙 JPEG / 手机直拍记录` + 不编造参数说明 + 加边框入口；直拍原片 Sheet：`手机直拍 · 原片 / 手机直拍记录 / 手机相机` | 本机 `device-05-direct-sheet*.png`（未入库） |
+| 拒绝相机权限 → 回退 | ✅ `pm revoke CAMERA` 后 App 进程被系统结束；重启后进入直出相机 → Android 17 弹窗「拒绝且不再询问」→ 选拒绝 → 错误卡 `实时取景不可用 / 相机权限未开启…`、video 0×0、按钮「用系统相机拍 / 从相册选一张」、链接「重试实时取景 / 返回」；点「从相册选一张」真实手势打开选择器 → 选样片 → 直出成功（1200×1800 / 687,441 bytes / 相册）；测试后已重新授予 `CAMERA` | `docs/screenshots/android-real/03-permission-denied.png`；本机 `device-10-album-fallback.jpg` |
+| 本地照片（HyperOS Photo Picker） | ✅ 真实手势点击「从手机相册导入」→ 系统选择器 `com.android.photopicker/.hyper.HyperMainActivity`；交互为「点缩略图 → 预览 → 右上勾选 → 确认」（首次点击会进入预览且确认按钮需先勾选）；选择样片导入 **1200×1800** → `本地照片 · 12.28 16:43 / Atelier67_Local_20261228_1643.jpg`（数字文件名回退）；PhotoSheet `本地导入 · 原片 / 读取自原文件` + 开始调色 / 导出原图 / 加边框 | `docs/screenshots/android-real/02-local-photosheet.png`；本机 `device-06-local-sheet*.png` |
+| 本地照片 → 调色 / 边框 | ✅ PhotoSheet「开始调色」→ 调色台（夜航）→ 导出 **1200×1800 / 1.87s**，`Atelier67_Local_20261228_1643_Atelier67_夜航.jpg`，相册 + MediaStore Row 3635；PhotoSheet「加边框」→ 自动选中 `本地照片 · 12.28 16:43 · 本地导入` → 银盐白边导出 **1242×2000 / 440,099 bytes / 4.7s**，`本地照片·12.281643_Atelier67_银盐白边.jpg`，MediaStore Row 3636 | 拉回 `device-07-editor-exported` / `device-08-local-frame.jpg`（未入库）；`content query` 行 3635 / 3636 |
+| 返回键 / 分享 | ✅ 硬件返回键关闭直出实时取景并回到首页；编辑作品 PhotoSheet「分享预览」打开系统分享面板（`com.android.intentresolver/.ChooserActivity`）；取消后回到 PhotoSheet、无错误 Toast | 本机 `device-*`（未入库）；`dumpsys window` |
+| v0.4.1 修复验证（真机） | ✅ 实时取景页点「相册」→ 选样片 → 结果 **`手机相册 · 已套用「夜航」（94%）· 1200×1800`**、备注「原片保留为『相册原片』」、**无 Toast**、**consoleErrors=[]**；相册文件 `Atelier67_Direct_NightFlight_1798448124820.jpg` 1200×1800 / MediaStore Row 3642；图库 `相册原片 · 16:55 / 手机相册 · …`、`相册直出 · 夜航`；PhotoSheet `相册原片 / 手机相册 · 原片 / 相册直出记录 / 相机=手机相册 / 镜头=来自相册`、编辑卡 `相册直出作品 · 夜航`；实时取景与权限仍正常 | `docs/screenshots/android-real/01-album-fallback-result.png`、`04-album-raw-sheet.png`；本机 `device-11/12/13-*`（未入库） |
+| 回归（Web / 模拟器） | ✅ **14 个 Web 脚本全部通过**；`test-capture.mjs` **38/38**（新增相册回退结果 / 图库 / PhotoSheet 标为手机相册 3 项断言）；13 个既有脚本 0 失败；Android 16 模拟器 **35/35**（v0.4.1 重跑；期间 qemu 无窗口进程 APPCRASH 一次，重启 AVD 后通过；最终 bridgeLogs 1 / unexpected 0）；42 张 Web + 29 张 Android 模拟器截图重新生成 + 4 张真机证据 | `scripts/test-capture.mjs`、`scripts/test-android.mjs`、`android-test-v041.log`（本机）；`docs/screenshots/` |
+| 构建 / 品控 | ✅ `tsc --noEmit`、`npm run build`、`npx cap sync`、`gradlew assembleDebug`（v0.4.1 / versionCode 6 / 22.35 MB / SHA `ad8872b7…`）；主 JS 637.58 KB（gzip 205.31 KB）、CSS 197.89 KB（gzip 34.70 KB）、PWA 85 项 / 9,570.02 KiB；`check-links.py` 0 缺失 | `docs/QA.md`、`docs/releases/v0.4.1.md` |
+| 诚实边界 | ✅ 相册回退标「手机相册 / 来自相册」、直接拍摄标「手机相机 / 内置摄像头」；都不读源 EXIF、不编造、不写 EXIF / GPS；取景页持续「非 Sony 相机取景」；真机仅 1 台 Xiaomi，未把单机结果外推全机型；测试画面暗、前置未拍、系统相机回退未测 | `docs/screenshots/android-real/`、`LEGAL.md`、`docs/releases/v0.4.1.md` |
+
+**v0.4.1 新增 / 修复的问题**（接 §3）：
+
+| # | 问题 | 修复 |
+| --- | --- | --- |
+| 46 | 真机用「从相册选一张」回退直出时，结果页仍写「手机摄像头」、元数据仍写「手机相机 / 内置摄像头」，与照片实际来自相册不符 | `CaptureScreen.processRaw` 增加 `origin: 'camera' \| 'album'`；相册回退 → `手机相册 / 来自相册 / 相册原片 / 相册直出`，直接拍摄保持 `手机相机 / 内置摄像头 / 直拍原片 / 手机直拍`；图库 / 首页 / 边框 / PhotoSheet 同步；Web 测试新增 3 项相册回退标签断言（37→38） |
+| 47 | 真机直出结果页的成功 Toast「已直出『夜航』」会盖住主按钮「给这张直出加边框」约 2.8s（结果页已有保存状态与徽标） | 去掉直出成功 Toast（保留错误 Toast）；真机截图与 v0.4.1 复核确认结果页无遮挡、无 Toast |
+| 48 | 真机每次保存相册，`Media.createAlbum()` 都因相册已存在而 reject；JS 虽然 catch，但 Capacitor 会把原生拒绝打印为 `console.error("Object"/"Album already exists")`（每次保存 +1） | `saveImageToDevice()` 改为先 `getAlbums()`，仅当「Atelier 67」不存在才 `createAlbum()` 并重新取标识；模拟器 bridgeLogs 3→1，真机保存后 `consoleErrors=[]` |
+
+**真机尚未覆盖**：其它 OEM / Android 7–16 / 低端机；真实亮场成像质量（本次画面暗）；前置拍照、系统相机 App 回退、长时取景发热与耗电；横屏（App 竖屏锁定）；iOS。模拟器 AVD 仍为虚拟后置摄像头（静态彩条测试卡），CDP 截图抓不到 `<video>`，取景证据用原生截屏。**上述结果仅代表 1 台 Xiaomi Android 17 真机 + 1 个 Android 16 模拟器 + 桌面 Chromium。**
 
 ---
 
@@ -274,18 +320,18 @@
 | --- | --- | --- |
 | 真实 Sony 相机连接 / 读片（CA / IEM / PTP-IP / SSH / BLE） | ❌ 未测试 | 当前为演示；官方接力 CA / IEM 可真实使用；直连按机型分层，需 P1（Command 授权 / 原生插件 / 实机）；详见 [全系连接研究](research/sony-multicamera-connectivity.md) |
 | 真实固件写入 | — **已移出产品** | App 内不提供固件升级；请使用 Sony 官方 Creators' App / SD 卡；Camera / Home / 指南均无入口 |
-| Android 构建 & 模拟器 | ✅ **v0.4.0 Debug APK 已在 Android 16 模拟器通过 35/35 项 E2E**（保留编辑 / 导出 / 相册 / 分享 / 图库 / 无固件 / 全系选择器 / 边框导出 / 返回键，并新增直出相机、本地照片流程；详见 §2.10） | 见 §2.10；APK `release/Atelier67-v0.4.0-debug.apk`（22.58 MB，SHA `efd8866d…`） |
-| Android 真机 | ⚠️ **未在真实手机运行** | 安装 `release/Atelier67-v0.4.0-debug.apk` 到 Android 7+ 真机；复核 **前后摄像头取景 / 首次相机权限弹窗 / 拒绝后回退 / 系统相机与相册回退 / 直出耗时与发热 / 直出成片写入相册** + OEM 相册 / 手势返回 / IME / 状态栏与安全区 / WebView ≥140 / 边框导出性能 / 分享到其他 App；再补 release 签名 / AAB |
+| Android 构建 & 模拟器 | ✅ **v0.4.1 Debug APK 已在 Android 16 模拟器通过 35/35 项 E2E**（v0.4.1 重跑；保留编辑 / 导出 / 相册 / 分享 / 图库 / 无固件 / 全系选择器 / 边框导出 / 返回键，并含直出相机、本地照片流程；详见 §2.11） | 见 §2.10 / §2.11；APK `release/Atelier67-v0.4.1-debug.apk`（22.35 MB，SHA `ad8872b7…`） |
+| Android 真机 | ✅ **已测 1 台 Xiaomi 2407FRK8EC（Android 17 / API 37 / WebView 159）核心流程** | 首次相机权限与拒绝回退、真实前后摄取景、夜航直出、相册 + MediaStore、直出 → 边框、HyperOS Photo Picker → 本地照片 → 调色 / 边框、硬件返回、分享取消、v0.4.1 修复项均通过（§2.11）；**仍缺**其它 OEM / Android 7–16 / 低端机 / 亮场成像质量 / 前置拍照 / 系统相机 App 回退 / iOS；再补 release 签名 / AAB |
 | iOS 构建 & 真机 | ❌ 未编译 | 需 macOS + Xcode；验证 SPM 插件、相册 add-only 权限、**相机权限（`NSCameraUsageDescription`）与 WKWebView `getUserMedia`**、Web Share 回退、刘海 / 灵动岛安全区、Share 面板 |
-| 直出相机 | ⚠️ **仅桌面虚拟摄像头 + Android 模拟器虚拟后置摄像头** | Android 模拟器已实测 1200×1600 取景 / 夜航直出 / 相册写入 / MediaStore（§2.10）；但 AVD 摄像头是静态彩条测试卡，非实景、无前摄。未在真实手机验证主摄 / 前摄切换、OEM WebView 权限弹窗、系统相机回退、成像质量、编码耗时 / 发热 / 存储；无变焦 / 闪光灯 / 倒计时 / 连拍 / 美颜 / 录像 / 多摄选择；单帧最长边 2048px；成片固定标「手机相机」且不写 EXIF / GPS |
-| 原生保存相册 / 分享 | ✅ 模拟器已验证（Android 16 / WebView 133） | 调色作品与边框图均保存至 `Atelier 67` 相簿并进 MediaStore / Google Photos；分享面板打开并取消；真实 OEM 相册与「发送到其他 App」仍待真机 |
+| 直出相机 | ⚠️ **桌面虚拟摄像头 + Android 模拟器（虚拟后置）+ 1 台 Xiaomi 真机** | Xiaomi Android 17 真机已实测首次权限弹窗、前后摄切换（预览）、夜航直出（731ms / 1200×1600 / 相册 + MediaStore）、直出 → 边框、相册回退与拒绝回退（§2.11）；**但测试时后置摄像头被遮/对暗处，未评估成像质量；前置未拍照；系统相机 App 回退未测**。其它 OEM / Android 版本 / 低端机 / 长时发热未验；无变焦 / 闪光灯 / 倒计时 / 连拍 / 美颜 / 录像 / 多摄选择；单帧最长边 2048px；直接拍摄标「手机相机 / 内置摄像头」、相册回退标「手机相册 / 来自相册」，均不写 EXIF / GPS |
+| 原生保存相册 / 分享 | ✅ 模拟器 + Xiaomi 真机已验证 | 调色 / 直出 / 边框图均保存至 `Atelier 67` 相簿并进 MediaStore（模拟器另见 Google Photos 相簿）；真机系统分享面板打开并取消、无错误 Toast；更多 OEM 相册与「发送到其他 App」仍待复核 |
 | Web Share 实际分享 | ⚠️ 仅 API 可用性 | headless 下未完成真实系统分享；移动浏览器不同版本行为需验证 |
 | HEIC / 超大图 / 24MP+ | ⚠️ 未覆盖 | 仅测试 1200×1800 与 1334×2000 样片；本地导入上限 40MB；HEIC 视浏览器解码能力 |
 | 低端手机性能 | ⚠️ 未测 | CPU 渲染 4096px 导出可能数秒；已分块让出主线程；建议实测并考虑 WebGL2 快路径 |
 | 设计 / 可读性残余 | ⚠️ 部分 | App 正文 12.5–13px 仍低于移动正文 15–16px；边框页控件较多、首屏预览需滚动看全印样（顶部有导出）；未跑 axe 全量与读屏实测；`prefers-reduced-motion` 未做逐组件人工走查 |
 | 边框工作室深度 | ⚠️ 未覆盖 | 无批量 / 模板分享码 / 本地 Logo / 原图像素（>2000px）/ 视频与实况 / 裁剪旋转；已调色作品边框基于 ≤1100px 预览合成；6 模板在真机的字体加载与导出耗时待测 |
 | 边框 / 相机参数真实性 | ⚠️ 已知 | 样片 EXIF 为演示数据并显式标注；本地导入读取真实 EXIF；已调色作品沿用原片参数；地点仅手动；导出边框图不写 EXIF / GPS |
-| 设计素材缓存体积 | ⚠️ 已知 | PWA 预缓存 9.6 MB（9,569.08 KiB，含封面与样片）；后续可按需缓存 / 分离缩略图 |
+| 设计素材缓存体积 | ⚠️ 已知 | PWA 预缓存 9.6 MB（9,570.02 KiB，含封面与样片）；后续可按需缓存 / 分离缩略图 |
 | 离线首次安装 / 缓存更新 | ⚠️ 部分 | 已测已安装后的离线刷新；首次离线安装不适用；`autoUpdate` 更新策略需真机验证 |
 | 极端数据量 | ⚠️ 未测 | 图库 100+ 张、IndexedDB 配额、localStorage 索引大小、大量 LUT 缓存 |
 | 无障碍完整审计 | ⚠️ 部分 | 已有 aria / role / 焦点恢复 / reduced-motion；未跑 axe 全量扫描与读屏实测 |
@@ -308,7 +354,7 @@ node scripts/test-market.mjs        # LUT 市场、单枚/全部安装、SD ZIP�
 node scripts/test-camera.mjs        # 全系选择器（α7 V / FX30）、连接、读取照片、无固件、真机边界
 node scripts/test-more.mjs          # Pro、删除 LUT、重置数据
 node scripts/test-local.mjs         # 本地照片导入 + 刷新持久化
-node scripts/test-capture.mjs       # v0.4：直出相机（虚拟摄像头）+ 回退 + 本地照片 → 调色 / 边框（37 项）
+node scripts/test-capture.mjs       # v0.4.1：直出相机（虚拟摄像头）+ 回退（含相册标签）+ 本地照片 → 调色 / 边框（38 项）
 node scripts/test-reload.mjs        # LUT / 自定义外观刷新持久化
 node scripts/test-delete.mjs        # 1080 导出 + 删除作品
 node scripts/test-cascade.mjs       # 删除原片级联
@@ -324,19 +370,19 @@ node scripts/font-audit.mjs         # 运行态 <10px 文本分组审计（访�
 python scripts/check-links.py       # README / docs 相对链接与截图检查
 
 # 5) Android 模拟器 E2E（需先启动 AVD 并构建 APK，见 docs/BASELINE.md §3）
-powershell -ExecutionPolicy Bypass -File scripts/run-android-test.ps1   # 清数据→装 v0.4.0→启动→CDP 35 项 E2E（测试内 pm grant CAMERA）
+powershell -ExecutionPolicy Bypass -File scripts/run-android-test.ps1   # 清数据→装 v0.4.1→启动→CDP 35 项 E2E（测试内 pm grant CAMERA；多设备时先 $env:ANDROID_SERIAL='emulator-5554'）
 ```
 
-**注意**：测试脚本会写入 `scripts/shots/`、`scripts/downloads/`（均在 `.gitignore`）；`test-local.mjs` 与 `test-capture.mjs` 依赖 `public/samples/portrait-window-light.jpg` / `coast-morning-haze.jpg`；`test-market.mjs` 依赖 `scripts/sample-import.cube`。`test-capture.mjs` 需要 Edge 的 `--use-fake-device-for-media-stream`（脚本已自带）；`capture-final.mjs` 如本机有 `ffmpeg` 会生成 `scripts/fake-camera.y4m` 作为更接近真实照片的虚拟取景画面（临时文件，不提交）。Android 测试使用已安装的 debug APK、系统 WebView 调试端口、`adb` 与 Edge 无关；`test-android.mjs` 会在测试内 `pm grant CAMERA`，并用 `uiautomator dump` + `input tap` 操作 Android Photo Picker（首格 + Done）；脚本每次用唯一文件名推送一张样片到 `/sdcard/Pictures/`，确保它是最新一格；模拟器启动命令见 [BASELINE §3](BASELINE.md#3-按这个版本做的路线) / §2.10。
+**注意**：测试脚本会写入 `scripts/shots/`、`scripts/downloads/`（均在 `.gitignore`）；`test-local.mjs` 与 `test-capture.mjs` 依赖 `public/samples/portrait-window-light.jpg` / `coast-morning-haze.jpg`；`test-market.mjs` 依赖 `scripts/sample-import.cube`。`test-capture.mjs` 需要 Edge 的 `--use-fake-device-for-media-stream`（脚本已自带）；`capture-final.mjs` 如本机有 `ffmpeg` 会生成 `scripts/fake-camera.y4m` 作为更接近真实照片的虚拟取景画面（临时文件，不提交）。Android 测试使用已安装的 debug APK、系统 WebView 调试端口、`adb` 与 Edge 无关；`test-android.mjs` 会在测试内 `pm grant CAMERA`，并用 `uiautomator dump` + `input tap` 操作 Android Photo Picker（首格 + Done）；脚本每次用唯一文件名推送一张样片到 `/sdcard/Pictures/`，确保它是最新一格；模拟器启动命令见 [BASELINE §3](BASELINE.md#3-按这个版本做的路线) / §2.11。**多设备**（模拟器 + 真机同时连接）时，先 `$env:ANDROID_SERIAL='emulator-5554'` 再跑模拟器脚本；真机步骤为人工清单（`adb -s <serial> ...` + raw CDP + `uiautomator`），详见 §2.11。
 
 ---
 
 ## 6. 发布前必须完成的验收门
 
-1. **原生真机**：Android / iOS 各至少 2 台设备（含一台 iOS 刘海屏、一台 Android 挖孔屏）跑通 §2 全部流程 + 相册 / 分享 / 权限 / 状态栏 / 安全区 / 返回键 + **边框 6 模板 / 导出 / 自定义预设** + **直出相机前后摄 / 首次相机授权 / 拒绝回退 / 系统相机与相册回退 / 成片写入相册**；Android 模拟器已完成 §2.10，真机重点复核 OEM 相册、IME、手势返回、WebView ≥140、相机权限弹窗与边框 Canvas 导出性能。
-2. **性能**：中端 Android 上直出 1600×1200 单帧烘焙 + 编码 ≤ 3s、4096px 调色导出 ≤ 8s、边框 2000px 导出 ≤ 4s、1000px 预览拖动 ≥ 20fps；内存峰值不崩溃。
+1. **原生真机矩阵**：Android 已完成 1 台 Xiaomi Android 17（§2.11）；仍需 Android 至少再 2 台不同 OEM / 版本（含一台较旧 Android 与一台低端机）+ iOS 至少 2 台（含刘海屏）跑通 §2 全部流程 + 相册 / 分享 / 权限 / 状态栏 / 安全区 / 返回键 + **边框 6 模板 / 导出 / 自定义预设** + **直出相机前后摄 / 首次相机授权 / 拒绝回退 / 系统相机与相册回退 / 成片写入相册**；重点复核其它 OEM 相册、IME、手势返回、WebView 版本矩阵、相机权限、亮场成像与边框 Canvas 导出性能。
+2. **性能**：已在 Xiaomi Android 17 实测直出 1200×1600 约 0.73s、本地照片调色导出 1200×1800 约 1.9s、边框 2000px 约 4.4–4.7s（§2.11）；仍需中低端机验证「直出 ≤ 3s、4096px 调色导出 ≤ 8s、边框 2000px ≤ 4s、1000px 预览拖动 ≥ 20fps、内存峰值不崩溃」。
 3. **相机实机**（若上线 P1）：按 [FEASIBILITY](FEASIBILITY.md) 与 [全系连接研究](research/sony-multicamera-connectivity.md) 完成；未通过前，App 内保持「演示 + 官方 CA / IEM 接力 + 本地导入」路径，不显示未验证机型为“已连接”。
-4. **方向回归**：确认 App 内无固件升级入口、无全系直连 / BLE 传图 / 照片机内 LUT 承诺；直出相机明确标注「手机摄像头 · 非 Sony 相机取景」，不冒充 Sony 相机 / 机内 Look；边框无第三方品牌 Logo / 机身素材；演示参数标注持续存在。
+4. **方向回归**：确认 App 内无固件升级入口、无全系直连 / BLE 传图 / 照片机内 LUT 承诺；直出相机明确标注「手机摄像头 · 非 Sony 相机取景」，不冒充 Sony 相机 / 机内 Look；相册回退标「手机相册 / 来自相册」、不冒充手机摄像头；边框无第三方品牌 Logo / 机身素材；演示参数标注持续存在。
 5. **合规**：隐私政策（含相机权限用途与照片不离开设备）、Sony 非官方声明、版权 / 商标检索、ICP / 软著（中国区）、商店数据安全表（相机权限 / 照片处理）、IAP 配置。
 6. **回归**：本报告 §2 全量重跑；`npm run typecheck` / `npm run build` 通过；Lighthouse PWA 基本项达标。
 
@@ -344,5 +390,5 @@ powershell -ExecutionPolicy Bypass -File scripts/run-android-test.ps1   # 清数
 
 ## 7. 结论
 
-- **作为可交互原型**：Web / PWA 与 Android Debug 端功能闭环完整、视觉与文案达到交付水准；Web 端 14 个脚本 / 0 控制台错误（含直出相机 37 项断言）；Android 16 模拟器 **35/35** E2E 通过（调色 / 边框导出、相册写入、MediaStore、Google Photos 相簿、分享、机型切换、无固件入口、**直出相机取景与直出成片、本地照片 → 调色 / 边框**均实测；详见 §2.10）。
-- **作为可上架商品**：仍需完成 iOS 编译、真实手机矩阵验收（含直出相机前后摄与权限）、release 签名 / AAB、P1 全系读片授权与实机测试、支付 / 账号 / 合规与内容版权体系；请勿把当前演示的连接 / 相机读取当成真机能力，不要把手机直出相机说成 Sony 相机取景 / 机内直出，也不要再引入 App 内固件升级或“全系直连”承诺。
+- **作为可交互原型**：Web / PWA 与 Android Debug 端功能闭环完整、视觉与文案达到交付水准；Web 端 14 个脚本 / 0 控制台错误（含直出相机 38 项断言）；Android 16 模拟器 **35/35** E2E 通过；**Xiaomi 2407FRK8EC（Android 17 / WebView 159）真机**完成直出相机权限、真实前后摄取景、夜航直出、相册 + MediaStore、直出 → 边框、HyperOS Photo Picker → 本地照片 → 调色 / 边框、分享 / 返回键与 v0.4.1 标签修复验证（0 崩溃；详见 §2.11）。
+- **作为可上架商品**：仍需完成 iOS 编译、**更多真实手机矩阵**（当前仅 1 台 Xiaomi；含亮场成像质量、前置拍照、系统相机回退、其它 OEM 权限与相册）、release 签名 / AAB、P1 全系读片授权与实机测试、支付 / 账号 / 合规与内容版权体系；请勿把当前演示的连接 / 相机读取当成真机能力，不要把手机直出相机说成 Sony 相机取景 / 机内直出，也不要把 1 台真机结果外推全机型；不要再引入 App 内固件升级或“全系直连”承诺。
