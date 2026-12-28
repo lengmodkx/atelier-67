@@ -15,6 +15,7 @@ import {
 import { Segmented } from '../components/Segmented';
 import { Sheet } from '../components/Sheet';
 import { CAMERA_ROLL, SAMPLE_BY_ID, sampleUrl } from '../data/samples';
+import { SONY_CAMERAS, cameraDisplayParts } from '../data/sonyCameras';
 import { resolveItemDisplaySrc } from '../data/library';
 import { haptic } from '../native/bridge';
 import { activeTransport, importedSampleIds, useAppStore } from '../store/useAppStore';
@@ -46,6 +47,8 @@ export function LibraryScreen() {
 
   const active = activeTransport(device);
   const connected = active !== null;
+  const camera = SONY_CAMERAS.find((c) => c.id === device.cameraId) ?? SONY_CAMERAS[0];
+  const camParts = cameraDisplayParts(camera.name);
   const imported = importedSampleIds(library);
   const editableRoll = CAMERA_ROLL.filter((s) => !imported.has(s.id));
 
@@ -209,7 +212,7 @@ export function LibraryScreen() {
             </button>
           </div>
           <p className="page-lede">
-            从 α6700 导入，或从手机相册补充。选一张照片，套用配方，再把它变成作品——原片保持不动。
+            从 Sony 相机读取照片，或从手机相册补充。选一张照片，套用创意外观，再把它变成作品——原片保持不动。
           </p>
         </header>
 
@@ -227,7 +230,7 @@ export function LibraryScreen() {
             ariaLabel="图库分区"
             variant="underline"
             options={[
-              { value: 'camera', label: '相机胶卷', count: CAMERA_ROLL.length },
+              { value: 'camera', label: '相机照片', count: CAMERA_ROLL.length },
               { value: 'mine', label: '我的图库', count: library.length },
             ]}
             value={libraryTab}
@@ -246,9 +249,9 @@ export function LibraryScreen() {
                   <div className="cam-offline-icon">
                     <WifiOff size={26} strokeWidth={1.5} />
                   </div>
-                  <h2>先把 α6700 连上</h2>
+                  <h2>先把相机连上</h2>
                   <p>
-                    相机胶卷需要通过 Wi-Fi Direct 或 USB-C 读取。连接后可多选原图，一键导入「我的图库」；也可以直接从手机相册导入。
+                    读取相机照片需要通过 Wi-Fi Direct、USB-C 或 Sony Creators&apos; App 接力。连接后可多选原图，一键导入「我的图库」；也可以直接从手机相册导入。
                   </p>
                   <div className="cam-offline-actions">
                     <button
@@ -256,7 +259,7 @@ export function LibraryScreen() {
                       className="btn btn-ink btn-sm"
                       onClick={() => openOverlay({ type: 'connect', method: 'wifi' })}
                     >
-                      连接我的 α6700 <ArrowUpRight size={14} />
+                      连接我的相机 <ArrowUpRight size={14} />
                     </button>
                     <button type="button" className="btn btn-outline btn-sm" onClick={() => fileRef.current?.click()}>
                       <ImagePlus size={14} /> 导入手机照片
@@ -279,10 +282,10 @@ export function LibraryScreen() {
                       <span className="status-dot" />
                       <div>
                         <div className="cam-strip-title">
-                          α6700 · {active === 'usb' ? 'USB-C 高速连接' : 'Wi-Fi Direct'}
+                          {camera.name} · {active === 'usb' ? 'USB-C 高速连接' : active === 'wifi' ? 'Wi-Fi Direct' : '蓝牙'}
                         </div>
                         <div className="cam-strip-meta">
-                          {CAMERA_ROLL.length} 张 JPG · {device.storageFreeGB} GB 可用 · 固件 {device.firmware}
+                          {CAMERA_ROLL.length} 张 JPG（演示）· {device.storageFreeGB} GB 可用 · 固件版本仅作兼容性参考
                         </div>
                       </div>
                     </div>
@@ -300,8 +303,8 @@ export function LibraryScreen() {
 
                 <div className="roll-head page">
                   <div className="roll-head-left">
-                    <span className="mono">CAMERA ROLL</span>
-                    <span>拍完即可导入 · 点按选择，多选后一次传输</span>
+                    <span className="mono">CAMERA ROLL · DEMO</span>
+                    <span>演示读取：模拟相机里刚拍的照片 · 点按选择，多选后导入</span>
                   </div>
                   <button type="button" className="roll-local-link" onClick={() => fileRef.current?.click()}>
                     <Smartphone size={12} /> 从手机导入
@@ -423,7 +426,7 @@ export function LibraryScreen() {
                       <Download size={18} strokeWidth={1.6} />
                     </span>
                     <span className="guide-mini-copy">
-                      <span className="guide-mini-title">从 α6700 再导入一些照片</span>
+                      <span className="guide-mini-title">从相机再读取一些照片</span>
                       <span className="guide-mini-desc">原片保持不动；每次调色都会生成一件新的作品。</span>
                     </span>
                     <ArrowUpRight size={17} className="guide-mini-arrow" />
@@ -437,10 +440,10 @@ export function LibraryScreen() {
                     <ImageIcon size={23} />
                   </div>
                   <h3>图库还是空的</h3>
-                  <p>去相机胶卷选几张照片导入，或直接从手机相册补充。所有处理都在本机完成。</p>
+                  <p>去「相机照片」选几张导入，或直接从手机相册补充。所有处理都在本机完成。</p>
                   <div className="empty-actions">
                     <button type="button" className="btn btn-ink btn-sm" onClick={() => setLibraryTab('camera')}>
-                      去相机胶卷 <ArrowRight size={13} />
+                      去相机照片 <ArrowRight size={13} />
                     </button>
                     <button type="button" className="btn btn-outline btn-sm" onClick={() => fileRef.current?.click()}>
                       <ImagePlus size={13} /> 导入本地照片
@@ -452,7 +455,7 @@ export function LibraryScreen() {
             <div className="page lib-foot">
               <span className="mono">LOCAL FIRST · 本地处理</span>
               <p>
-                照片与配方预览在本机渲染，不上传云端、不用于训练。样片来自 Unsplash；演示相机 EXIF 为模拟数据。删除原片会同时移除基于它导出的作品。
+                照片与创意外观预览在本机渲染，不上传云端、不用于训练。样片来自 Unsplash；演示相机与拍摄参数为模拟数据。删除原片会同时移除基于它导出的作品。
               </p>
             </div>
           </div>
@@ -481,10 +484,10 @@ export function LibraryScreen() {
 
       {flow ? (
         <Sheet
-          title={flow.phase === 'progress' ? '从 α6700 导入' : '导入完成'}
+          title={flow.phase === 'progress' ? '从相机读取照片' : '导入完成'}
           subtitle={
             flow.phase === 'progress'
-              ? `演示传输 · ${active === 'usb' ? 'USB-C 高速' : 'Wi-Fi Direct'} · 保持相机开机`
+              ? `演示读取 · ${active === 'usb' ? 'USB-C 高速' : active === 'wifi' ? 'Wi-Fi Direct' : '蓝牙'} · 保持相机开机`
               : `${flow.ids.length} 张照片已加入「我的图库」`
           }
           onClose={closeFlow}
@@ -518,7 +521,14 @@ export function LibraryScreen() {
             <div className="import-progress">
               <div className="ip-visual">
                 <div className="ip-device">
-                  <span className="ip-device-alpha">α</span>6700
+                  {camParts.alpha ? (
+                    <>
+                      <span className="ip-device-alpha">α</span>
+                      {camParts.body}
+                    </>
+                  ) : (
+                    camParts.body
+                  )}
                 </div>
                 <div className="ip-track" aria-hidden="true">
                   <span className="ip-track-dot" />

@@ -50,7 +50,7 @@ function FeatureRecipe({
   const sample = SAMPLE_BY_ID[recipe.coverSample];
   return (
     <article className="recipe-feature">
-      <button type="button" className="recipe-feature-btn" onClick={onApply} aria-label={`套用配方 ${recipe.name}`}>
+                <button type="button" className="recipe-feature-btn" onClick={onApply} aria-label={`套用外观 ${recipe.name}`}>
         <LookImage
           src={sampleUrl(sample.file)}
           alt={`${recipe.name} 样片：${sample.title}`}
@@ -76,11 +76,11 @@ function FeatureRecipe({
             <div className="rf-tagline">{recipe.tagline}</div>
           </div>
           <span className="rf-cta">
-            用这枚配方试色
+            用这枚外观试色
           </span>
         </div>
       </button>
-      <button type="button" className="rf-info" onClick={onInfo} aria-label={`查看 ${recipe.name} 的配方故事`}>
+            <button type="button" className="rf-info" onClick={onInfo} aria-label={`查看 ${recipe.name} 的外观故事`}>
         <Info size={15} strokeWidth={1.8} />
       </button>
     </article>
@@ -452,16 +452,16 @@ export function ColorScreen() {
             </div>
           </div>
           <p className="page-lede">
-            每枚配方都有两条路：在 App 里套用 LUT、微调后导出；或照着机内参数，在 α6700 里调出接近的直出色彩。
+            每枚创意外观都有两条路：在 App 里套用 LUT、微调后导出；或照着机内 Creative Look 参数，在支持的 Sony 相机里调出接近的直出色彩。
           </p>
         </header>
 
         <div className="color-tabs-wrap page">
           <Segmented
-            ariaLabel="色彩工作室分区"
+            ariaLabel="创意外观分区"
             variant="underline"
             options={[
-              { value: 'recipes', label: '配方', count: RECIPES.length },
+              { value: 'recipes', label: '创意外观', count: RECIPES.length },
               { value: 'market', label: 'LUT 市场', count: Object.keys(LUT_DEF_BY_ID).length },
               { value: 'mine', label: '我的', count: mineCount },
             ]}
@@ -501,7 +501,7 @@ export function ColorScreen() {
 
             <div className="color-list-note page">
               <span>
-                {filtered.length} 枚配方 · {new Set(filtered.map((r) => r.author)).size} 位配方师
+              {filtered.length} 枚创意外观 · {new Set(filtered.map((r) => r.author)).size} 位创作者
               </span>
               <span>点按照片，直接试色</span>
             </div>
@@ -533,8 +533,8 @@ export function ColorScreen() {
                   <Layers size={18} strokeWidth={1.6} />
                 </span>
                 <span className="guide-mini-copy">
-                  <span className="guide-mini-title">机内直出 + App 后期，一枚配方两条路</span>
-                  <span className="guide-mini-desc">查看哪些参数能写进 α6700，哪些交给 Atelier 67。</span>
+                  <span className="guide-mini-title">机内直出 + App 后期，一枚外观两条路</span>
+                  <span className="guide-mini-desc">查看哪些参数可写进相机、哪些交给 Atelier 67；Creative Look 支持因机型而异。</span>
                 </span>
                 <ArrowUpRight size={17} className="guide-mini-arrow" />
               </button>
@@ -550,8 +550,8 @@ export function ColorScreen() {
                   把色调，带回相机。
                 </h2>
                 <p>
-                  4 组 18 枚可下载的真实 33³ .cube。装进 App 反复套用，也可以打包写进 SD 卡，用于 α6700
-                  的 Log 视频。
+                  4 组 18 枚可下载的真实 33³ .cube。装进 App 反复套用，也可以打包写进 SD 卡，用于支持 S-Log3
+                  的 Sony 相机视频；照片不支持机内 LUT。
                 </p>
               </div>
             </div>
@@ -566,8 +566,8 @@ export function ColorScreen() {
                   <Layers size={18} strokeWidth={1.6} />
                 </span>
                 <span className="guide-mini-copy">
-                  <span className="guide-mini-title">LUT 如何装进 α6700？</span>
-                  <span className="guide-mini-desc">17 / 33 点 .cube · SD 卡 /Private/Sony/PRO/LUT · 仅用于 Log 视频。</span>
+                  <span className="guide-mini-title">LUT 如何装进 Sony 相机？</span>
+                  <span className="guide-mini-desc">17 / 33 点 .cube · SD 卡 /Private/Sony/PRO/LUT · 仅部分机型的 Log 视频。</span>
                 </span>
                 <ArrowUpRight size={17} className="guide-mini-arrow" />
               </button>
@@ -729,7 +729,7 @@ export function ColorScreen() {
                   <Layers size={18} strokeWidth={1.6} />
                 </span>
                 <span className="guide-mini-copy">
-                  <span className="guide-mini-title">把 LUT 装进 α6700 的 User1–User16</span>
+                  <span className="guide-mini-title">把 LUT 装进相机的 User1–User16（支持机型）</span>
                   <span className="guide-mini-desc">下载 .cube → 放进 SD 卡 /Private/Sony/PRO/LUT → 机内导入。</span>
                 </span>
                 <ArrowUpRight size={17} className="guide-mini-arrow" />
@@ -739,7 +739,7 @@ export function ColorScreen() {
             <div className="page market-fineprint">
               <span className="fineprint-label">关于机内 LUT</span>
               <p>
-                α6700 的机内用户 LUT 用于 S-Log3 视频；照片不支持机内 LUT。照片风格请由 Atelier 67
+                Sony 相机的机内用户 LUT 用于 S-Log3 视频，且仅部分机型支持；照片不支持机内 LUT。照片风格请由 Atelier 67
                 在导出前套用。SD 卡包中的文件名已按相机要求改为单字节短名（≤63 字符）。
               </p>
             </div>

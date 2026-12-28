@@ -1,11 +1,12 @@
-import { Aperture, Camera, House, Images } from 'lucide-react';
+import { Aperture, Camera, Frame, House, Images } from 'lucide-react';
 import { haptic } from '../native/bridge';
 import { useUiStore } from '../store/useUiStore';
 import type { TabId } from '../types';
 
 const TABS: Array<{ id: TabId; label: string; icon: typeof House }> = [
   { id: 'home', label: '首页', icon: House },
-  { id: 'color', label: '色彩', icon: Aperture },
+  { id: 'color', label: '外观', icon: Aperture },
+  { id: 'frame', label: '边框', icon: Frame },
   { id: 'library', label: '图库', icon: Images },
   { id: 'camera', label: '相机', icon: Camera },
 ];

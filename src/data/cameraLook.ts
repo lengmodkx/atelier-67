@@ -25,11 +25,11 @@ export function cameraLookSummary(recipe: Recipe): string {
   const c = recipe.cameraLook;
   const look = CREATIVE_LOOKS[c.creativeLook];
   return [
-    `Atelier 67 · ${recipe.name}（${recipe.en}）α6700 机内参考`,
+    `Atelier 67 · ${recipe.name}（${recipe.en}）Sony 机内 Creative Look 参考`,
     `Creative Look: ${c.creativeLook} ${look.name} / ${look.en}`,
     `对比度 ${signedText(c.contrast)} · 高光 ${signedText(c.highlights)} · 阴影 ${signedText(c.shadows)} · 褪色 ${c.fade > 0 ? '+' : ''}${c.fade}`,
     `饱和度 ${signedText(c.saturation)} · 锐度 ${c.sharpness} · 锐度范围 ${c.sharpnessRange} · 清晰度 ${c.clarity}`,
-    '路径：MENU → 曝光/颜色 → 颜色/色调 → Creative Look → 选择基础 Look 后逐项微调（可存入 Custom Look 1–6）',
-    '注：机内参数为近似参考，非精确映射；以 α6700 实际菜单与固件为准。',
+    '路径：MENU → 曝光/颜色 → 颜色/色调 → Creative Look → 选择基础 Look 后逐项微调（支持机型可存入 Custom Look 1–6）',
+    '注：机内参数为近似参考，非精确映射；Creative Look 仅部分机型支持，菜单与项数因机型 / 固件而异。',
   ].join('\n');
 }

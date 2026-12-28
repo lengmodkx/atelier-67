@@ -1,52 +1,61 @@
 # Atelier 67 落地路线图
 
-> **版本** v0.2.1 ｜ **日期** 2026-12-27 ｜ **构建** DEMO 0.2.1 ｜ **配套**：[产品白皮书](PRODUCT.md)、[设计系统](../DESIGN.md)、[制作基线](BASELINE.md)、[α6700 可行性](research/sony-a6700-feasibility.md)、[竞品简报](research/competitive-product-brief.md)、[样片授权](research/asset-attribution.md)
-> 文中工期、人数、阈值均为**建议估算或目标**，不是承诺或实测；Sony 页面、许可与协议以官方最新为准（核对日 2026-12-27）。
+> **版本** v0.3.0 ｜ **日期** 2026-12-28 ｜ **构建** DEMO 0.3.0 ｜ **配套**：[产品白皮书](PRODUCT.md)、[设计系统](../DESIGN.md)、[制作基线](BASELINE.md)、[全系连接研究](research/sony-multicamera-connectivity.md)、[边框 App 研究](research/frame-apps.md)、[α6700 可行性（历史）](research/sony-a6700-feasibility.md)、[竞品简报](research/competitive-product-brief.md)、[样片授权](research/asset-attribution.md)
+> 文中工期、人数、阈值均为**建议估算或目标**，不是承诺或实测；Sony 页面、许可与协议以官方最新为准（核对日 2026-12-28）。
 
 ## 0. 结论与当前阶段
 
-**当前：P0 可演示，P1 未开始。** Web/PWA 端真实运行本地导入、配方、LUT、调色与导出；**Android Debug APK（v0.2.1，22.32 MB）已在 Android 16 模拟器跑通 19 项 E2E，待真机复核**；iOS 工程已生成但未编译；均未上架；无真实相机连接、无 Sony 授权、无原生插件。
+**当前：P0 可演示（v0.3.0），P1 未开始。** Web/PWA 端真实运行本地导入、创意外观 / LUT、调色、边框、导出；**Android Debug APK（v0.3.0，22.34 MB）已在 Android 16 模拟器跑通 21 项 E2E，待真机复核**；iOS 工程已生成但未编译；均未上架；无真实相机连接、无 Sony 授权、无原生插件。
 
-> **2026-12-27 更新**：v0.2 “Cover Story” 设计基线已确认（[BASELINE.md](BASELINE.md) / [DESIGN.md](../DESIGN.md)）；随后完成 v0.2.1 Android 模拟器验收（19 项 E2E，见 [QA §2.8](QA.md#28-android-模拟器验收v021--android-16--2026-12-27)），修复暗色系统栏、安全区注入竞态、导出说明、分享取消与相册校验。后续功能与内容迭代沿用该版本的设计语言与信息架构，视觉语法变更需按 BASELINE §2 评审。
+> **2026-12-28 方向升级（v0.3.0）**：按用户调整——① **移除 App 内固件升级**；② 保留 Wi-Fi / 蓝牙连接与读取相机照片（演示 + 官方接力）；③ 新增 **边框工作室**（6 原创模板 + 相机参数 + 自定义 + 我的边框）；④ **Sony 全系 29 款机型**目录与选择器。研究依据：[frame-apps.md](research/frame-apps.md)、[sony-multicamera-connectivity.md](research/sony-multicamera-connectivity.md)；验收见 [QA §2.9](QA.md#29-v03-方向升级验收2026-12-28)。v0.2 “Cover Story” 设计基线继续有效；视觉语法变更需按 [BASELINE](BASELINE.md) §2 评审。
 
-**三个判断**：① P1 的瓶颈不是界面，而是 **Sony 授权与原生 PTP 稳定性**；Command 仅企业、免费、可商用，a6700 无可用旧 ScalarWebAPI，直连只能走 PC Remote + PTP/IP（15740）或 USB PTP。② **2027 年 PTP2 风险已临近**（Command 2.02 提示部分机型可能失效）：PoC 首日核对 README，优先 PTP3，传输层可替换。③ 不押单一路径：授权不获批时，Plan B 放大 P0 真实价值（读卡器 / Creators' App→相册→本地导入→调色→导出 / SD 卡包），不发布未授权直连。
+**三个判断**：① P1 的瓶颈不是界面，而是 **Sony 授权与原生 PTP / SSH 稳定性**；Command 2.02 仅企业、免费、可商用，约 50 款；2026 年无移动端 SDK / 公开 API；α6700 是 Android 第三方实证最完整的机型。② **强制 SSH 是 2026 最大变化**（α7 V / α7R VI / RX10 V 无 Off），且 **2027 年 PTP2 风险临近**：PoC 首日核对 README，支持 SSH 指纹与凭据安全存储，传输层可替换；**不要求用户关闭访问认证**。③ 不押单一路径：授权不获批时，Plan B 放大 P0 真实价值（读卡器 / CA / IEM 接力 → 本地导入 → 创意外观 → 边框 → 导出 / SD 卡包），不发布未授权直连。
 
-**路径**：P0 冻结（2 周）‖ 企业主体 + Command 留资 ‖ `SonyLink` + 原生 PoC（4–6 周）→ 第 6 周 Go/No-Go → Beta（8–12 周，20–50 人）→ P2（12–20 周，条件触发）→ P3（PMF 后）。
+**路径**：P0 冻结（v0.3 已交付）‖ 企业主体 + Command 留资 ‖ `SonyLink` + Android α6700 PTP/IP + SSH 内测（4–6 周）→ 第 6 周 Go/No-Go → Beta（8–12 周，20–50 人）→ P2（条件触发）→ P3（PMF 后）。
 
 ## 1. 能力现状矩阵
 
 | 需求 | 状态 | 现状/证据 | 依赖/下一步 |
 | --- | --- | --- | --- |
 | 读卡器/相册导入、图库、EXIF、级联删除 | 已实现 | JPEG/PNG/WebP/AVIF ≤40 MB；`localImport.ts`、`useAppStore.ts`、`LibraryScreen.tsx` | 无；P1 补 HEIF/预览 |
-| 相机直连导入、胶卷浏览 | 演示 | 14 张演示胶卷 + 模拟进度 | P1 授权 + 原生插件 + 实机 |
-| 连接/相机信息/控制 | 演示 | `CameraScreen.tsx`、`ConnectSheet.tsx`；默认 Wi-Fi 演示连接 | P1；实时取景/拍摄列 P1.5 |
-| 配方、试色、故事、双轨参考 | 已实现 | 12 枚/5 作者；`recipes.ts`、`RecipeSheet.tsx` | 机内参考待实机校准 |
+| 相机直连导入、相机照片读取 | 演示 | 14 张演示样片 + 模拟读取；`LibraryScreen.tsx`、`CameraScreen.tsx` | P1 授权 + 原生插件 + 实机；官方 CA / IEM 接力今天可用 |
+| 连接 / 相机信息 / 控制 | 演示 | `CameraScreen.tsx`、`ConnectSheet.tsx`；29 款机型切换；默认 Wi-Fi 演示连接；强制 SSH 提示 | P1；实时取景 / 拍摄列 P1.5 |
+| 创意外观、试色、故事、双轨参考 | 已实现 | 12 枚 / 5 作者；`recipes.ts`、`RecipeSheet.tsx`；机内参考已通用化到支持 Creative Look 的机型 | 分机型机内参考待实机校准 |
+| 边框工作室 | 已实现 | 6 模板 + 8 项参数 + 定义边框 + 我的边框 + JPEG/PNG 2000px；`FrameScreen.tsx`、`engine/frame.ts`；`test-frame.mjs` 16 项 | 批量 / 分享码 / 原图像素 / Logo 列 1.1 |
+| Sony 全系目录 | 已实现 | 29 款机型；`sonyCameras.ts`；`CameraPickerSheet.tsx`、`GuideSheet.tsx` 四档能力 | 能力字段随研究与授权更新 |
 | 照片 LUT 调色、对比、三档导出 | 已实现 | 33³ CPU 引擎；`EditorScreen.tsx`、`engine/*` | HEIC/RAW、低端机性能待补 |
 | `.cube` 导入/导出、SD 卡 ZIP | 已实现 | 解析 2–65 点、导出 33³；`cube.ts`、`sdPack.ts` | 用户手动写卡；不代写相机 |
 | 机内 LUT / Creative Look 写入 | 仅指南 / 规划 | SD/PPLUT 指南已实现；写机无公开 API | P2：授权 API + 实机 + 书面确认 |
-| 固件说明/清单/官方步骤 | 已实现 | 2.00/1.03/1.02；`FirmwareScreen.tsx`、`firmware.ts` | 真机固件升级默认不做 |
-| 创作者市场/云/视频 LUT/RAW/多机型 | 演示或规划 | Pro 体验解锁无支付；其余无 | P3；见 §5 |
+| 固件升级 | — **已移出产品** | v0.3 删除固件中心 / 演示升级 / 数据 / 指南 / 测试 / 截图；只读版本提示保留 | 不做；固件走 Sony 官方渠道 |
+| 创作者市场 / 云 / 视频 LUT / RAW | 演示或规划 | Pro 体验解锁无支付；其余无 | P3；见 §5 |
 
 ## 2. P0 已交付清单
 
 | 模块 | 交付与证据 |
 | --- | --- |
-| 设计/壳 | `tokens.css`、`Showcase.tsx`、`App.tsx`；`docs/screenshots/01-home.png`、`25-desktop-showcase.png`、`27-desktop-color.png` |
-| 内容/数据 | 12 配方、4 组 18 LUT、14 样片、固件记录；`recipes.ts`、`lutPacks.ts`、`samples.ts`、`firmware.ts`；研究 3 份 + `asset-attribution.md` |
-| 导入/图库 | `localImport.ts`、`useAppStore.ts`；`scripts/test-local/library/cascade/delete.mjs`；`docs/screenshots/13-camera-roll.png`、`15-importing.png`、`17-library-mine.png`；`docs/QA.md` |
-| 引擎/调色台 | `cube.ts`、`color.ts`、`cpu.ts`、`render.ts`、`EditorScreen.tsx`；`scripts/test-editor.mjs`、`test-editor2.mjs`、`test-final.mjs`；`docs/screenshots/03-editor.png`、`04-editor-compare.png`、`06-export-options.png`；`.cube` 由 `test-sheets.mjs` 实时生成并校验 |
+| 设计 / 壳 | `tokens.css`、`redesign.css`、`v03.css`、`frame.css`、`Showcase.tsx`、`App.tsx`、5-Tab `TabBar`；`docs/screenshots/01-home.png`、`03-home-frame-band.png`、`34-desktop-showcase.png` |
+| 内容 / 数据 | 12 创意外观、4 组 18 LUT、14 样片、6 边框模板、29 Sony 机型；`recipes.ts`、`lutPacks.ts`、`samples.ts`、`frames.ts`、`sonyCameras.ts`；研究 7 份 + `asset-attribution.md` |
+| 导入 / 图库 | `localImport.ts`、`useAppStore.ts`；`scripts/test-local/library/cascade/delete.mjs`；`docs/screenshots/16-camera-roll.png`、`18-import-progress.png`、`19-import-complete.png`、`15-library-mine.png`；`docs/QA.md` |
+| 引擎 / 调色台 | `cube.ts`、`color.ts`、`cpu.ts`、`render.ts`、`EditorScreen.tsx`；`scripts/test-editor.mjs`、`test-editor2.mjs`、`test-final.mjs`；`docs/screenshots/05-color-looks.png`、`08-editor.png`、`09-editor-compare.png`、`11-export-options.png`、`12-export-done.png`；`.cube` 由 `test-sheets.mjs` 实时生成并校验 |
+| 边框工作室 | `frames.ts`、`engine/frame.ts`、`FrameScreen.tsx`、`frame.css`；`scripts/test-frame.mjs`（16 项）；`docs/screenshots/26-frame-studio.png`、`27-frame-spec.png`、`28-frame-film.png`、`29-frame-gallery.png`、`30-frame-panel.png`、`31-frame-params.png`、`32-frame-exported.png`；Android 导出 `android/20-frame-export-file.jpg`（1170×2000 / 227 KB） |
 | SD 卡包 | `sdPack.ts`、`lutTransfer.ts`；`scripts/test-market.mjs` 实时生成并校验 ZIP（`Private/Sony/PRO/LUT/*.cube` + README、ASCII 短名）；`docs/QA.md` §2.2 |
-| 相机/固件/指南/设置 | `CameraScreen`、`ConnectSheet`、`FirmwareScreen`、`GuideSheet`、`SettingsSheet`；`scripts/test-camera/sheets/final.mjs`；`docs/screenshots/18-camera.png`、`20-firmware.png`、`21-firmware-updating.png`、`22-firmware-done.png`、`23-settings.png`、`24-realdevice-guide.png` |
-| PWA/原生 | `vite.config.ts`、`dist/sw.js`、`manifest.webmanifest`；`capacitor.config.ts`、`android/*`、`ios/App/App/Info.plist`、`resources/*`、图标；构建通过（precache 85 项 / 9,484 KiB；JS 582 KB / gzip 188 KB）；`npx cap sync` 已同步最新 `dist`；**Android Debug APK v0.2.1**（`release/Atelier67-v0.2.1-debug.apk`，22.32 MB，`aapt2`；**Android 16 模拟器 19 项 E2E 通过**，含相册 / MediaStore / Google Photos、分享、Photo Picker 本地导入、持久化、暗色系统栏）；**真机未验证、未 release 签名、无 AAB / IPA；iOS 未编译** |
-| 文档/测试 | 白皮书、路线图、制作基线、`DESIGN.md`、研究 5 份（含 2 份设计研究 + 18 张参考站截图）、`docs/QA.md`、`docs/ARCHITECTURE.md`、`docs/LEGAL.md`、`docs/FEASIBILITY.md`；`docs/screenshots/` 30 张 Web + 24 张 Android + 27 张 v0.1 基线；12 个 Web Playwright 脚本 + Android raw-CDP E2E；断言较弱、无 CI、无单测 |
+| 相机 / 全系 / 指南 / 设置 | `CameraScreen`、`CameraPickerSheet`、`ConnectSheet`、`GuideSheet`、`SettingsSheet`、`sonyCameras.ts`；`scripts/test-camera/sheets/final.mjs`；`docs/screenshots/20-camera-top.png`、`21-camera-read.png`、`22-camera-models.png`、`23-camera-picker.png`、`24-camera-a7v.png`、`25-realdevice-guide.png`、`33-settings.png`；**无固件中心** |
+| PWA/原生 | `vite.config.ts`、`dist/sw.js`、`manifest.webmanifest`；`capacitor.config.ts`、`android/*`、`ios/App/App/Info.plist`、`resources/*`、图标；构建通过（precache 85 项 / 9,532 KiB；JS 614 KB / gzip 199 KB）；`npx cap sync` 已同步最新 `dist`；**Android Debug APK v0.3.0**（`release/Atelier67-v0.3.0-debug.apk`，22.34 MB，versionCode 4，`aapt2`；**Android 16 模拟器 21 项 E2E 通过**，含相册 / MediaStore / 分享 / 全系选择器 / 边框导出 / 暗色系统栏）；**真机未验证、未 release 签名、无 AAB / IPA；iOS 未编译** |
+| 文档 / 测试 | 白皮书、路线图、制作基线、`DESIGN.md`、研究 7 份（设计 2 + 边框 1 + 全系连接 1 + 技术 / 竞品 / 样片 3 + 18 张参考站截图）、`docs/QA.md`、`docs/ARCHITECTURE.md`、`docs/LEGAL.md`、`docs/FEASIBILITY.md`；`docs/screenshots/` 36 张 Web + 24 个 Android 文件 + v0.2.1 / v0.1 基线；13 个 Web Playwright 脚本 + Android raw-CDP E2E；断言较弱、无 CI、无单测 |
 
-**判断**：按「本机完成导入→配方→微调→导出→回存/再编辑；`.cube`/ZIP 可生成；PWA 离线；Android 模拟器可安装运行」已可外部试用；`docs/QA.md` 记录了 Web/PWA 自动化验收与 Android 16 模拟器 19 项 E2E（相册真实写入、MediaStore、Google Photos 相簿、分享、本地导入、持久化、返回键、暗色系统栏）。按「可上架、可真机、可自动回归」尚缺真实手机矩阵、iOS 构建、强断言测试、CI 与合规材料。**P0 不是上线，是获取真实反馈的起点。**
+**判断**：按「本机完成导入→创意外观→微调→导出→回存/再编辑→加边框；`.cube`/ZIP 可生成；PWA 离线；Android 模拟器可安装运行；29 款机型切换」已可外部试用；`docs/QA.md` 记录了 Web/PWA 自动化验收与 Android 16 模拟器 21 项 E2E（相册真实写入、边框导出、MediaStore、Google Photos 相簿、分享、全系选择器、无固件中心、返回键、暗色系统栏）。按「可上架、可真机、可自动回归」尚缺真实手机矩阵、iOS 构建、强断言测试、CI 与合规材料。**P0 不是上线，是获取真实反馈的起点。**
 
-## 3. P1 真机导入
+## 3. P1 全系读片：官方接力 + α6700 内测 + 授权
 
 ### 3.1 目标与范围
 
-a6700（**仅最新固件，当前 2.00**）通过 USB-C / Wi-Fi 直接列卡并下载照片到「我的图库」；连接状态、设备信息、传输进度真实；可取消、重试、重连；复用 EXIF/IndexedDB/调色/导出。P1.0 先 JPEG，HEIF 次之，ARW 可先「原文件 + 预览」；**不含**固件、视频、写机、实时取景（控制列 P1.5）。先做通一条链路（推荐 Android USB），失败可回退读卡器/相册；Mock 保留用于开发，真实与演示状态必须在 UI 区分。
+**P1.0（不依赖 Sony 授权，立刻做）**：注册系统分享目标（Android share intent / iOS Share Extension）接住 CA「共享」；补 CA 2M / 原始设置、`CA_IMAGES`、IEM（RAW→JPEG）的引导与检测；读卡器导入引导；**覆盖全系可导入**，这是“全系”最诚实的兑现方式。
+
+**P1.1（Android α6700 实验性内测）**：α6700（最新固件）通过 Wi-Fi PTP/IP + SSH / USB OTG 直接列卡并下载到「我的图库」；支持主机指纹校验、凭据安全存储、**不要求关闭访问认证**；连接状态、机型 / 固件实测能力、传输进度真实；可取消、重试、重连；复用 EXIF / IndexedDB / 创意外观 / 边框 / 导出。先 JPEG，HEIF 次之，ARW 可先「原文件 + 预览」；**不含固件、写机、视频、实时取景**（控制列 P1.5）。未验证机型 / 固件不显示“已连接”。
+
+**P1.2（Sony Camera Remote Command 授权后扩展）**：企业主体申请 Command 2.02，范围限定「只读照片导入」；确认移动端自研 PTP / SSH、`SDIO_GetContentData` / RemoteTransfer 逐机型支持、分发与保修条款；按已核实机型扩展（α6700 → α7C II / α7 IV → α7R V / α7 V / ZV-E10 → α6600 / α6400 / RX100 VII）；RX10 V / FX5 不承诺；2027 PTP2 风险保留协议替换。SDK 2.02 只做桌面伴随，不作为手机直连方案。
+
+> 详细四档能力、机型分组与 48 条来源见 [sony-multicamera-connectivity.md](research/sony-multicamera-connectivity.md)。下文 3.2–3.6 的 α6700 PTP / USB / 授权流程仍适用，但**不得要求用户关闭访问认证**；固件更新已移出本产品。
 
 ### 3.2 架构与 Capacitor 原生插件接口建议
 
@@ -61,15 +70,15 @@ React UI（现有 Web 内核）
         └─ SdkBridge       可选桌面伴随（P2+）；SDK 仅 PC，不随 App 分发
 ```
 
-接点：`LibraryScreen` 相机胶卷改为可选 `listMedia()`（保留演示 fallback）；`importLocalFiles` 复用为导入入口；`CameraScreen`/`ConnectSheet` 读真实快照；`FirmwareScreen` 不接 P1。凭据入 Keychain/Keystore，日志脱敏，不上传相机数据。
+接点：`LibraryScreen`「相机照片」改为可选 `listMedia()`（保留演示 fallback）；`importLocalFiles` 复用为导入入口；`CameraScreen` / `ConnectSheet` / `CameraPickerSheet` 读真实快照与已核实能力；**无固件模块**；P1.0 先注册系统分享目标接住 CA「共享」。SSH 主机指纹校验、凭据入 Keychain / Keystore，日志脱敏，不上传相机数据；**不要求关闭访问认证**。
 
 ```ts
 type Transport = 'usb' | 'wifi' | 'ble';
 interface SonyCaps {
-  model: string; firmware: string; ptp: 'ptp2' | 'ptp3' | 'unknown';
+  model: string; firmware: string; // 只读兼容性提示，不参与升级
+  ptp: 'ptp2' | 'ptp3' | 'unknown'; auth: 'ssh-required' | 'optional' | 'legacy';
   transports: Transport[]; canList: boolean; canDownload: boolean;
   canControl: boolean; canWriteLook: boolean;
-  remoteFirmware: false | 'unknown' | 'supported';
 }
 interface MediaItem { id: string; kind: 'jpeg' | 'heif' | 'raw' | 'movie'; fileName: string; bytes: number; width?: number; height?: number; capturedAt?: string; }
 interface SonyLink {
@@ -100,10 +109,10 @@ interface SonyLink {
 
 1. **主体**：境内注册企业（营业执照、统一社会信用代码、对公信息、授权代表、联系人）；Command 不对个人开放。
 2. **入口**：索尼中国「[相机遥控工具包](https://www.sonystyle.com.cn/minisite/cross/appcenter/di/camera_remote_toolkit/index.html)」→ [Command](https://www.sonystyle.com.cn/minisite/cross/appcenter/di/camera_remote_toolkit/command.html) / [申请与支持](https://www.sonystyle.com.cn/minisite/cross/appcenter/di/camera_remote_toolkit/support.html) 扫码留资；全球 Command 页的 Mainland China 亦指向该入口。官方 FAQ：免费、可销售应用、个人不可下载。
-3. **首次沟通**：产品（Atelier 67，α6700 专属 Android/iOS）、集成范围（P1 仅列卡/下载；控制/写入另议）、机型与固件（ILCE-6700 / 2.00）、商业模式（Free + Pro 订阅/单包）、地区与量级。
+3. **首次沟通**：产品（Atelier 67，Sony 全系 Android/iOS；先 α6700 内测）、集成范围（**只读照片导入**；控制 / 写入另议）、机型与固件（ILCE-6700 等；**不涉及固件更新**）、移动端自研 PTP + SSH 的许可边界、商业模式（Free + Pro 订阅 / 单包）、地区与量级。
 4. **材料包（建议，以实际要求为准）**：企业资质与简介、产品演示、功能清单与分期、技术与数据流图（本地处理、不上传、不存凭据）、机型与测试计划、安全与隐私说明、合规承诺（不逆向、不拆分/再分发、不绕过认证、不暗示官方、告知保修影响）、商业计划、联系人与时间表。
 5. **签 NDA/许可**：确认移动端自研 PTP 是否被允许、能否随 App 分发、商用/地区/出口管制、宣传审核。
-6. **取资料包**：Command 2.02.00（命令参考、示例、README、许可）；核对 a6700 支持命令、接口、**PTP2 2027 名单**、Remote Firmware Update 是否支持 a6700、Access Authen 要求。
+6. **取资料包**：Command 2.02.00（命令参考、示例、README、许可）；核对 α6700 等目标机型支持命令、接口、`SDIO_GetContentData` / RemoteTransfer、**PTP2 2027 名单**、Access Authen / SSH 要求、移动端分发与保修边界。**不申请、不实现 Remote Firmware Update。**
 7. **合规落地**：律师审阅；应用内非官方声明、保修提示与用户同意、隐私政策；不要求关闭 Access Authen；不把 SDK/参考/示例打包进公开仓库或移动端。
 
 **许可红线**：不逆向、不修改/拆分/再分发 Sony 组件、不绕过保护；不暗示官方/背书；自行支持；告知可能影响保修；遵守出口管制；**不把 SDK 嵌入手机**。**不获批/无回应**：不发布直连，转 Plan B（§10）；SDK 桌面伴随仅在拿到 SDK 且验证价值后考虑。
@@ -140,9 +149,9 @@ interface SonyLink {
 
 合计 **4–6 周 PoC、8–12 周 Beta**；授权周期另计（假设 4–12+ 周，不保证）；第 6 周未过门不进入 Beta。
 
-## 4. P2：固件、BLE 与机内写入（条件触发）
+## 4. P2：BLE 唤醒、机内写入与其他增强（条件触发）
 
-- **固件远程更新：默认 No-Go。** 仅当同时满足：Sony 书面确认 a6700 支持 Command Remote Firmware Update 且许可允许；最新包来源、签名与完整性校验明确；通过断电/断连/低电/高温/回滚与失败恢复评审；法务与客服就绪。即使获批也只做官方固件透传/校验/引导——不自制固件、不写内部存储、不打包 `BODYDATA.DAT` 进 App，保留官方 Creators' App/SD 卡兜底、小范围灰度。未确认前维持版本识别、更新说明、检查清单、官方步骤与可选通知，生产版**不做假进度**（v0.1 原型的升级进度仅为显式标注的 UX 演示，不进入生产）。
+- **固件远程更新：不做（永久移出产品）。** 不打包、不写入、不引导刷机；只保留只读版本兼容性提示。Sony 官方仅支持 Creators' App 或 SD 卡 `BODYDATA.DAT`。
 - **BLE**：配对、唤醒、自动重连与辅助切 Wi-Fi；**不传照片**。Android 补蓝牙/附近设备/网络权限，iOS 用 CoreBluetooth 并完善文案；优先官方公开规范或 Command 能力，私有 GATT 需实机与法律评审；RMT-P1BT 类遥控仅非官方实验，不默认启用。
 - **Creative Look 写入**：仅当 Command/SDK 明确暴露且 a6700 实机验证通过。验收：写入 Custom Look 1–6 或基底成功、读回一致、槽位/PP/Log 冲突处理正确、失败可回滚、保修边界清晰；保留「复制参数 + 手动设置」；不做「已写入」假象；API 不支持则永久维持手动参考。
 - **其他**：HEIC、ARW 原文件/预览、日期/类型筛选、SAF 直接写 SD 卡、英文/繁中、可访问性、opt-in 崩溃/性能监控。
@@ -153,16 +162,17 @@ interface SonyLink {
 - **云（可选）**：只同步配方/LUT 元数据/收藏，默认关闭、单独同意、可导出删除；照片不上云或端到端加密；遵守 PIPL/GDPR/CCPA；不做云相册、不训练模型。
 - **视频 LUT**：先 S-Log3 输入监看/套用/导出 1080p，再 4K；做 S-Gamut3(.Cine)→Rec.709 管理与编码性能；对齐 User1–16/PPLUT 说明；不做剪辑/降噪/多机位。
 - **RAW**：先「原文件 + 内嵌预览」，再评估 LibRaw/WASM 或原生，16-bit 与性能/内存；需求不足不投入。
-- **跨机型**：先 a7C II、a7 IV、FX30 等共享 Creative Look/LUT 体系机型；按机型维护参数表与测试；评估「Atelier 670」；不早于单机型 PMF。
+- **边框市场与创作者**：原创边框模板分享码 / 市场、Pro 模板、本地 Logo、批量；与创意外观 / LUT 同一创作者体系；不使用品牌 Logo / 机身素材。
+- **跨机型**：v0.3 已建立 29 款目录与能力字段；P3 按真实授权与实机结果更新能力矩阵、扩展 Command 覆盖与分机型测试；评估「Atelier 670」；不早于 α6700 内测 PMF。
 - **其他**：桌面伴随（SDK 授权下的控制/取图）、DaVinci/Premiere 插件、B2B（工作室/教育/旅拍）、联名。
 - **不做**：通用修图/剪辑/降噪；云相册；刷机/改固件/插件市场；PowerBox/FTP；照片机内 LUT；AI 生成；社交信息流；硬件/电商。
 
 ## 6. 构建与发布清单
 
-**当前状态与缺口**：`npm run typecheck`、`npm run build` 通过（precache 67 项 / 7,500.74 KiB；JS 600 KB / gzip 193 KB）；`npx cap sync` 已把最新 `dist` 同步到 `android/` 与 `ios/`；Web/PWA 验收见 `docs/QA.md`。**仍缺**：APK/AAB/IPA 与原生编译、真机验收；签名/商店素材/隐私政策/备案；CI。
+**当前状态与缺口**：`npm run typecheck`、`npm run build` 通过（precache 85 项 / 9,532 KiB；JS 614 KB / gzip 199 KB）；`npx cap sync` 已同步最新 `dist`；**Android Debug APK v0.3.0** 已构建并在 Android 16 模拟器 21 项 E2E 通过（见 `docs/QA.md` §2.9）。**仍缺**：真实手机验收、iOS 编译 / IPA、release 签名 / AAB、商店素材 / 隐私政策 / 备案、CI。
 
 - **Web/PWA**：`npm install` → `npm run typecheck` → `npm run build` → `npm run preview`；按 `docs/QA.md` §1/§5 复跑构建、PWA 离线与 PWA 验收；截图见 `docs/screenshots/`；HTTPS 部署；核对 `manifest.webmanifest`、SW 缓存、离线回退；字体/样片本地；隐私政策/协议/客服入口；中国大陆自建站需 ICP 备案；清理测试文案。
-- **Android**：JDK 21、Android Studio/SDK 36、Gradle 8.14.3、AGP 8.13；`minSdk 24`、`target/compileSdk 36`、`applicationId studio.atelier67.app`、`versionName 0.1.0`（`android/variables.gradle`、`app/build.gradle`）。流程：`npm run build` → `npx cap sync android` → `npx cap open android` 或 `cd android && ./gradlew assembleDebug` / `bundleRelease`；图标在 `resources/`、`mipmap-*`（可用 `npx capacitor-assets generate` 重建）。Release keystore 不入库；复核 `usesCleartextTraffic`（当前 `true`，Release 建议收紧）；当前仅 `INTERNET` + 可选 `android.hardware.usb.host`，P1 补 USB/网络、P2 补蓝牙/附近设备/本地网络并同步隐私与商店声明；原生库注意 16KB page size。商店：图标/截图/隐私 URL/数据安全/分级/客服；Google Play Billing；中国区需软著、App 备案、隐私合规；新个人账号可能需封闭测试（以官方为准）。
+- **Android**：JDK 21、Android SDK 36、Gradle 8.14.3、AGP 8.13；`minSdk 24`、`target/compileSdk 36`、`applicationId studio.atelier67.app`、`versionName 0.3.0` / `versionCode 4`（`android/variables.gradle`、`app/build.gradle`）。流程：`scripts/build-android.ps1` 或 `npx cap sync android` → `cd android && ./gradlew assembleDebug`；图标在 `resources/`（`npx capacitor-assets generate` 重建）。Release keystore 不入库；复核 `usesCleartextTraffic`（当前 `true`，Release 建议收紧）；当前仅 `INTERNET` / `VIBRATE` 等基础权限，P1/P2 按需补 USB / 蓝牙 / 附近设备 / 本地网络并同步隐私与商店声明；原生库注意 16KB page size。商店：图标/截图/隐私 URL/数据安全/分级/客服；Google Play Billing；中国区需软著、App 备案、隐私合规。
 - **iOS**：macOS + Xcode（本机 Windows，无 `xcodebuild`）；部署 iOS 15.0；Bundle ID `studio.atelier67.app`；SPM 结构。流程：`npm run build` → `npx cap sync ios` → `npx cap open ios`；签名、Archive、TestFlight；补 Privacy Manifest 与隐私标签（当前无采集，Beta 埋点须更新）。`Info.plist` 已有相册、本地网络、蓝牙用途文案与 `ITSAppUsesNonExemptEncryption=false`；按需补 `NSBonjourServices`、后台说明；热点加入用系统引导或评估 NEHotspotConfiguration；触发时说明权限。商店：元数据/截图/视频/隐私政策/支持 URL；非官方声明与审核备注；StoreKit 2 订阅组、恢复购买、续订/退款；如开账号提供删除。
 - **商店合规**：ICP/App 备案、软著；隐私政策/用户协议；权限最小化说明；IAP 与自动续订；Sony 非官方声明与商标指示性使用（不用其 logo、不暗示合作）；UGC 审核（如开市场）；审核账号/视频；出口合规。当前均未完成。
 - **发布必查**：`dist` 与 `android/.../assets/public`、`ios/App/App/public` 哈希一致（当前已同步，发布前复查）；P0 关键路径回归；隐私/客服可达；商店素材无 Sony logo/官方暗示；版本号与更新日志一致；回滚/下架预案。
@@ -182,10 +192,10 @@ interface SonyLink {
 | T7 | BLE（P2） | 配对、唤醒、重连；确认不传图 | 配对/唤醒可用；不出现「BLE 已连=照片通道已连」 |
 | T8 | 相机侧 LUT | 17/33 点写卡 → User1–16；PPLUT1–4；Display/Embed；63 字符名；照片无 LUT | 与 Sony 帮助指南一致；无照片 LUT 假象 |
 | T9 | 相机侧 Look（P2） | 10 种 Look、8 参数、6 个 Custom Look；对照 12 配方参考 | 记录偏差，决定校准或改文案 |
-| T10 | 固件（只读） | 版本/说明/官方链接；**不写入** | 与官网一致；演示升级只改本地 |
+| T10 | 固件（只读） | 版本仅作兼容性提示；**不提供 App 内升级 / 不写入** | 与官网一致；无任何固件 CTA |
 | T11 | 边界 | 低电、过热、Creators' App 冲突、PC Remote 切换、PTP2/3 差异、卡满 | 提示明确与可回退；不损坏数据 |
 
-**步骤**：记构建号/设备/OS/FW/链路/文件数 → 相机设置（PC Remote、Wi-Fi Direct、Access Authen、时间）→ 连接/权限 → 列卡 → 下载 20 张（中途取消一次）→ 校验数量/大小/hash/EXIF/方向 → 入图库、调色、导出、回存 → 断开/锁屏/后台/重连/杀 App → 记耗时、失败点、电量与温度 → 导出脱敏日志。**记录**：日期、测试人、构建号、平台/OS、FW、链路、用例、文件、结果、耗时、错误、附件；建议存 `docs/qa/`（未建立）。LUT/固件按 T8/T10 单记；如需参考第三方 Access Authen 设置，仅限内部实验并记录风险。
+**步骤**：记构建号/设备/OS/FW/链路/文件数 → 相机设置（PC Remote、Wi-Fi Direct、Access Authen / SSH、时间）→ 连接/权限 → 列卡 → 下载 20 张（中途取消一次）→ 校验数量/大小/hash/EXIF/方向 → 入图库、调色、导出、回存 → 断开/锁屏/后台/重连/杀 App → 记耗时、失败点、电量与温度 → 导出脱敏日志。**记录**：日期、测试人、构建号、平台/OS、FW、链路、用例、文件、结果、耗时、错误、附件；建议存 `docs/qa/`（未建立）。LUT 按 T8 单记；固件只记录兼容性提示，不做升级测试；如需参考第三方 Access Authen 设置，仅限内部实验并记录风险（**不得将关闭认证作为产品步骤**）。
 
 ## 8. 风险登记
 
@@ -215,7 +225,7 @@ interface SonyLink {
 | M0 P0 冻结 | 0–2 周（至 2027-01-10） | 补全尺寸分享与重装引导；补引擎单测与 E2E；复核 Sony 官方口径与机内参考；访谈 8–12 人；商标检索与隐私初稿 | 关键路径可回归；访谈有结论 |
 | M1 授权 + PoC | 第 2–6 周（至 2027-02-07） | 留资/许可；`SonyLink` + Mock；Android USB、iOS ImageCaptureCore；协议路线 | G1、G2 通过 |
 | M2 Beta | 第 7–12 周（至 2027-03-21） | 至少一条链路集成、错误/权限/引导、20–50 人 Beta、测试报告 | G3 通过；验收达标 |
-| M3 P2 | 第 12–20 周（至 2027-05 中） | 固件（如确认）、BLE、Creative Look 写入（如支持） | 条件门通过，否则不做 |
+| M3 P2 | 授权后 / PMF 后 | BLE 唤醒、Creative Look 写入（如支持）、边框市场 / 批量；**固件不做** | 条件门通过，否则不做 |
 | M4 P3 | PMF 后（2027 H2 起） | 市场、云、视频 LUT、RAW、跨机型 | G5/G6 通过 |
 
 **团队**：最小 2–3 人（1 全栈/前端、1 移动原生 Android 先行、0.5 产品/设计/内容；QA/法务/财务外聘；Sony 对接 0.2；iOS 与 P2 延后）。推荐 4–5 人（加 iOS、QA、内容/创作者运营、法务合规）。**关键能力**：Android USB Host/PTP、iOS Network.framework/ImageCaptureCore、BLE、色彩管理与性能、合规与创作者运营。**预算项**（不给金额）：设备（a6700、镜头、SD 卡、测试机）、Apple/Google 开发者账号、云与构建、商标注册、法务、内容/样片、创作者预付/分成、支付渠道与税务。**不要先买量**，先验证导入与付费。
@@ -228,9 +238,9 @@ interface SonyLink {
 | G1 授权 | 第 4–6 周 | Sony 是否受理、允许移动端实现、PTP 路线明确？ | 进入许可/资料流程；自研边界明确；PTP2 风险可管理 | 转 Plan B；不发布直连；继续谈 |
 | G2 技术 PoC | 第 6 周 | 一条链路能否在 FW 2.00 上稳定导入？ | 20+ JPEG ≥95%（建议阈值）、无崩溃、无伪连接、无丢图；路线确定 | 延 2 周或降级单平台；仍不过则 Plan B |
 | G3 Beta 发布 | 第 12 周 | 能否负责任地交给用户？ | 验收达标；许可/法务/隐私/商店材料就绪；报告与回退方案完成 | 继续内测；不公开 |
-| G4 固件升级 | 第 12–20 周 | 是否具备远程固件条件？ | Sony 书面确认 + 安全评审 + 失败恢复 | 永久 No-Go；仅官方引导 |
+| G4 授权扩展 | 第 12–20 周 | Command 授权是否覆盖更多机型且允许移动端实现？ | 书面许可 + α6700 内测达标 + 安全 / 分发 / 保修边界明确 | 维持 CA / IEM 接力 + α6700 内测，不扩展未授权机型 |
 | G5 创作者市场 | PMF 后 | 是否开放交易？ | WEW/留存/导出达标；10+ 创作者；IAP/分账/审核/法务就绪 | 先邀请制免费/联名，不开放交易 |
-| G6 跨机型 | PMF 后 | 是否复制到其他机型？ | 单机型达标；内容与支持可复制；单位经济成立 | 继续聚焦 a6700 |
+| G6 全系读片扩展 | 授权后 / PMF 后 | 是否扩展 Command 直连机型？ | 已核实机型矩阵 + 实机达标 + 内容与支持可复制；单位经济成立 | 维持官方接力 + 已核实机型；不承诺全系直连 |
 
 **Plan B**：不发布未授权直连；P0 深化为「本地导入 + HEIC/预览 + 水印/边框 + 配方内容 + SD 卡包/指南 + 创作者预售/联名（Web 先行）」，用免费/Pro 验证付费意愿；保持与 Sony 的许可沟通，条件成熟再启动 P1。
 

@@ -4,10 +4,8 @@ import {
   BatteryCharging,
   Bluetooth,
   Check,
-  CircleAlert,
   Info,
   LoaderCircle,
-  MonitorSmartphone,
   Radio,
   ShieldCheck,
   Usb,
@@ -15,6 +13,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { Sheet } from '../../components/Sheet';
+import { SONY_CAMERAS } from '../../data/sonyCameras';
 import { haptic } from '../../native/bridge';
 import { useAppStore } from '../../store/useAppStore';
 import { useUiStore } from '../../store/useUiStore';
@@ -39,166 +38,169 @@ interface MethodConfig {
   note?: { tone: 'default' | 'warn'; icon: React.ReactNode; text: React.ReactNode };
 }
 
-const METHOD_META: Record<Transport, MethodConfig> = {
-  wifi: {
-    title: 'Wi-Fi 直连',
-    en: 'Wi-Fi Direct · PC Remote',
-    icon: Wifi,
-    role: '照片导入 · 相机控制',
-    desc: '让手机加入 α6700 的 Wi-Fi Direct 热点，通过 PC Remote 的 PTP/IP 会话取图与控制。适合无线导入与移动工作流；连接稳定时体验最好。',
-    connectedLabel: '已连接 · Wi-Fi Direct',
-    disconnectedLabel: '未连接',
-    connectAction: '模拟连接 Wi-Fi',
-    disconnectAction: '断开 Wi-Fi',
-    toastConnect: '已连接演示相机 · Wi-Fi Direct',
-    toastDisconnect: '已断开 Wi-Fi 连接',
-    details: [
-      { label: 'SSID', value: 'DIRECT-8kP7:ILCE-6700' },
-      { label: '相机 IP', value: '192.168.122.1' },
-      { label: 'PTP/IP 端口', value: '15740' },
-      { label: '信号', value: '强 · 演示值' },
-    ],
-    steps: [
-      {
-        title: '在 α6700 上开启 PC Remote',
-        body: (
+function buildMethodMeta(cameraName: string, model: string, ssid: string, ip: string, sshRequired: boolean): Record<Transport, MethodConfig> {
+  return {
+    wifi: {
+      title: 'Wi-Fi 直连',
+      en: 'Wi-Fi Direct · PC Remote',
+      icon: Wifi,
+      role: '读取相机照片 · 无线工作流',
+      desc: `让手机加入 ${cameraName} 的 Wi-Fi Direct 热点或同一网络，通过 PC Remote 的 PTP/IP 会话读取相机里已拍的照片。适合无线取片；大批量 RAW / 视频建议使用 USB-C 或读卡器。`,
+      connectedLabel: '已连接 · Wi-Fi Direct',
+      disconnectedLabel: '未连接',
+      connectAction: '模拟连接 Wi-Fi',
+      disconnectAction: '断开 Wi-Fi',
+      toastConnect: '已连接演示相机 · Wi-Fi Direct',
+      toastDisconnect: '已断开 Wi-Fi 连接',
+      details: [
+        { label: 'SSID', value: ssid },
+        { label: '相机 IP', value: ip },
+        { label: 'PTP/IP 端口', value: '15740' },
+        { label: '信号', value: '强 · 演示值' },
+      ],
+      steps: [
+        {
+          title: `在 ${cameraName} 上开启 PC Remote`,
+          body: (
+            <>
+              <code>MENU</code> → 网络 → Cnct./PC Remote → PC Remote Function → <b>PC Remote: 开</b>。不同机型菜单名称可能略有差异，以相机实际菜单为准。
+            </>
+          ),
+        },
+        {
+          title: '查看 Wi-Fi Direct 信息',
+          body: (
+            <>
+              <code>MENU</code> → 网络 → Cnct./PC Remote → Wi-Fi Direct Info，记录 SSID 与密码。相机与手机不要同时被 Creators&apos; App 占用。
+            </>
+          ),
+        },
+        {
+          title: '手机加入相机热点',
+          body: <>在手机系统 Wi-Fi 中选择 {ssid} 并输入密码；保持相机开机。</>,
+        },
+        {
+          title: '建立 PTP/IP 会话',
+          body: (
+            <>
+              若相机开启「访问认证」，PTP/IP 需经 SSH（TCP 22）隧道；α7 V / α7R VI / RX10 V 为<b>强制 SSH（无 Off）</b>，本 App 不会要求用户关闭认证。需要经过实机验证的原生实现或 Sony Camera Remote Command 企业授权；当前演示不访问真实相机。
+            </>
+          ),
+        },
+      ],
+      note: {
+        tone: 'default',
+        icon: <Info size={14} />,
+        text: (
           <>
-            <code>MENU</code> → 网络 → Cnct./PC Remote → PC Remote Function → <b>PC Remote: 开</b>。
+            {sshRequired ? '该机型开启访问认证后强制使用 SSH；' : '访问认证可在相机菜单开关；'}
+            旧版 Camera Remote API 已于 2020-12 停止支持，仅适合老机存量 PoC。更现实的官方路径是 Creators&apos; App 接力：相机 → 官方 App → 共享 / 相册 → 本 App 导入。
           </>
         ),
       },
-      {
-        title: '查看 Wi-Fi Direct 信息',
-        body: (
-          <>
-            <code>MENU</code> → 网络 → Cnct./PC Remote → Wi-Fi Direct Info，记录 SSID 与密码。相机与手机不要同时连接 Creators&apos; App。
-          </>
-        ),
-      },
-      {
-        title: '手机加入相机热点',
-        body: <>在手机系统 Wi-Fi 中选择 DIRECT-xxxx:ILCE-6700 并输入密码；保持相机开机。</>,
-      },
-      {
-        title: '建立 PTP/IP 会话',
-        body: (
-          <>
-            授权 SDK / Command 按 Sony 规范处理访问认证；PTP/IP 端口为 TCP 15740。需要 <b>Camera Remote Command 企业授权</b> 或经过实机验证的原生实现，当前演示不访问真实相机。
-          </>
-        ),
-      },
-    ],
-    note: {
-      tone: 'default',
-      icon: <Info size={14} />,
-      text: (
-        <>
-          a6700 没有可用的旧版 Camera Remote API / ScalarWebAPI 路径（第三方报告）。现代方案是 PC Remote + PTP/IP；无线取图速率受信号影响，大批量 RAW / 视频建议使用 USB-C 或读卡器。
-        </>
-      ),
     },
-  },
-  usb: {
-    title: 'USB-C 数据线',
-    en: 'USB-C · Wired',
-    icon: Usb,
-    role: '高速导入 · 固件 · 最稳定',
-    desc: '使用支持数据传输的 USB-C 线连接手机与相机，配合 PC Remote（PTP）或 MTP 访问媒体。对大量照片、RAW 与固件包来说，这是最稳的通道。',
-    connectedLabel: '已连接 · USB-C 高速',
-    disconnectedLabel: '未连接',
-    connectAction: '模拟连接 USB-C',
-    disconnectAction: '断开 USB-C',
-    toastConnect: '已连接演示相机 · USB-C 高速',
-    toastDisconnect: '已断开 USB-C 连接',
-    details: [
-      { label: '模式', value: 'PC Remote（PTP）' },
-      { label: '演示速率', value: '38 MB/s' },
-      { label: '传输', value: 'JPG / RAW / 固件包' },
-      { label: '充电', value: '仅关机时 PD 充电' },
-    ],
-    steps: [
-      {
-        title: '准备数据线',
-        body: <>使用支持数据传输的 USB-C 线（不是仅充电线）；必要时使用 USB-C 转接头连接手机。</>,
-      },
-      {
-        title: '选择 USB 连接模式',
-        body: (
+    usb: {
+      title: 'USB-C 数据线',
+      en: 'USB-C · Wired',
+      icon: Usb,
+      role: '高速导入 · 备用通道',
+      desc: '使用支持数据传输的 USB-C 线连接手机与相机，配合 PC Remote（PTP）或 MTP 访问媒体；对大量照片与 RAW 来说，这是最稳的通道。',
+      connectedLabel: '已连接 · USB-C 高速',
+      disconnectedLabel: '未连接',
+      connectAction: '模拟连接 USB-C',
+      disconnectAction: '断开 USB-C',
+      toastConnect: '已连接演示相机 · USB-C 高速',
+      toastDisconnect: '已断开 USB-C 连接',
+      details: [
+        { label: '模式', value: 'PC Remote（PTP）' },
+        { label: '演示速率', value: '38 MB/s' },
+        { label: '传输', value: 'JPG / RAW（HEIF 视支持）' },
+        { label: '充电', value: '仅关机时 PD 充电' },
+      ],
+      steps: [
+        {
+          title: '准备数据线',
+          body: <>使用支持数据传输的 USB-C 线（不是仅充电线）；必要时使用 USB-C 转接头连接手机。</>,
+        },
+        {
+          title: '选择 USB 连接模式',
+          body: (
+            <>
+              相机 <code>MENU</code> → 设置 → USB → USB Connection Mode：PC Remote 用于控制/取图；Mass Storage / MTP 用于文件访问。按原生方案选择。
+            </>
+          ),
+        },
+        {
+          title: '允许访问',
+          body: <>Android 需允许 USB 访问；iOS 需支持 USB 主机并让 App 保持前台。当前演示不访问真实 USB 设备。</>,
+        },
+        {
+          title: '导入照片',
+          body: <>连接建立后可多选导入原图。本 App 不提供固件升级；固件请使用 Sony 官方 Creators&apos; App 或 SD 卡方式。</>,
+        },
+      ],
+      note: {
+        tone: 'warn',
+        icon: <BatteryCharging size={14} />,
+        text: (
           <>
-            相机 <code>MENU</code> → 设置 → USB → USB Connection Mode：PC Remote 用于控制/取图；Mass Storage / MTP 用于文件访问。按原生方案选择。
+            USB PD 充电只在相机关机时生效；开机连接通常只供电、不充电池。不要把它当作「边拍边充」方案，也不要在 App 内尝试刷写固件。
           </>
         ),
       },
-      {
-        title: '允许访问',
-        body: <>Android 需允许 USB 访问；iOS 需支持 USB 主机并让 app 保持前台。当前演示不访问真实 USB 设备。</>,
-      },
-      {
-        title: '导入或升级',
-        body: <>连接建立后可多选导入原图。固件升级仍建议优先使用官方 Creators&apos; App 或 SD 卡方式。</>,
-      },
-    ],
-    note: {
-      tone: 'warn',
-      icon: <BatteryCharging size={14} />,
-      text: (
-        <>
-          USB PD 充电只在相机关机时生效；开机连接通常只供电、不充电池。不要把它当作「边拍边充」方案；升级前请确认电池电量 &gt; 51%。
-        </>
-      ),
     },
-  },
-  ble: {
-    title: '蓝牙 BLE',
-    en: 'Bluetooth · Pairing & Wake',
-    icon: Bluetooth,
-    role: '配对 · 唤醒 · 自动重连',
-    desc: 'a6700 的蓝牙用于手机配对、定位与时间同步、相机唤醒，以及自动切换到 Wi-Fi；也支持蓝牙遥控器。它不传输照片——照片与视频仍走 Wi-Fi Direct 或 USB-C。',
-    connectedLabel: '已配对 · ILCE-6700',
-    disconnectedLabel: '未配对',
-    connectAction: '扫描并配对',
-    disconnectAction: '解除配对',
-    toastConnect: '已配对 ILCE-6700 · 蓝牙用于配对与唤醒',
-    toastDisconnect: '已解除蓝牙配对',
-    details: [
-      { label: '设备', value: 'ILCE-6700' },
-      { label: '用途', value: '配对 / 唤醒 / 切换 Wi-Fi' },
-      { label: '媒体传输', value: '不支持 · 请用 Wi-Fi / USB' },
-      { label: '遥控', value: '支持蓝牙遥控器' },
-    ],
-    steps: [
-      {
-        title: '打开相机蓝牙',
-        body: (
+    ble: {
+      title: '蓝牙 BLE',
+      en: 'Bluetooth · Pairing & Wake',
+      icon: Bluetooth,
+      role: '配对 · 唤醒 · 切换 Wi-Fi',
+      desc: `${cameraName} 的蓝牙用于手机配对、定位与时间同步、相机唤醒，以及自动切换到 Wi-Fi；也支持蓝牙遥控器。它不传输照片——照片仍走 Wi-Fi Direct、USB-C 或读卡器。`,
+      connectedLabel: `已配对 · ${model}`,
+      disconnectedLabel: '未配对',
+      connectAction: '扫描并配对',
+      disconnectAction: '解除配对',
+      toastConnect: `已配对 ${model} · 蓝牙用于配对与唤醒`,
+      toastDisconnect: '已解除蓝牙配对',
+      details: [
+        { label: '设备', value: model },
+        { label: '用途', value: '配对 / 唤醒 / 切换 Wi-Fi' },
+        { label: '媒体传输', value: '不支持 · 请用 Wi-Fi / USB' },
+        { label: '遥控', value: '支持蓝牙遥控器' },
+      ],
+      steps: [
+        {
+          title: '打开相机蓝牙',
+          body: (
+            <>
+              相机 <code>MENU</code> → 网络 → Bluetooth → Bluetooth 功能: 开；在手机系统蓝牙中配对 {model}。
+            </>
+          ),
+        },
+        {
+          title: '配对与授权',
+          body: <>首次配对可能需要确认相机屏幕上的提示；配对后可在系统蓝牙中看到 {model}。</>,
+        },
+        {
+          title: '用于唤醒与切换',
+          body: <>蓝牙配对后可辅助唤醒相机与自动切换 Wi-Fi；相机读取仍需等待 Wi-Fi Direct 或 USB-C 通道建立。</>,
+        },
+        {
+          title: '照片不通过蓝牙',
+          body: <>BLE 带宽不适合媒体文件；本 App 中蓝牙仅表示「配对 / 唤醒」状态，不会把它当作传输连接。</>,
+        },
+      ],
+      note: {
+        tone: 'default',
+        icon: <Info size={14} />,
+        text: (
           <>
-            相机 <code>MENU</code> → 网络 → Bluetooth → Bluetooth 功能: 开；在手机系统蓝牙中配对 ILCE-6700。
+            第三方 App 通过 BLE 完成配对 / 唤醒 / 自动重连，需要按机型实机验证；Sony 的 Bluetooth Rmt Ctrl 主要面向遥控器。当前演示为模拟配对。
           </>
         ),
       },
-      {
-        title: '配对与授权',
-        body: <>首次配对可能需要确认相机屏幕上的提示；配对后可在系统蓝牙中看到 ILCE-6700。</>,
-      },
-      {
-        title: '用于唤醒与切换',
-        body: <>蓝牙配对后可辅助唤醒相机与自动切换 Wi-Fi；照片导入仍需等待 Wi-Fi Direct 或 USB-C 通道建立。</>,
-      },
-      {
-        title: '照片不通过蓝牙',
-        body: <>BLE 带宽不适合媒体文件；本 app 中蓝牙仅表示「配对 / 唤醒」状态，不会把它当作传输连接。</>,
-      },
-    ],
-    note: {
-      tone: 'default',
-      icon: <Info size={14} />,
-      text: (
-        <>
-          第三方 app 通过 BLE 完成配对/凭据分发与自动重连，需要在 a6700 实机上验证；Sony 的 Bluetooth Rmt Ctrl 主要面向遥控器。当前演示为模拟配对。
-        </>
-      ),
     },
-  },
-};
+  };
+}
 
 export function ConnectSheet({ method, onClose }: { method: Transport; onClose: () => void }) {
   const device = useAppStore((s) => s.device);
@@ -207,7 +209,9 @@ export function ConnectSheet({ method, onClose }: { method: Transport; onClose: 
   const pushToast = useUiStore((s) => s.pushToast);
   const [busy, setBusy] = useState(false);
 
-  const cfg = METHOD_META[method];
+  const camera = SONY_CAMERAS.find((c) => c.id === device.cameraId) ?? SONY_CAMERAS[0];
+  const meta = buildMethodMeta(camera.name, camera.model, device.ssid, device.ip, camera.ssh === 'required');
+  const cfg = meta[method];
   const connected = method === 'wifi' ? device.wifi : method === 'usb' ? device.usb : device.ble;
   const Icon = cfg.icon;
 
@@ -231,7 +235,7 @@ export function ConnectSheet({ method, onClose }: { method: Transport; onClose: 
   return (
     <Sheet
       title={cfg.title}
-      subtitle={cfg.en}
+      subtitle={`${cfg.en} · ${camera.name}`}
       onClose={onClose}
       footer={
         connected ? (
@@ -250,7 +254,7 @@ export function ConnectSheet({ method, onClose }: { method: Transport; onClose: 
             </button>
             <button type="button" className="btn btn-accent" style={{ flex: 1 }} onClick={() => void toggle()} disabled={busy}>
               {busy ? <LoaderCircle size={15} className="spin" /> : <Icon size={15} />}
-              {busy ? (method === 'ble' ? '正在扫描 ILCE-6700…' : '正在建立连接…') : cfg.connectAction}
+              {busy ? (method === 'ble' ? `正在扫描 ${camera.name}…` : '正在建立连接…') : cfg.connectAction}
             </button>
           </>
         )
@@ -285,7 +289,7 @@ export function ConnectSheet({ method, onClose }: { method: Transport; onClose: 
 
         <div className="connect-section">
           <div className="connect-section-title">
-            <span className="mono">ON YOUR α6700</span>
+            <span className="mono">ON YOUR {camera.name}</span>
             <h3>相机端设置</h3>
           </div>
           <div className="connect-steps">
@@ -315,7 +319,7 @@ export function ConnectSheet({ method, onClose }: { method: Transport; onClose: 
           <span className="guide-mini-copy">
             <span className="guide-mini-eyebrow mono">REAL DEVICE STATUS</span>
             <span className="guide-mini-title">演示连接不会访问真实相机</span>
-            <span className="guide-mini-desc">哪些今天就能用、真机直连需要什么授权与原生插件，都在这里写清楚。</span>
+            <span className="guide-mini-desc">哪些今天就能用、无线直连如何按机型分层、强制 SSH 怎么处理，都写在这里。</span>
           </span>
           <ArrowUpRight size={17} className="guide-mini-arrow" />
         </button>
@@ -323,7 +327,7 @@ export function ConnectSheet({ method, onClose }: { method: Transport; onClose: 
         <div className="connect-fineprint">
           <Radio size={12} />
           <span>
-            当前为演示构建：连接状态仅保存在本机，不会发起真实网络或 USB 会话。真机接入需在原生壳中实现，并遵循 Sony 的授权与安全要求。
+            当前为演示构建：连接状态仅保存在本机，不会发起真实网络或 USB 会话。真机接入需在原生壳中实现，并遵循 Sony 的授权与安全要求；强制 SSH 机型不得要求用户关闭访问认证。
           </span>
         </div>
       </div>

@@ -125,13 +125,13 @@ export function RecipeSheet({ recipeId, onClose }: { recipeId: string; onClose: 
             </span>
           ))}
           <span className="pill pill-vermilion-soft">LUT + 颗粒 + 暗角</span>
-          <span className="pill pill-outline">α6700 机内参考</span>
+          <span className="pill pill-outline">机内 Creative Look 参考</span>
         </div>
 
         <section className="rs-section">
           <div className="rs-section-head">
             <div>
-              <h3 className="rs-section-title">在 α6700 里复刻</h3>
+              <h3 className="rs-section-title">在相机里复刻</h3>
             </div>
             <button type="button" className="btn btn-ghost btn-xs rs-copy" onClick={() => void handleCopy()}>
               <Copy size={12} /> 复制参数
@@ -173,8 +173,8 @@ export function RecipeSheet({ recipeId, onClose }: { recipeId: string; onClose: 
             </div>
           </div>
           <p className="rs-note">
-            <Info size={12} /> 机内参数是「观感映射」，不是精确的 LUT 等价。a6700 提供 10 种内置 Creative Look 与 6
-            个 Custom Look 槽位；Sony 官方 15 款免费配方可在 Creators&apos; App 中导入 Custom Look。以相机实际菜单与固件为准。
+            <Info size={12} /> 机内参数是「观感映射」，不是精确的 LUT 等价。Creative Look 仅部分机型支持（α7S III
+            之后的新菜单机型多为 10–12 种基础 Look + Custom Look 槽位；老机型为「创意风格」）。不同机型菜单与项数不同，以相机实际菜单与固件为准。
           </p>
         </section>
 
@@ -202,8 +202,8 @@ export function RecipeSheet({ recipeId, onClose }: { recipeId: string; onClose: 
                 <strong>下载 .cube / 装进相机</strong>
                 <p>
                   下载的 .cube 可用于其他调色软件；也可打包放进 SD 卡{' '}
-                  <code>/Private/Sony/PRO/LUT</code>，在 α6700 中注册为 User1–User16，用于 S-Log3 视频监看或
-                  PPLUT1–PPLUT4 烧录。
+                  <code>/Private/Sony/PRO/LUT</code>，在支持用户 LUT 的机型中注册为 User1–User16，用于 S-Log3
+                  视频监看或 PPLUT1–PPLUT4 烧录（并非所有机型都提供用户 LUT）。
                 </p>
               </div>
             </div>
@@ -213,7 +213,7 @@ export function RecipeSheet({ recipeId, onClose }: { recipeId: string; onClose: 
               </span>
               <div>
                 <strong>关于照片与 LUT 的边界</strong>
-                <p>α6700 不支持把用户 LUT 直接烧进照片；照片风格请在 Atelier 67 中套用配方后导出。这是目前最诚实、也最稳定的出片方式。</p>
+                <p>照片不支持机内 LUT；照片风格请在 Atelier 67 中套用创意外观后导出。这是目前最诚实、也最稳定的出片方式。</p>
               </div>
             </div>
           </div>
@@ -227,7 +227,7 @@ export function RecipeSheet({ recipeId, onClose }: { recipeId: string; onClose: 
             </span>
             <span className="guide-mini-copy">
               <span className="guide-mini-eyebrow mono">SD CARD GUIDE</span>
-              <span className="guide-mini-title">查看把 LUT 装进 α6700 的完整步骤</span>
+              <span className="guide-mini-title">查看把 LUT 装进相机的完整步骤</span>
               <span className="guide-mini-desc">路径、命名规则、User1–User16 与 PPLUT 的区别。</span>
             </span>
             <ArrowUpRight size={17} className="guide-mini-arrow" />

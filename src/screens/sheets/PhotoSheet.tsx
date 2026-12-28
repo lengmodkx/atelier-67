@@ -4,6 +4,7 @@ import {
   CalendarDays,
   Check,
   Download,
+  Frame as FrameIcon,
   Image as ImageIcon,
   MapPin,
   Pencil,
@@ -18,6 +19,7 @@ import {
   resolveItemDisplaySrc,
   resolvePhotoOriginalSrc,
 } from '../../data/library';
+import { friendlyCameraName } from '../../data/cameraNames';
 import { fetchBlob, haptic, saveImageToDevice, shareBlobFile } from '../../native/bridge';
 import { useAppStore } from '../../store/useAppStore';
 import { useUiStore } from '../../store/useUiStore';
@@ -30,6 +32,7 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
   const touchLastRecipe = useAppStore((s) => s.touchLastRecipe);
   const removeLibraryItem = useAppStore((s) => s.removeLibraryItem);
   const openEditor = useUiStore((s) => s.openEditor);
+  const openFrame = useUiStore((s) => s.openFrame);
   const pushToast = useUiStore((s) => s.pushToast);
 
   const [confirming, setConfirming] = useState(false);
@@ -73,6 +76,12 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
       touchLastRecipe(lastRecipeId);
       openEditor({ sourceRef: { kind: 'library', itemId: item.id }, recipeId: lastRecipeId });
     }
+  };
+
+  const startFrame = () => {
+    void haptic('medium');
+    onClose();
+    openFrame({ itemId: item.id });
   };
 
   const exportImage = async () => {
@@ -123,7 +132,7 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
           ? `已调色作品 · ${item.edit.label}`
           : item.source === 'local'
             ? '本地导入 · 原片'
-            : '相机原片 · 来自 α6700'
+            : `相机原片 · 来自 ${meta?.camera ? friendlyCameraName(meta.camera) : 'Sony 相机'}`
       }
       onClose={onClose}
       footer={
@@ -189,6 +198,17 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
           </span>
         </div>
 
+        <button type="button" className="ps-frame-entry" onClick={startFrame}>
+          <span className="ps-fe-icon">
+            <FrameIcon size={16} strokeWidth={1.7} />
+          </span>
+          <span className="ps-fe-copy">
+            <b>给这张照片加边框</b>
+            <em>相机参数 · 留白 / 纸张 / 印章 · 自定义模板</em>
+          </span>
+          <ArrowUpRight size={15} />
+        </button>
+
         {isEdit ? (
           <div className="ps-edit-card">
             <div className="ps-edit-head">
@@ -221,7 +241,7 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
             <p className="ps-edit-hint">
               {editOriginalInLibrary
                 ? '原片仍保存在我的图库中；「继续调整」会基于原片与这组参数重新渲染，不会覆盖原片。已导出的文件在手机相册或下载目录中。'
-                : '原片仍在演示相机胶卷中；「继续调整」会基于原片与这组参数重新渲染，不会覆盖原片。已导出的文件在手机相册或下载目录中。'}
+                : '原片仍在演示相机中；「继续调整」会基于原片与这组参数重新渲染，不会覆盖原片。已导出的文件在手机相册或下载目录中。'}
             </p>
           </div>
         ) : null}
@@ -286,7 +306,7 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
                   ? '移除后无法在 app 内再次编辑；已导出到手机相册或下载目录的文件不受影响。'
                   : editedCount > 0
                     ? `这张原片关联 ${editedCount} 件已调色作品；移除原片会同时移除这些作品。已导出到手机的文件不受影响。`
-                    : '移除后可在相机胶卷中重新导入；本地导入的照片需要重新选择文件。此操作不可撤销。'}
+                    : '移除后可在「读取相机照片」中重新导入；本地导入的照片需要重新选择文件。此操作不可撤销。'}
               </p>
             </div>
           </div>

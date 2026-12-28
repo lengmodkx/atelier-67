@@ -10,6 +10,7 @@ import { initNativeChrome, onNativeBack, setEditorChrome } from './native/bridge
 import { CameraScreen } from './screens/CameraScreen';
 import { ColorScreen } from './screens/ColorScreen';
 import { EditorScreen } from './screens/EditorScreen';
+import { FrameScreen } from './screens/FrameScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { LibraryScreen } from './screens/LibraryScreen';
 import { useAppStore } from './store/useAppStore';
@@ -22,7 +23,7 @@ function BootSplash() {
       <div className="boot-word">
         Atelier <em>67</em>
       </div>
-      <div className="boot-sub">A PRIVATE DARKROOM FOR α6700</div>
+      <div className="boot-sub">A PRIVATE DARKROOM FOR SONY CAMERAS</div>
       <div className="boot-line">
         <span />
       </div>
@@ -108,6 +109,7 @@ function AppContent({ showChrome }: { showChrome: boolean }) {
           <>
             {tab === 'home' ? <HomeScreen /> : null}
             {tab === 'color' ? <ColorScreen /> : null}
+            {tab === 'frame' ? <FrameScreen /> : null}
             {tab === 'library' ? <LibraryScreen /> : null}
             {tab === 'camera' ? <CameraScreen /> : null}
             {!overlay ? <TabBar /> : null}

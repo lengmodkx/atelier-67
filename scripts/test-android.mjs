@@ -1,4 +1,4 @@
-/* End-to-end test of the v0.2.0 debug APK on the Android 16 emulator.
+/* End-to-end test of the v0.3.0 debug APK on the Android 16 emulator.
    Drives the WebView through raw CDP (works even though Playwright's
    connectOverCDP rejects WebView browser targets) and uses adb for native
    verification (gallery files, back key, share sheet, relaunch). */
@@ -29,6 +29,13 @@ await cdp.waitFor(`document.querySelector('.home-cover')`, { label: 'home cover'
 await sleep(1200);
 const homeInfo = await cdp.evaluate(`({ cover: !!document.querySelector('.home-cover-img')?.complete, ledger: !!document.querySelector('.device-ledger') })`);
 log('Home renders in native WebView', Boolean(homeInfo.cover && homeInfo.ledger), JSON.stringify(homeInfo));
+nativeShot('01-launch');
+await cdp.clickByText('.tabbar .tab-item', '外观');
+await sleep(2000);
+await cdp.shot('02-color-native');
+nativeShot('02-color-native');
+await cdp.clickByText('.tabbar .tab-item', '首页');
+await sleep(1200);
 
 assert(await cdp.click('.home-cover-cta'), 'home CTA missing');
 await cdp.waitFor(`document.querySelector('.ed-root')`, { label: 'editor open' });
@@ -119,7 +126,7 @@ if (exportState === 'done' && doneInfo.shareBtn) {
 
 /* ---------- 4. View in library ---------- */
 if (exportState === 'done') {
-  await cdp.click('.ed-done-library-link');
+  await cdp.clickByText('.ed-done-library-link', '在图库中查看');
   await sleep(1800);
   await cdp.shot('10-photo-sheet-cdp');
   const sheetTitle = await cdp.text('.sheet-head h2');
@@ -134,7 +141,7 @@ if (exportState === 'done') {
   const libCount = await cdp.evaluate(`document.querySelectorAll('.lib-card').length`);
   await cdp.shot('11-library-native-cdp');
   log('Saved edit appears in My Library', libCount >= 6, `cards=${libCount}`);
-  await cdp.clickByText('.lib-tabs-wrap .segmented-item', '相机胶卷');
+  await cdp.clickByText('.lib-tabs-wrap .segmented-item', '相机照片');
   await sleep(900);
   await cdp.shot('12-camera-roll-cdp');
   await cdp.click('.roll-tile:not(.is-imported)');
@@ -145,45 +152,73 @@ if (exportState === 'done') {
   log('View saved edit & library checks', false, 'skipped because export did not finish');
 }
 
-/* ---------- 5. Camera → firmware demo, back-key lock ---------- */
+/* ---------- 5. Camera: Sony 全系 picker (no firmware) ---------- */
 await cdp.clickByText('.tabbar .tab-item', '相机');
 await sleep(1800);
 await cdp.shot('13-camera-cdp');
-await cdp.clickByText('.cam-hero-actions .btn', '固件中心');
-await cdp.waitFor(`document.querySelector('.fw-screen')`, { label: 'firmware screen' });
-await sleep(1200);
-await cdp.shot('14-firmware-cdp');
-await cdp.click('.fw-cta-main');
-await cdp.waitFor(`document.querySelector('.fw-flow-screen')`, { label: 'firmware flow' });
-await sleep(2200);
-nativeShot('15-firmware-flow-native');
-adb(['shell', 'input', 'keyevent', '4']);
-await sleep(1000);
-const stillFlow = await cdp.evaluate(`!!document.querySelector('.fw-flow-screen')`);
-log('Hardware back is blocked during demo update', stillFlow);
-await cdp.waitFor(`document.querySelector('.fw-done-page')`, { timeout: 20000, label: 'firmware done' });
-await sleep(800);
-await cdp.shot('16-firmware-done-cdp');
-const fwVersions = await cdp.evaluate(`[...document.querySelectorAll('.fw-done-stats b')].map(e => e.textContent.trim())`);
-log('Firmware demo completes (1.03 → 2.00)', fwVersions.includes('2.00'), `values=${JSON.stringify(fwVersions)}`);
-await cdp.clickByText('.fw-done-actions .btn-accent', '完成并返回相机');
-await sleep(1600);
+const noFirmware = await cdp.evaluate(`!document.body.innerText.includes('固件中心')`);
+log('No in-app firmware center in Camera screen', noFirmware);
+await cdp.clickByText('.cam-hero-actions .btn', '更换相机');
+await cdp.waitFor(`document.querySelector('.cp-sheet')`, { label: 'camera picker' });
+await sleep(1100);
+nativeShot('14-camera-picker-native');
+await cdp.clickByText('.cp-camera', 'α7 V');
+await sleep(1400);
+const modelText = await cdp.evaluate(`document.querySelector('.cam-hero-model')?.textContent.replace(/\\s+/g, ' ').trim()`);
+log('Sony 全系 picker switches camera (α7 V)', Boolean(modelText && modelText.includes('7 V')), `model=${modelText}`);
+await cdp.shot('15-camera-a7v-cdp');
+nativeShot('15-camera-a7v-native');
+await sleep(500);
 
-/* ---------- 6. Settings sheet + hardware back ---------- */
+/* ---------- 6. Frame Studio: template, params edit, native album export ---------- */
+await cdp.clickByText('.tabbar .tab-item', '边框');
+await cdp.waitFor(`document.querySelector('.fr-canvas.is-ready')`, { timeout: 20000, label: 'frame preview' });
+await sleep(1200);
+await cdp.shot('16-frame-cdp');
+nativeShot('16-frame-native');
+await cdp.clickByText('.fr-template', '参数铭牌');
+await sleep(1200);
+await cdp.evaluate(`(() => {
+  const el = document.querySelector('input[aria-label="相机"]');
+  if (!el) return false;
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  setter.call(el, 'Sony α7R V');
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  return true;
+})()`);
+await sleep(900);
+await cdp.click('.fr-head-export');
+await cdp.waitFor(`document.querySelector('.toast')?.textContent?.includes('已保存到相册') || document.querySelector('.toast')?.textContent?.includes('已导出')`, { timeout: 30000, label: 'frame export' });
+await sleep(1200);
+await cdp.shot('17-frame-export-cdp');
+nativeShot('17-frame-export-native');
+const frameFiles = adb(['shell', 'find', '/sdcard/Android/media/studio.atelier67.app', '-type', 'f', '-name', '*参数铭牌*']);
+const frameJpg = frameFiles.split(/\r?\n/).find((f) => /\.(jpe?g|png)$/i.test(f));
+log('Frame export saved to native album', Boolean(frameJpg), frameFiles.replace(/\r?\n/g, ' | ').slice(0, 220));
+if (frameJpg) {
+  adb(['pull', frameJpg, 'scripts/android-frame-export.jpg']);
+  const fs = await import('node:fs');
+  const size = fs.existsSync('scripts/android-frame-export.jpg') ? fs.statSync('scripts/android-frame-export.jpg').size : 0;
+  log('Frame export pulls back from device', size > 80_000, `${size} bytes`);
+}
+
+/* ---------- 7. Settings sheet + hardware back ---------- */
+await cdp.clickByText('.tabbar .tab-item', '相机');
+await sleep(1400);
 await cdp.evaluate(`document.querySelectorAll('.cam-head-actions .icon-btn')[1].click()`);
 await cdp.waitFor(`document.querySelector('.settings-sheet')`, { label: 'settings sheet' });
 await sleep(900);
-await cdp.shot('17-settings-cdp');
+await cdp.shot('18-settings-cdp');
 await cdp.clickByText('.settings-row', '真机接入');
 await cdp.waitFor(`document.querySelector('.guide-sheet, .sheet-head h2')`, { label: 'guide' });
 await sleep(1200);
-await cdp.shot('18-guide-cdp');
+await cdp.shot('19-guide-cdp');
 adb(['shell', 'input', 'keyevent', '4']);
 await sleep(1000);
 const guideClosed = await cdp.evaluate(`!document.querySelector('.guide-sheet') && !document.querySelector('.settings-sheet')`);
 log('Hardware back closes guide sheet', guideClosed);
 
-/* ---------- 7. Console errors ---------- */
+/* ---------- 8. Console errors ---------- */
 // Capacitor's Android bridge logs every native plugin rejection to console.error even
 // when JS catches it. The one expected entry here is the Share "Share canceled" rejection
 // from pressing back on the system share sheet; everything else is unexpected.

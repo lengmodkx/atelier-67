@@ -1,19 +1,19 @@
 import { create } from 'zustand';
-import type { CategoryId, EditorInit, TabId, Transport } from '../types';
+import type { CategoryId, EditorInit, FrameInit, TabId, Transport } from '../types';
 
 export type GuideTopic =
   | 'realdevice'
   | 'sdcard'
   | 'pc-remote'
-  | 'firmware-official'
+  | 'frame'
   | 'privacy'
   | 'sample-credits';
 
 export type Overlay =
   | { type: 'connect'; method: Transport }
-  | { type: 'firmware' }
+  | { type: 'camera' }
   | { type: 'settings' }
-  | { type: 'guide'; topic: GuideTopic; returnTo?: 'firmware' | 'settings' }
+  | { type: 'guide'; topic: GuideTopic; returnTo?: 'settings' }
   | { type: 'recipe'; recipeId: string }
   | { type: 'pack'; packId: string }
   | { type: 'photo'; itemId: string }
@@ -35,6 +35,7 @@ interface UiState {
   overlayLocked: boolean;
   editor: EditorInit | null;
   editorLocked: boolean;
+  frameInit: FrameInit | null;
   colorTab: ColorTab;
   libraryTab: LibraryTab;
   category: 'all' | CategoryId;
@@ -47,6 +48,8 @@ interface UiState {
   openEditor: (init: EditorInit) => void;
   closeEditor: () => void;
   setEditorLocked: (locked: boolean) => void;
+  openFrame: (init?: FrameInit) => void;
+  clearFrameInit: () => void;
   setColorTab: (t: ColorTab) => void;
   setLibraryTab: (t: LibraryTab) => void;
   setCategory: (c: 'all' | CategoryId) => void;
@@ -63,6 +66,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   overlayLocked: false,
   editor: null,
   editorLocked: false,
+  frameInit: null,
   colorTab: 'recipes',
   libraryTab: 'camera',
   category: 'all',
@@ -80,6 +84,8 @@ export const useUiStore = create<UiState>((set, get) => ({
     set({ editor: null });
   },
   setEditorLocked: (editorLocked) => set({ editorLocked }),
+  openFrame: (init) => set({ tab: 'frame', overlay: null, overlayLocked: false, editor: null, frameInit: init ?? null }),
+  clearFrameInit: () => set({ frameInit: null }),
   setColorTab: (colorTab) => set({ colorTab }),
   setLibraryTab: (libraryTab) => set({ libraryTab }),
   setCategory: (category) => set({ category }),

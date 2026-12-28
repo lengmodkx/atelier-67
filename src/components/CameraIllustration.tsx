@@ -1,4 +1,4 @@
-/** Stylised line-art illustration of a compact α6700-style mirrorless body. */
+/** Stylised line-art illustration of a generic Sony α-series mirrorless body. */
 export function CameraIllustration({ className = '' }: { className?: string }) {
   return (
     <svg
@@ -7,7 +7,7 @@ export function CameraIllustration({ className = '' }: { className?: string }) {
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       role="img"
-      aria-label="Sony α6700 相机示意图"
+      aria-label="Sony α 系列相机示意图"
     >
       <defs>
         <linearGradient id="a67-body" x1="40" y1="44" x2="210" y2="154" gradientUnits="userSpaceOnUse">
@@ -78,7 +78,7 @@ export function CameraIllustration({ className = '' }: { className?: string }) {
         <path d="M210 84c4 12 4 34 0 50M216 82c4 12 4 38 0 54M222 86c3 11 3 32 0 46" stroke="#F7F2E8" strokeOpacity="0.14" strokeWidth="1.2" strokeLinecap="round" />
         {/* brand text */}
         <text x="39" y="82" fontFamily="'DM Mono', monospace" fontSize="8" letterSpacing="1.3" fill="#F7F2E8" fillOpacity="0.76">
-          α6700
+          α
         </text>
         <circle cx="41" cy="93" r="2.6" fill="#E24A2A" />
         <text x="47" y="96" fontFamily="'DM Mono', monospace" fontSize="5.6" letterSpacing="1.1" fill="#F7F2E8" fillOpacity="0.36">

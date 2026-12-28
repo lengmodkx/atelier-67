@@ -21,7 +21,6 @@ export interface InspectedLocalFile {
 function cleanModel(model?: string): string | undefined {
   if (!model) return undefined;
   const m = String(model).trim();
-  if (/ILCE-6700/i.test(m)) return 'ILCE-6700';
   return m.replace(/^SONY\s+/i, '').slice(0, 28);
 }
 

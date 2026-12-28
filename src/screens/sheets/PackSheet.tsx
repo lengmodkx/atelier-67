@@ -295,8 +295,8 @@ export function PackSheet({ packId, onClose }: { packId: string; onClose: () => 
         <div className="ps-footnote">
           <Check size={12} />
           <span>
-            下载后可在「我的」中反复套用；颗粒与暗角在 Atelier 67 内渲染，不会写入 .cube。SD 卡包用于 α6700 的 S-Log3
-            视频（User1–User16 / PPLUT1–PPLUT4），照片请在 App 内套用导出。
+            下载后可在「我的」中反复套用；颗粒与暗角在 Atelier 67 内渲染，不会写入 .cube。SD 卡包用于支持用户 LUT
+            的 Sony 相机的 S-Log3 视频（User1–User16 / PPLUT1–PPLUT4）；照片不支持机内 LUT，请在 App 内套用导出。
           </span>
         </div>
         {allInstalled ? (

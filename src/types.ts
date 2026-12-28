@@ -1,8 +1,45 @@
 import type { ColorParams, Adjustments } from './engine/color';
 
-export type TabId = 'home' | 'color' | 'library' | 'camera';
+export type TabId = 'home' | 'color' | 'frame' | 'library' | 'camera';
 export type Transport = 'wifi' | 'ble' | 'usb';
 export type CategoryId = 'portrait' | 'street' | 'landscape' | 'still' | 'mono';
+
+export type CameraSeries = 'full' | 'aps-c' | 'cinema' | 'vlog' | 'compact';
+
+/** A Sony camera body in the demo catalog. Capabilities are display/selection metadata;
+ *  real wireless capture is gated by the per-model transfer tier (see docs/FEASIBILITY.md). */
+export interface SonyCamera {
+  id: string;
+  model: string;
+  name: string;
+  /** series label, e.g. "α7 / 全画幅" */
+  family: string;
+  series: CameraSeries;
+  sensor: string;
+  year: number;
+  wifi: boolean;
+  ble: boolean;
+  usb: boolean;
+  creativeLook: boolean | 'unverified';
+  /** official photo app for relaying photos to the phone: Creators' App or Imaging Edge Mobile */
+  photoRead: 'ca' | 'iem';
+  /** access-authentication mode: α7 V / α7R VI / RX10 V require SSH (no Off switch) */
+  ssh: 'required' | 'optional' | 'legacy' | 'none';
+  /** Camera Remote SDK 2.02 (desktop-only, enterprise) lists this model */
+  sdk: boolean;
+  /** Camera Remote Command 2.02 (enterprise; possible mobile path) lists this model */
+  command: boolean;
+  note?: string;
+  demo: {
+    battery: number;
+    storageFreeGB: number;
+    storageShots: number;
+    ssid: string;
+    ip: string;
+    bleName: string;
+    serial: string;
+  };
+}
 
 export interface CameraLook {
   /** Creative Look base: ST, PT, NT, VV, VV2, FL, IN, SH, BW, SE */
@@ -32,7 +69,7 @@ export interface Recipe {
   sampleIds: string[];
   /** app-side LUT/colour recipe */
   look: ColorParams;
-  /** approximate in-camera a6700 Creative Look settings */
+  /** approximate in-camera Sony Creative Look settings (availability differs by model) */
   cameraLook: CameraLook;
   palette: string[];
   badge?: string;
@@ -84,19 +121,10 @@ export interface LutPack {
   note?: string;
 }
 
-export interface FirmwareRelease {
-  version: string;
-  date: string;
-  title: string;
-  summary: string;
-  highlights: string[];
-  important?: string[];
-}
-
 export interface DeviceState {
+  cameraId: string;
   model: string;
   name: string;
-  firmware: string;
   battery: number;
   storageFreeGB: number;
   storageShots: number;
@@ -205,4 +233,66 @@ export interface EditorInit {
 export interface EditMeta {
   originalName: string;
   recipeLabel?: string;
+}
+
+/* ---------------- Frame Studio (相机参数 + 自定义边框) ---------------- */
+
+export type FrameTemplateId =
+  | 'silver-print'
+  | 'darkroom-mat'
+  | 'film-rebate'
+  | 'gallery-caption'
+  | 'spec-plate'
+  | 'instant';
+
+export type FramePaperId = 'paper' | 'white' | 'cream' | 'ink' | 'graphite';
+export type FrameInkId = 'auto' | 'accent';
+export type FrameFormat = 'jpeg' | 'png';
+
+export interface FrameMetaFields {
+  camera: boolean;
+  lens: boolean;
+  focal: boolean;
+  aperture: boolean;
+  shutter: boolean;
+  iso: boolean;
+  date: boolean;
+  location: boolean;
+}
+
+export interface FrameConfig {
+  templateId: FrameTemplateId;
+  paper: FramePaperId;
+  ink: FrameInkId;
+  /** outer margin, % of canvas width */
+  margin: number;
+  /** caption area height, % of canvas width */
+  bottom: number;
+  /** photo corner radius at 1000px base width */
+  radius: number;
+  filmEdge: boolean;
+  seal: boolean;
+  texture: boolean;
+  showCaption: boolean;
+  caption: string;
+  showAuthor: boolean;
+  author: string;
+  showMeta: boolean;
+  metaFields: FrameMetaFields;
+  metaLayout: 'line' | 'grid';
+  titleSize: 'sm' | 'md' | 'lg';
+  align: 'left' | 'center';
+  format: FrameFormat;
+}
+
+export interface FramePreset {
+  id: string;
+  name: string;
+  createdAt: number;
+  config: FrameConfig;
+}
+
+export interface FrameInit {
+  itemId?: string;
+  sampleId?: string;
 }

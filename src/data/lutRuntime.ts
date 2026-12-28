@@ -130,7 +130,7 @@ export async function getCubeTextForLut(
   return (await getLutText(lutId)) ?? null;
 }
 
-/** ASCII-safe, ≤63-character `.cube` filename for the α6700 SD card (single-byte limit). */
+/** ASCII-safe, ≤63-character `.cube` filename for Sony SD-card user LUTs (single-byte limit). */
 export function makeCubeFileName(id: string, label?: string): string {
   let slug = id.replace(/[^a-zA-Z0-9_-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
   if (!slug) slug = 'look';

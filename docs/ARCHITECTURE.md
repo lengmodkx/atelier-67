@@ -1,5 +1,7 @@
 # Atelier 67 工程架构
 
+> **v0.3.0 更新（2026-12-28）**：新增 `engine/frame.ts` + `data/frames.ts` + `FrameScreen`（边框工作室）、`data/sonyCameras.ts` + `CameraPickerSheet`（29 款 Sony 机型）、`v03.css` / `frame.css`；**移除 `FirmwareScreen` / `data/firmware.ts` / `firmware.css` 与固件状态**；`TabId` 扩为 5 个（home / color / frame / library / camera）；`AppChromePlugin` 系统栏方案保留。下文 §4.3 / §6.3 中的「固件」条目仅作 v0.2 历史记录，v0.3 不再存在；以本节 + 下文的 v0.3 段落为准。
+
 > 版本：0.1.0（2026-12-27）｜ 配套：[README](../README.md)、[FEASIBILITY](FEASIBILITY.md)、[QA](QA.md)
 
 ![系统架构](assets/architecture.png)
@@ -32,7 +34,9 @@ src/
 │  ├─ recipes.ts          12 枚配方（ColorParams + cameraLook + 叙事 + 色板 + 样片）
 │  ├─ lutPacks.ts         4 组 18 枚 LUT 定义（由配方 look 派生变体）
 │  ├─ samples.ts          14 张样片、演示 EXIF、相机胶卷排序、初始入库
-│  ├─ firmware.ts         2.00/1.03/1.02 更新记录、安全门槛、官方 URL
+│  ├─ frames.ts           6 款边框模板、纸张 / 墨色、默认配置、我的边框类型
+│  ├─ sonyCameras.ts      29 款 Sony 机型目录、系列、能力（CA / IEM、SSH、SDK / Command）、演示设备
+│  ├─ cameraNames.ts      EXIF 型号 → 友好机型名（ILCE-7M4 → Sony α7 IV）
 │  ├─ cameraLook.ts       Creative Look 标签、参数范围与复制文本
 │  ├─ lutRuntime.ts       LUT 运行时解析（pack/import/custom）、.cube 命名、展示名
 │  ├─ lutRepository.ts    .cube 生成 / 解析 / 存储（IndexedDB）、look ↔ LUT
@@ -45,21 +49,22 @@ src/
 │  ├─ cube.ts             .cube 解析 / 采样 / 重采样 / 序列化 / Sampler
 │  ├─ cpu.ts              LUT 三线性采样 + 强度混合 + 颗粒 + 暗角（纯函数，Node 可测）
 │  ├─ render.ts           图片加载、缩略 / 预览、分块异步导出、预览生成
-│  └─ lookPreview.ts      封面 / 缩略图缓存与并发队列（3 并发，LRU 上限 180）
+│  ├─ lookPreview.ts      封面 / 缩略图缓存与并发队列（3 并发，LRU 上限 180）
+│  └─ frame.ts            边框 Canvas 引擎：布局 / 6 模板绘制 / 纸张纹理 / 印章 / 参数排版 / 2000px 导出
 ├─ hooks/
 │  ├─ useLookPreview.ts   React 绑定：缓存命中 / 懒加载 / 错误状态
 │  ├─ useLutRuntime.ts    异步解析 pack / import / custom LUT
 │  └─ useMediaQuery.ts    桌面 Showcase 断点
 ├─ store/
-│  ├─ useAppStore.ts      Zustand + persist；设备、图库、LUT、配方、Pro、演示种子
-│  ├─ useUiStore.ts       导航、Overlay、Editor、Toast、overlay/editor 返回锁
+│  ├─ useAppStore.ts      Zustand + persist v2；设备 / 29 机型、图库、LUT、外观、边框预设、Pro、迁移
+│  ├─ useUiStore.ts       5-Tab 导航、Overlay（含 camera 机型选择）、Editor、frameInit、Toast、返回锁
 │  └─ idb.ts              IndexedDB KV 封装（失败回退内存）
 ├─ native/
 │  └─ bridge.ts           Capacitor 检测、状态栏、Splash、返回键、触感、保存 / 分享 / 文件
-├─ screens/               Home / Color / Library / Camera / Editor / Firmware
-│  └─ sheets/             Connect / Recipe / Pack / Photo / Guide / Settings
+├─ screens/               Home / Color / Frame / Library / Camera / Editor（无 Firmware）
+│  └─ sheets/             Connect / CameraPicker / Recipe / Pack / Photo / Guide / Settings
 ├─ components/            Brand、Showcase、StatusBar、TabBar、Sheet、LookImage、CameraIllustration…
-└─ styles/                tokens + base + 各模块 CSS（无 CSS 框架）
+└─ styles/                tokens + base + 模块 CSS + redesign（v0.2）+ v03 + frame（无 CSS 框架）
 ```
 
 **依赖原则**：`screens → store → data / engine → 无反向依赖`；`engine` 不导入 DOM 之外的应用状态；`cpu.ts` 可被 Node 脚本直接调用做配方校色。`data/lutRuntime.ts` 负责把各类 LUT 元数据（pack / import / custom）解析为渲染输入（`look` 或 `baseLut`），避免组件各自拼逻辑。
@@ -165,33 +170,34 @@ Imported / Custom .cube ────┼─ baseLut(33³) ─ composeLut(adjustme
 
 ### 4.3 演示状态机
 
-- **连接**：`device.wifi / ble / usb` 三个布尔；`activeTransport()` 优先 USB → Wi-Fi；BLE 不构成传输通道。ConnectSheet 模拟 0.3–1.2s 握手；断开 / 连接改变首页、图库、固件中心的可用性。
+- **连接**：`device.wifi / ble / usb` 三个布尔；`activeTransport()` 优先 USB → Wi-Fi；BLE 不构成传输通道。`device.cameraId` 关联 29 款机型目录；切换机型重建 SSID / 蓝牙名 / 电量 / 存储并保留连接布尔。ConnectSheet 模拟 0.3–1.2s 握手；断开 / 连接改变首页、图库、相机页与读取照片的可用性。
 - **传输**：Library 的导入流程在本机按估算时长推进（1.4s + 0.32s/张），到达 94% 后一次性入库，随后展示完成页；不发起任何网络 / USB 请求。
-- **固件**：FirmwareScreen 状态机 `idle → flow → done`；`flow` 期间写 `overlayLocked` 阻止返回；四阶段（下载 / 校验 / 写入 / 重启）只更新本地进度；结束时 `setFirmware('2.00')`。成功页与流程卡均注明「演示 / 不会写入真实相机」；`resetDemo()` 可恢复 1.03。
-- 真实接入时：**连接与传输** 替换为 `SonyA6700` 原生插件；**固件** 默认只保留官方引导（见 §6）。
+- **边框**：`FrameScreen` 本地状态（选片 / config / metaDraft / presetName / busy）；`drawFramePreview`（1080px 长边）与 `renderFrameToBlob`（2000px 长边）共用 `computeFrameLayout` + `drawFrame`；`framePresets` 存在 Zustand persist；`frameInit` 由 PhotoSheet / Editor 完成页一次性传入。
+- **固件（历史，已移除）**：`FirmwareScreen` / `setFirmware` / `firmware.ts` 已于 v0.3 删除；`DeviceState.firmware` 字段移除，persist v2 迁移旧数据。真实接入时只保留只读版本提示（兼容性前提），无固件写入路径。
 
 ---
 
 ## 5. 界面架构与设计实现
 
-- **导航**：`useUiStore.tab`（home / color / library / camera）+ 四个 `.screen` 组件。Overlay 覆盖在页面之上（底部 Sheet 或整屏 Firmware）；Editor 独占 `app-body`。`closeOverlay()` / `closeEditor()` 检查 `overlayLocked` / `editorLocked`，防止升级或导出中被误关；Android 返回键与 `Esc` 共用同一逻辑。
+- **导航**：`useUiStore.tab`（home / color / frame / library / camera）+ 五个 `.screen` 组件。Overlay 覆盖在页面之上（底部 Sheet 或机型选择）；Editor 独占 `app-body`。`closeOverlay()` / `closeEditor()` 检查 `overlayLocked` / `editorLocked`，防止导出等短流程被误关；Android 返回键与 `Esc` 共用同一逻辑；`frameInit` 支持从 PhotoSheet / Editor 带入选片。
 - **桌面 Showcase**：`useIsDesktop()`（≥1024px）时在 `.stage` 中并排展示编辑海报与 412×886 手机框；左侧四个场景入口直接驱动 `useUiStore` / `openEditor()`；手机屏内是同一套 App，不另写桌面版。窄屏时隐藏展示壳，App 占满视口并启用 `env(safe-area-inset-*)`。
 - **LookImage**：统一负责「原片 → 目标 look → blob URL」的展示；传入 `cacheKey` 包含配方 / LUT 与样片；`maxWidth` 按卡片尺寸分档（190 / 260 / 640 / 900 / 980），避免同一图在多个尺寸重复渲染。加载中显示纸感 skeleton，失败自动回退原图。
 - **字体**：`scripts/fonts-src/` 保存 OFL 源文件；`scripts/subset_fonts.py` 扫描 `src/**` 中所有出现的字符，用 fontTools 子集化为 7 个 woff2 到 `public/fonts/`（约 0.8 MB），`@font-face` 中声明 unicode-range；文案改动后重跑脚本。这样离线、无外部字体请求，中文与拉丁字形统一。
 - **样式**：原生 CSS 变量与模块文件（无 Tailwind / CSS-in-JS）；`tokens.css` 定义纸色、墨色、朱红、绿、金、字体、圆角、阴影与缓动；深色编辑器有独立 token。所有动画支持 `prefers-reduced-motion`。触控目标 ≥ 36–44px；抽屉 / 弹窗有 `role="dialog"`、`aria-modal`、Esc 关闭与焦点恢复；主要按钮有可读 `aria-label`。
 - **v0.2 “Cover Story” 设计层**：`src/styles/redesign.css` 最后加载，重定 tokens（纸/墨/行动红/安全灯橙）、四类字体角色、矩形主按钮、6px 方标签、下划线 Tabs、Home 封面 / Camera Ledger / Contact Strip / LUT 暗房段、可读性下限与对比；`showcase.css` 重写为「照片封面 + 胶片条 + 真实手机」。`public/hero/` 为 `scripts/generate_heroes.ts` 用同一色彩引擎预渲染的 6 张封面与 12 张缩略图（避免首屏闪烁、保证宣传面与产品一致）。Sheet 增加 Tab 焦点陷阱与焦点恢复，Editor 对比手柄支持键盘（←/→/Home/End）与 44px 热区，配方名输入增加 IME Enter 守卫。完整规范见 [`DESIGN.md`](../DESIGN.md)；v0.1 → v0.2 差异与参考取舍见其 §1、§10。
+- **v0.3 设计层**：`v03.css` 处理 5-Tab Dock、长机型名、Camera 读片卡 / 全系矩阵、机型选择 Sheet、Home 印样入口、PhotoSheet 加边框入口、Editor 完成页双链接；`frame.css` 负责边框工作室（暗房预览台 / 模板条 / 滑杆 / 纸张色板 / 参数表单 / 预设 / 导出栏）。`TabBar` 5 项；`DESIGN.md` 顶部“v0.3 增补”为最新视觉规则；`FrameScreen` 与 `engine/frame.ts` 的 WYSIWYG 设计见 DESIGN V0.3-3。
 - **Android 原生系统栏（v0.2.1）**：Capacitor 8 `SystemBars.insetsHandling: 'native'` 避免安全区 CSS 注入竞态（WebView 133 走原生内边距；≥140 走 `viewport-fit=cover` + `env()`）。`android/.../AppChromePlugin.java` 设置 `decorView` / WebView 窗口底色：调色台进入暗房时系统栏与页面同为 `#0B0A09` + 浅色图标，浅色页恢复纸色 + 深色图标；`windowBackground` 设为 `#F0EBE1`。不隐藏系统栏，避免 Android 首次「Viewing full screen」提示。`Media` 写入 app 相册 `Android/media/<pkg>/Atelier 67` 并进 MediaStore；分享取消识别为 `cancelled`。
 - **图片与版权**：样片静态存放于 `public/samples/`；全部 `crossOrigin=anonymous` 读取，不引入外部图床，避免离线 / CORS / 隐私问题。
 
 ---
 
-## 6. 原生桥接与固件安全
+## 6. 原生桥接与系统栏（固件安全为历史）
 
 ### 6.1 现有 Capacitor 能力（`src/native/bridge.ts`）
 
 | 能力 | 实现 | Web 回退 | 状态 |
 | --- | --- | --- | --- |
-| 保存作品到相册 | Android：`Media.createAlbum('Atelier 67')` → `getAlbums()` → `Media.savePhoto({path: dataURL, albumIdentifier})`；文件落在 `Android/media/studio.atelier67.app/Atelier 67` 并经 MediaStore 索引（Google Photos 显示「Atelier 67」相簿）；iOS：`Media.savePhoto({path: dataURL})`（add-only） | 触发 `<a download>` | Android 16 模拟器已验证（1334×2000 / 702 KB / MediaStore / Google Photos）；真机待复核 |
+| 保存作品 / 边框到相册 | Android：`Media.createAlbum('Atelier 67')` → `getAlbums()` → `Media.savePhoto({path: dataURL, albumIdentifier})`；文件落在 `Android/media/studio.atelier67.app/Atelier 67` 并经 MediaStore 索引（Google Photos 显示「Atelier 67」相簿）；iOS：`Media.savePhoto({path: dataURL})`（add-only）。调色导出与边框导出共用 `saveImageToDevice` | 触发 `<a download>` | Android 16 模拟器已验证（调色 1334×2000 / 702 KB；边框 1170×2000 / 227 KB；MediaStore / Google Photos）；真机待复核 |
 | 分享作品 | 写入 `Directory.Cache/exports/`（base64）→ `Share.share({files:[uri]})`；取消 → `{mode:'cancelled'}`（不弹错误） | `navigator.share({files})` → 失败回退下载 | Android 模拟器已验证（ChooserActivity + 取消）；真机待复核 |
 | 导出 `.cube` / ZIP | 写入缓存 → 系统分享面板（可存「文件」） | 直接下载 | 已接入 |
 | 状态栏 / 系统栏 | 浅色页 `SystemBars.setStyle(Light)` + 纸色窗口底；调色台 `Dark` + `#0B0A09`（`AppChromePlugin` 设窗口底色，兼容 Android 15+ edge-to-edge）；`StatusBar` 仅作旧系统兼容 | 无 | Android 16 模拟器已验证（暗色编辑器无白条 / 无全屏提示）；WebView ≥140 待真机复核 |
@@ -223,7 +229,7 @@ export interface SonyA6700Bridge {
 - **错误与降级**：认证失败、相机休眠、热点被系统切走、另一 app 占用、PTP2 被弃用等都要有可恢复错误；始终保留「读卡器 / 官方 App」兜底。
 - **测试**：Demo 驱动与真机驱动同接口；Playwright 用 Demo；真机用 [FEASIBILITY §7](FEASIBILITY.md#7-实机测试清单) 的矩阵。
 
-### 6.3 固件安全状态机
+### 6.3 固件安全状态机（历史；v0.3 已移除）
 
 ```text
 [真机默认] 检查版本 → 更新说明 → 升级检查清单 → 官方 Creators' App / SD 卡步骤 → 外部 / 手动完成
@@ -233,7 +239,7 @@ export interface SonyA6700Bridge {
              任一失败可恢复 / 可重试；默认禁止，需显式开启。
 ```
 
-安全约束：不打包 / 不镜像 Sony 固件；不绕过签名；升级期间锁返回；电量门槛 51%；不支持断电续写；不写入真实相机除非走经确认的官方 / 授权通道。本原型的演示进度只更新本机状态，并在页头、提示条、流程卡、成功页与文档中反复标注。
+> **v0.3 状态**：固件状态机、演示升级与所有写入路径已从产品移除；App 不打包 / 不镜像 / 不写入固件，固件更新只走 Sony 官方渠道。以下为 v0.1–v0.2 历史设计记录。
 
 ---
 
@@ -244,7 +250,7 @@ export interface SonyA6700Bridge {
 - **导出**：分块异步 + 进度；1080px 导出约 0.7MP，实测在 headless Edge 中数秒内完成（含解码 / 编码 / 入库）；原始尺寸上限 4096，避免移动端内存峰值。
 - **缓存**：Look 预览上限 180 项，超限逐出并 revoke object URL；`blobUrls` 在删除时 revoke；`resetDemo` 清空 IDB。
 - **持久化风险**：localStorage 仅存索引与元数据；图库极大时索引会增长（当前量级无问题）；IndexedDB 配额满时导入会失败并提示错误；PWA 预缓存约 7.3 MB（含 5 MB 样片）。
-- **构建**：`tsc --noEmit && vite build`；v0.2.1 主 JS 约 582 KB（gzip 188 KB），CSS 约 176 KB（gzip 31 KB）；PWA 预缓存 85 项 / 约 9.5 MB（含 14 张样片、6 张封面、12 张缩略图、字体）；无运行时 CDN 依赖。
+- **构建**：`tsc --noEmit && vite build`；v0.3.0 主 JS 约 614 KB（gzip 199 KB），CSS 约 183 KB（gzip 32 KB）；PWA 预缓存 85 项 / 约 9.5 MB（含 14 张样片、6 张封面、12 张缩略图、字体）；无运行时 CDN 依赖。边框导出：2000px 长边，Canvas 2D；模拟器导出 1170×2000 JPEG 约 227–238 KB。
 
 ---
 
@@ -267,7 +273,8 @@ export interface SonyA6700Bridge {
 | JPEG 导出剥 EXIF | 实现简单、隐私安全 | 可选保留 EXIF / 写入配方与作者元数据；边框 / 水印 / 配方卡 |
 | 无 RAW | ARW 解码需授权 / 独立解码器，超出 P0 | P1 评估 Sony SDK 取 RAW 原文件（仅传输不解码）→ 保留给桌面；App 内 RAW 解码另立项 |
 | 相机胶卷为演示 | 真机取图需授权 | P1 原生 PTP/IP / USB；保持本地导入与官方 App 路径 |
-| 固件为演示 + 官方引导 | 无 a6700 远程刷写授权与证据 | 仅当 Sony 书面确认后接入授权适配器；模拟流程仅留测试环境 |
-| 单机型 | 专注 α6700，降低适配与文案复杂度 | P3 抽象机型配置（Creative Look 列表、LUT 规则、连接能力），扩展 a7C II / a7 IV / ZV-E10 II 等 |
+| 固件升级 | 无 a6700 远程刷写授权与证据；用户方向明确不需要 | **已移出产品**：不提供 App 内固件功能，只保留只读版本兼容提示与官方渠道说明 |
+| 单机型 → 全系 | v0.3 改为 29 款代表机型目录 + 按机型分层；不承诺全系直连 | 能力字段随研究 / 授权 / 实机更新；P1 先 α6700 Android 内测，Command 授权后扩展 |
+| 边框为 Canvas 2D | 跨端 WYSIWYG、可复现、无第三方依赖；无 GPU / 批处理 | 2000px 上限；1.1 评估批量、模板分享码、原图像素、本地 Logo |
 | Pro 演示解锁 | 无支付与账号 | IAP + 服务端校验（或本地签名包）；创作者上架与审核后台 |
 | PWA 预缓存全部样片 | 离线可用 | 按需缓存 + 图片变体（缩略图 / 大图分离） |

@@ -20,7 +20,7 @@ await page.locator('.ed-export-btn').click();
 await page.waitForTimeout(700);
 await page.locator('.sheet-footer .btn-accent', { hasText: '导出 JPEG' }).click();
 await page.waitForTimeout(5000);
-await page.locator('.ed-done-library-link').click();
+await page.locator('.ed-done-library-link').filter({ hasText: '在图库中查看' }).click();
 await page.waitForTimeout(1500);
 await page.locator('.sheet-close').click();
 await page.waitForTimeout(800);

@@ -20,7 +20,7 @@ await page.goto('http://127.0.0.1:5173/', { waitUntil: 'networkidle', timeout: 6
 await page.waitForTimeout(3000);
 
 // Pro pack
-await page.locator('.tabbar .tab-item', { hasText: '色彩' }).click();
+await page.locator('.tabbar .tab-item', { hasText: '外观' }).click();
 await page.waitForTimeout(1600);
 await page.locator('.color-tabs-wrap .segmented-item', { hasText: 'LUT 市场' }).click();
 await page.waitForTimeout(1600);
@@ -68,7 +68,7 @@ console.log('after reset library count in home:', await page.locator('.dl-count'
 const localRaw = await page.evaluate(() => {
   const raw = localStorage.getItem('atelier67-app-v1');
   const s = raw ? JSON.parse(raw).state : null;
-  return { lib: s?.library?.length, fw: s?.device?.firmware, luts: Object.keys(s?.installedLuts || {}).length, pro: s?.proUnlocked };
+  return { lib: s?.library?.length, cam: s?.device?.cameraId, luts: Object.keys(s?.installedLuts || {}).length, pro: s?.proUnlocked };
 });
 console.log('state after reset:', JSON.stringify(localRaw));
 console.log('errors:', errors.length ? errors : 'none');

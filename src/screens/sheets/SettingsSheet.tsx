@@ -7,6 +7,7 @@ import {
   CircleCheck,
   Crown,
   FileText,
+  Frame as FrameIcon,
   Image as ImageIcon,
   Layers,
   Lock,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react';
 import { BrandSeal } from '../../components/Brand';
 import { Sheet } from '../../components/Sheet';
+import { SONY_CAMERAS } from '../../data/sonyCameras';
 import { haptic } from '../../native/bridge';
 import { useAppStore } from '../../store/useAppStore';
 import { useUiStore } from '../../store/useUiStore';
@@ -41,14 +43,14 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const edits = library.filter((i) => i.kind === 'edit').length;
 
   const guides: Array<{
-    topic: 'realdevice' | 'sdcard' | 'firmware-official' | 'privacy' | 'sample-credits';
+    topic: 'realdevice' | 'frame' | 'sdcard' | 'privacy' | 'sample-credits';
     icon: typeof ShieldCheck;
     title: string;
     desc: string;
   }> = [
-    { topic: 'realdevice', icon: ShieldCheck, title: '真机接入：现状与边界', desc: '今天能真实用什么、需要哪些授权与原生插件' },
-    { topic: 'sdcard', icon: Layers, title: '把 LUT 装进 α6700', desc: 'SD 卡路径、User1–User16、PPLUT 与显示 LUT' },
-    { topic: 'firmware-official', icon: FileText, title: '官方固件升级方式', desc: 'Creators\' App 与 SD 卡 BODYDATA.DAT 的完整步骤' },
+    { topic: 'realdevice', icon: ShieldCheck, title: '真机接入：现状与边界', desc: '今天能真实用什么、无线直连如何按机型分层' },
+    { topic: 'frame', icon: FrameIcon, title: '边框与相机参数', desc: '模板、留白、纸张、参数来源与自定义边框' },
+    { topic: 'sdcard', icon: Layers, title: '把 LUT 装进相机（支持机型）', desc: 'SD 卡路径、User1–User16、PPLUT 与显示 LUT' },
     { topic: 'privacy', icon: Lock, title: '隐私与本地处理', desc: '照片不上传、免注册、本机数据与清除方式' },
     { topic: 'sample-credits', icon: Sparkles, title: '样片、配方与版权', desc: 'Unsplash 摄影师署名、原创配方与开源许可' },
   ];
@@ -73,7 +75,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet
       title="设置与关于"
-      subtitle="本地优先 · 免注册 · 演示构建 0.2.1"
+      subtitle="本地优先 · 免注册 · 演示构建 0.3.0"
       onClose={onClose}
       footer={
         <button type="button" className="btn btn-ink btn-block" onClick={onClose}>
@@ -89,12 +91,12 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
               <div className="settings-hero-name">
                 Atelier <em>67</em>
               </div>
-              <div className="settings-hero-tag">一台 α6700，一间随身暗房。</div>
+              <div className="settings-hero-tag">一台 Sony 相机，一间随身暗房。</div>
             </div>
-            <span className="pill pill-outline pill-mono settings-version">v0.2.1 DEMO</span>
+            <span className="pill pill-outline pill-mono settings-version">v0.3 DEMO</span>
           </div>
           <p>
-            为 Sony α6700 打造的随身影像工坊：连接、固件、LUT 与胶片配方。当前为可交互原型——配方、LUT、照片导入与导出均为真实本机运行；连接、固件升级为演示模拟。
+            为 Sony 全系相机打造的随身影像工坊：连接、创意外观、LUT、边框与胶片配方。当前为可交互原型——创意外观、LUT、本地导入、边框与导出均为真实本机运行；无线连接、相机读取与 Pro 解锁为演示模拟；App 内不提供固件升级。
           </p>
           <div className="settings-stats">
             <div>
@@ -174,7 +176,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             <div className="settings-demo-row">
               <span className="status-dot" />
               <div>
-                <b>演示相机 · {device.model} / FW {device.firmware}</b>
+                <b>演示相机 · {SONY_CAMERAS.find((c) => c.id === device.cameraId)?.name ?? device.name} / {device.model}</b>
                 <span>
                   电池 {device.battery}% · 存储 {device.storageFreeGB} GB · {device.ssid}
                 </span>
@@ -183,10 +185,10 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
                 type="button"
                 className="btn btn-outline btn-xs"
                 onClick={() => {
-                  openOverlay({ type: 'firmware' });
+                  openOverlay({ type: 'camera' });
                 }}
               >
-                固件中心
+                更换相机
               </button>
             </div>
             <div className="settings-demo-row">
@@ -241,12 +243,12 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         <div className="settings-about">
           <div className="settings-about-line">
             <BrandSeal size={24} variant="outline" />
-            <span>Atelier 67 — 一台 α6700，一间随身暗房。</span>
-            <span className="mono">BUILD 0.2.1 · 2026.12</span>
+            <span>Atelier 67 — 一台 Sony 相机，一间随身暗房。</span>
+            <span className="mono">BUILD 0.3.0 · 2026.12</span>
           </div>
           <p>
-            独立开发，非 Sony 官方应用；Sony、α、ILCE 为 Sony Corporation 的商标。配方、LUT 与作者为演示设定，样片来自 Unsplash
-            并依 Unsplash License 使用。真机固件升级请使用 Sony 官方 Creators&apos; App 或 SD 卡方式。
+            独立开发，非 Sony 官方应用；Sony、α、ILCE、Creators&apos; App 为 Sony Corporation 的商标或产品名。配方、LUT
+            与作者为演示设定，样片来自 Unsplash 并依 Unsplash License 使用。App 内不提供固件升级；固件请使用 Sony 官方渠道。
           </p>
           <div className="settings-about-links">
             <button type="button" onClick={() => openOverlay({ type: 'guide', topic: 'sample-credits', returnTo: 'settings' })}>

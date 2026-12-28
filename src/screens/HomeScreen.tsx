@@ -1,9 +1,9 @@
-import { ArrowRight, ArrowUpRight, Download, Settings2, Wifi } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Download, Frame as FrameIcon, ImagePlus, Settings2, Wifi } from 'lucide-react';
 import { BrandSeal, BrandWordmark } from '../components/Brand';
 import { CameraIllustration } from '../components/CameraIllustration';
-import { LATEST_FIRMWARE, compareFirmware } from '../data/firmware';
 import { FEATURED_RECIPE, RECIPE_BY_ID, RECIPES } from '../data/recipes';
 import { SAMPLE_BY_ID, sampleUrl } from '../data/samples';
+import { SONY_CAMERAS, cameraDisplayParts } from '../data/sonyCameras';
 import { haptic } from '../native/bridge';
 import { activeTransport, useAppStore } from '../store/useAppStore';
 import { useUiStore } from '../store/useUiStore';
@@ -24,11 +24,13 @@ export function HomeScreen() {
   const setColorTab = useUiStore((s) => s.setColorTab);
   const openOverlay = useUiStore((s) => s.openOverlay);
   const openEditor = useUiStore((s) => s.openEditor);
+  const openFrame = useUiStore((s) => s.openFrame);
   const touchLastRecipe = useAppStore((s) => s.touchLastRecipe);
 
   const active = activeTransport(device);
   const connected = active !== null;
-  const hasUpdate = compareFirmware(device.firmware, LATEST_FIRMWARE.version) < 0;
+  const camera = SONY_CAMERAS.find((c) => c.id === device.cameraId) ?? SONY_CAMERAS[0];
+  const parts = cameraDisplayParts(camera.name);
   const featured = FEATURED_RECIPE;
   const cover = SAMPLE_BY_ID[featured.coverSample];
   const recents = [...library].sort((a, b) => b.addedAt - a.addedAt).slice(0, 8);
@@ -56,9 +58,15 @@ export function HomeScreen() {
     });
   };
 
-  const goImport = () => {
+  const goRead = () => {
     void haptic('light');
     setLibraryTab('camera');
+    setTab('library');
+  };
+
+  const goImport = () => {
+    void haptic('light');
+    setLibraryTab('mine');
     setTab('library');
   };
 
@@ -77,17 +85,22 @@ export function HomeScreen() {
     setTab('library');
   };
 
+  const goFrame = () => {
+    void haptic('medium');
+    openFrame();
+  };
+
   return (
     <div className="screen home-screen">
       <div className="screen-scroll hide-scrollbar">
         {/* ---------- cover story: one photograph, one statement ---------- */}
         <section className="home-cover" aria-label="本周精选：金阳 Sol 200">
-          <img className="home-cover-img" src="/hero/sol-200.jpg" alt={`金阳配方样片：${cover.title}`} draggable={false} />
+          <img className="home-cover-img" src="/hero/sol-200.jpg" alt={`金阳创意外观样片：${cover.title}`} draggable={false} />
           <div className="home-cover-shade" aria-hidden="true" />
           <header className="home-cover-top">
             <div className="home-cover-brand">
               <BrandWordmark size="md" onDark />
-              <span>α6700 专属</span>
+              <span>Sony 全系</span>
             </div>
             <button
               type="button"
@@ -112,13 +125,13 @@ export function HomeScreen() {
               <br />
               调成你的颜色。
             </h1>
-            <p className="home-cover-sub">为 α6700 而生的随身暗房。先试一枚配方，再把照片变成你的作品。</p>
+            <p className="home-cover-sub">为 Sony 相机而生的随身暗房。先试一枚创意外观，再把照片变成你的作品。</p>
             <div className="home-cover-btns">
               <button type="button" className="btn btn-cream home-cover-cta" onClick={startFeatured}>
                 开始调色
               </button>
               <button type="button" className="home-cover-link" onClick={goRecipes}>
-                看 12 枚配方 <ArrowRight size={13} />
+                看 12 枚创意外观 <ArrowRight size={13} />
               </button>
             </div>
           </div>
@@ -130,36 +143,45 @@ export function HomeScreen() {
         </section>
 
         {/* ---------- camera ledger: real data model, no illustration card ---------- */}
-        <section className="home-device page" aria-label="我的 α6700">
+        <section className="home-device page" aria-label={`我的相机：${camera.name}`}>
           <div className={`device-ledger ${connected ? '' : 'is-offline'}`}>
             <div className="dl-head">
               <div className="dl-status">
                 <span className={`status-dot ${connected ? '' : 'off'}`} />
-                {connected ? `${active === 'usb' ? 'USB-C 高速连接' : 'Wi-Fi Direct 已连接'}` : '相机未连接'}
+                {connected ? `${active === 'usb' ? 'USB-C 高速连接' : active === 'wifi' ? 'Wi-Fi Direct 已连接' : '蓝牙已配对'}` : '相机未连接'}
               </div>
-              {hasUpdate ? (
-                <button
-                  type="button"
-                  className="dl-fw"
-                  onClick={() => {
-                    void haptic('light');
-                    openOverlay({ type: 'firmware' });
-                  }}
-                >
-                  固件 {LATEST_FIRMWARE.version} 可升级 <ArrowUpRight size={12} />
+              {connected ? (
+                <button type="button" className="dl-fw dl-read" onClick={goRead}>
+                  读取相机照片 <ArrowUpRight size={12} />
                 </button>
               ) : (
-                <span className="dl-fw is-ok">固件 {device.firmware} · 最新</span>
+                <button
+                  type="button"
+                  className="dl-fw dl-read"
+                  onClick={() => {
+                    void haptic('light');
+                    setTab('camera');
+                  }}
+                >
+                  去连接 <ArrowUpRight size={12} />
+                </button>
               )}
             </div>
 
             <div className="dl-main">
               <div className="dl-id">
-                <div className="dl-model">
-                  <span>α</span>6700
+                <div className={`dl-model ${parts.body.length > 5 ? 'is-long' : ''}`}>
+                  {parts.alpha ? (
+                    <>
+                      <span>α</span>
+                      {parts.body}
+                    </>
+                  ) : (
+                    parts.body
+                  )}
                 </div>
                 <div className="dl-meta">
-                  ILCE-6700 · {device.name}
+                  {camera.model} · {device.name}
                 </div>
               </div>
               <CameraIllustration className="dl-cam" />
@@ -179,17 +201,17 @@ export function HomeScreen() {
                 <em>约 {device.storageShots.toLocaleString()} 张</em>
               </div>
               <div>
-                <span>固件</span>
-                <b>{device.firmware}</b>
-                <em>{hasUpdate ? `${LATEST_FIRMWARE.version} 可升级` : '已是最新'}</em>
+                <span>连接</span>
+                <b>{connected ? (active === 'usb' ? 'USB-C' : active === 'wifi' ? 'Wi-Fi' : '蓝牙') : '未连接'}</b>
+                <em>仅配对 / 唤醒</em>
               </div>
             </div>
 
             <div className="dl-actions">
               {connected ? (
                 <>
-                  <button type="button" className="btn btn-ink btn-sm" onClick={goImport}>
-                    <Download size={14} strokeWidth={1.9} /> 导入照片
+                  <button type="button" className="btn btn-ink btn-sm" onClick={goRead}>
+                    <Download size={14} strokeWidth={1.9} /> 读取照片
                   </button>
                   <button
                     type="button"
@@ -212,24 +234,70 @@ export function HomeScreen() {
                     className="btn btn-ink btn-sm"
                     onClick={() => {
                       void haptic('light');
-                      openOverlay({ type: 'connect', method: 'wifi' });
+                      setTab('camera');
                     }}
                   >
                     <Wifi size={14} /> 连接相机
                   </button>
                   <button type="button" className="btn btn-outline btn-sm" onClick={goImport}>
-                    <Download size={14} /> 导入手机照片
+                    <ImagePlus size={14} /> 导入手机照片
                   </button>
                 </>
               )}
             </div>
+            <button
+              type="button"
+              className="dl-switch"
+              onClick={() => {
+                void haptic('light');
+                openOverlay({ type: 'camera' });
+              }}
+            >
+              我的相机：{camera.name} · Sony 全系 {SONY_CAMERAS.length} 款可选 <ArrowRight size={12} />
+            </button>
           </div>
         </section>
 
-        {/* ---------- more recipes: a contact sheet, not another card grid ---------- */}
-        <section className="home-strip page" aria-label="更多胶片配方">
+        {/* ---------- frame studio band: a printed photograph on the desk ---------- */}
+        <section className="home-frame page" aria-label="边框工作室">
+          <div className="home-frame-copy">
+            <div className="home-frame-kicker mono">FRAME STUDIO · 相机参数与边框</div>
+            <h2>
+              给照片，
+              <br />
+              加一个边框。
+            </h2>
+            <p>相机、镜头、焦距、光圈、快门、ISO 与日期，都可以留在照片边上；留白、纸张、印章与署名，由你来定义。</p>
+            <div className="home-frame-actions">
+              <button type="button" className="btn btn-ink" onClick={goFrame}>
+                <FrameIcon size={15} /> 去边框工作室
+              </button>
+              <button type="button" className="home-frame-link" onClick={() => openOverlay({ type: 'guide', topic: 'frame' })}>
+                边框与参数说明 <ArrowRight size={13} />
+              </button>
+            </div>
+          </div>
+          <button type="button" className="home-frame-art" onClick={goFrame} aria-label="打开边框工作室">
+            <span className="hf-print">
+              <span className="hf-photo">
+                <img src="/samples/portrait-golden-backlight.jpg" alt="边框示例：逆光里" loading="lazy" draggable={false} />
+              </span>
+              <span className="hf-body">
+                <span className="hf-author mono">ATELIER 67</span>
+                <span className="hf-title">逆光里</span>
+                <span className="hf-meta mono">SONY α6700 · FE 50mm F1.4 GM · 50mm · f/1.8 · 1/1000s · ISO 100</span>
+              </span>
+              <span className="hf-seal" aria-hidden="true">
+                67
+              </span>
+            </span>
+          </button>
+        </section>
+
+        {/* ---------- more looks: a contact sheet, not another card grid ---------- */}
+        <section className="home-strip page" aria-label="更多创意外观">
           <div className="home-sec-head">
-            <h2>更多胶片配方</h2>
+            <h2>更多创意外观</h2>
             <button type="button" onClick={goRecipes}>
               全部 12 枚 <ArrowRight size={13} />
             </button>
@@ -244,7 +312,7 @@ export function HomeScreen() {
                 aria-label={`用 ${r.name} ${r.en} 试色`}
               >
                 <span className="contact-card-img">
-                  <img src={`/hero/thumbs/${r.id}.jpg`} alt={`${r.name} 配方样片`} loading="lazy" draggable={false} />
+                  <img src={`/hero/thumbs/${r.id}.jpg`} alt={`${r.name} 创意外观样片`} loading="lazy" draggable={false} />
                 </span>
                 <span className="contact-card-meta">
                   <span className="contact-card-name">{r.name}</span>
@@ -268,7 +336,7 @@ export function HomeScreen() {
                 LUT 市场 <ArrowRight size={13} />
               </button>
             </div>
-            <p>4 组 18 枚 .cube。App 内反复套用，或打包写进 SD 卡，用于 α6700 的 Log 视频。</p>
+            <p>4 组 18 枚 .cube。App 内反复套用，或打包写进 SD 卡，用于支持 S-Log3 的 Sony 相机视频；照片仍在 App 里套用。</p>
             <div className="lutband-art">
               {promoRecipes.map((r) => (
                 <button
@@ -359,9 +427,9 @@ export function HomeScreen() {
                 <BrandSeal size={30} />
               </div>
               <h3>第一件作品，还在等一张照片</h3>
-              <p>从相机胶卷导入照片，或直接选一枚配方开始。</p>
-              <button type="button" className="btn btn-ink btn-sm" onClick={goImport}>
-                去导入照片 <ArrowRight size={13} />
+              <p>从相机读取照片导入，或直接选一枚创意外观开始。</p>
+              <button type="button" className="btn btn-ink btn-sm" onClick={goRead}>
+                去读取照片 <ArrowRight size={13} />
               </button>
             </div>
           )}
@@ -370,12 +438,12 @@ export function HomeScreen() {
         <footer className="home-foot page">
           <div className="home-foot-line">
             <BrandSeal size={26} variant="outline" />
-            <span className="home-foot-brand">Atelier 67 — 一台 α6700，一间随身暗房。</span>
+            <span className="home-foot-brand">Atelier 67 — 一台 Sony 相机，一间随身暗房。</span>
             <span className="home-foot-year">ATELIER 67 / 2026</span>
           </div>
           <p>
-            独立开发，非 Sony 官方应用。当前为演示相机与演示数据；真机固件写入请使用 Sony 官方 Creators&apos; App
-            或 SD 卡方式。样片来自 Unsplash，配方与作者为演示设定。
+            独立开发，非 Sony 官方应用。当前为演示相机与演示读取数据；App 内不提供固件升级，固件请使用 Sony
+            官方渠道。样片来自 Unsplash，配方与作者为演示设定。
           </p>
         </footer>
       </div>

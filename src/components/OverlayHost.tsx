@@ -4,7 +4,7 @@ import { PackSheet } from '../screens/sheets/PackSheet';
 import { PhotoSheet } from '../screens/sheets/PhotoSheet';
 import { RecipeSheet } from '../screens/sheets/RecipeSheet';
 import { SettingsSheet } from '../screens/sheets/SettingsSheet';
-import { FirmwareScreen } from '../screens/FirmwareScreen';
+import { CameraPickerSheet } from '../screens/sheets/CameraPickerSheet';
 import { useUiStore } from '../store/useUiStore';
 
 export function OverlayHost() {
@@ -14,8 +14,8 @@ export function OverlayHost() {
   switch (overlay.type) {
     case 'connect':
       return <ConnectSheet method={overlay.method} onClose={closeOverlay} />;
-    case 'firmware':
-      return <FirmwareScreen />;
+    case 'camera':
+      return <CameraPickerSheet onClose={closeOverlay} />;
     case 'settings':
       return <SettingsSheet onClose={closeOverlay} />;
     case 'guide':

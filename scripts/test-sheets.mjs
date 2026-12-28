@@ -21,7 +21,7 @@ await page.goto('http://127.0.0.1:5173/', { waitUntil: 'networkidle', timeout: 6
 await page.waitForTimeout(3000);
 
 // recipe sheet
-await page.locator('.tabbar .tab-item', { hasText: '色彩' }).click();
+await page.locator('.tabbar .tab-item', { hasText: '外观' }).click();
 await page.waitForTimeout(1800);
 await page.locator('.rf-info').first().click();
 await page.waitForTimeout(1600);

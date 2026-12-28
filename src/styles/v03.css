@@ -1,0 +1,682 @@
+/* ============================================================
+   v0.3 — Sony 全系 / 5-tab dock / camera picker / home frame band
+   ============================================================ */
+
+/* ---------- 5-tab dock ---------- */
+.tabbar .tab-item {
+  gap: 4px;
+  font-size: 11px;
+  padding: 0 2px;
+}
+.tabbar .tab-item svg {
+  width: 17px;
+  height: 17px;
+}
+.tabbar .tab-live-dot {
+  top: 7px;
+  right: 7px;
+}
+
+/* ---------- camera model names in hero / ledger ---------- */
+.dl-model.is-long,
+.cam-hero-model.is-long {
+  font-size: 40px;
+  letter-spacing: -0.02em;
+}
+.cam-hero-model.is-long {
+  font-size: 42px;
+}
+.dl-fw.dl-read {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--vermilion-deep);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 28px;
+}
+.dl-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 4px 0;
+  font-size: 10px;
+  color: var(--muted);
+  text-align: left;
+}
+.dl-switch:active {
+  color: var(--ink);
+}
+.cam-hero-actions {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.cam-hero-count {
+  margin-left: auto;
+}
+
+/* ---------- camera: read photos card ---------- */
+.cam-read-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 2px 5px rgba(20, 18, 15, 0.03);
+}
+.cam-read-steps {
+  display: grid;
+  gap: 12px;
+}
+.cam-read-steps > div {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  column-gap: 8px;
+  row-gap: 2px;
+  align-items: baseline;
+}
+.cam-read-steps .mono {
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--vermilion-deep);
+}
+.cam-read-steps b {
+  font-family: var(--font-poster);
+  font-weight: 700;
+  font-size: 13.5px;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+.cam-read-steps em {
+  grid-column: 2;
+  font-style: normal;
+  font-size: 11.5px;
+  line-height: 1.62;
+  color: var(--muted);
+}
+.cam-read-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.cam-read-actions .btn {
+  height: 42px;
+  border-radius: 10px;
+  font-size: 12px;
+  padding: 0 13px;
+}
+.cam-read-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 12px 0 0;
+  font-size: 10.5px;
+  line-height: 1.68;
+  color: var(--muted);
+}
+.cam-read-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* ---------- camera: all-Sony picker / matrix ---------- */
+.cam-pick {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 2px 5px rgba(20, 18, 15, 0.03);
+}
+.cam-pick-current {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.cam-pick-current-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.cam-pick-current-main > .mono {
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.cam-pick-current-main b {
+  font-family: var(--font-poster);
+  font-weight: 800;
+  font-size: 25px;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.cam-pick-current-main b em {
+  font-family: var(--font-mono);
+  font-style: normal;
+  font-weight: 400;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-left: 6px;
+}
+.cam-pick-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.cam-pick-current .btn {
+  flex-shrink: 0;
+  height: 38px;
+  border-radius: 9px;
+  font-size: 11px;
+}
+.cam-series-row {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 12px 20px 4px;
+  margin: 0 -20px 4px;
+  scrollbar-width: none;
+}
+.cam-series-row::-webkit-scrollbar {
+  display: none;
+}
+.cam-series-card {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 6px;
+  row-gap: 2px;
+  align-items: baseline;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card-strong);
+  text-align: left;
+  min-width: 104px;
+}
+.cam-series-card.is-active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--cream);
+}
+.cam-series-label {
+  font-family: var(--font-poster);
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.cam-series-count {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.cam-series-card.is-active .cam-series-count,
+.cam-series-card.is-active .cam-series-en {
+  color: rgba(247, 242, 232, 0.62);
+}
+.cam-series-en {
+  grid-column: 1 / -1;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  letter-spacing: 0.07em;
+  color: var(--muted-2);
+  white-space: nowrap;
+}
+.cam-caps {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.cam-caps > div {
+  padding: 11px 12px;
+  border-radius: 10px;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cam-caps span {
+  font-size: 9.5px;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+.cam-caps b {
+  font-family: var(--font-poster);
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--ink);
+}
+.cam-caps em {
+  font-style: normal;
+  font-size: 10.5px;
+  line-height: 1.62;
+  color: var(--muted);
+}
+
+/* ---------- camera picker sheet ---------- */
+.cp-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cp-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--card-strong);
+  padding: 0 12px;
+  color: var(--muted);
+}
+.cp-search:focus-within {
+  border-color: var(--vermilion);
+  box-shadow: 0 0 0 3px var(--vermilion-soft);
+}
+.cp-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font-size: 16px;
+  color: var(--ink);
+  outline: none;
+}
+.cp-search input::placeholder {
+  color: var(--muted-2);
+}
+.cp-series {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 20px 4px;
+  margin: 0 -20px;
+  scrollbar-width: none;
+}
+.cp-series::-webkit-scrollbar {
+  display: none;
+}
+.cp-series-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.cp-series-chip em {
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  color: var(--muted-2);
+}
+.cp-series-chip.is-active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--cream);
+}
+.cp-series-chip.is-active em {
+  color: rgba(247, 242, 232, 0.6);
+}
+.cp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.cp-camera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  text-align: left;
+  min-height: 70px;
+}
+.cp-camera.is-active {
+  border-color: rgba(201, 61, 32, 0.55);
+  background: var(--vermilion-wash);
+}
+.cp-camera:active {
+  transform: scale(0.992);
+}
+.cp-camera-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.cp-camera-name {
+  font-family: var(--font-poster);
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+.cp-camera-name em {
+  font-family: var(--font-mono);
+  font-style: normal;
+  font-weight: 400;
+  font-size: 8.5px;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+.cp-camera-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.cp-camera-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 3px;
+}
+.cp-camera-badges > span {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.02em;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--paper-warm);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.cp-camera-badges .tier-ca {
+  background: var(--ok-bg);
+  color: #38573b;
+}
+.cp-camera-badges .tier-iem {
+  background: var(--gold-soft);
+  color: #6d4e1e;
+}
+.cp-camera-badges .tier-ssh {
+  background: var(--vermilion-wash);
+  color: var(--vermilion-deep);
+}
+.cp-camera-check {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--vermilion);
+  color: var(--cream);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.cp-empty {
+  padding: 22px 14px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 11.5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.cp-note {
+  margin: 4px 0 0;
+  font-size: 10px;
+  line-height: 1.72;
+  color: var(--muted);
+}
+
+/* ---------- home: frame studio band ---------- */
+.home-frame {
+  margin: 6px 0 0;
+  padding-top: 24px;
+  padding-bottom: 26px;
+  background: linear-gradient(180deg, var(--paper-warm), var(--paper) 86%);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.home-frame-kicker {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.home-frame-copy h2 {
+  margin: 0;
+  font-family: var(--font-poster);
+  font-weight: 800;
+  font-size: 32px;
+  line-height: 1.14;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+}
+.home-frame-copy p {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.72;
+  color: var(--muted);
+  max-width: 32em;
+}
+.home-frame-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+}
+.home-frame-actions .btn {
+  height: 44px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  padding: 0 15px;
+}
+.home-frame-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 36px;
+}
+.home-frame-art {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.home-frame-art:active .hf-print {
+  transform: scale(0.99);
+}
+.hf-print {
+  position: relative;
+  display: block;
+  background: #fbfaf6;
+  padding: 8.5% 8% 9%;
+  border-radius: 3px;
+  box-shadow: 0 20px 42px rgba(20, 18, 15, 0.2), 0 3px 8px rgba(20, 18, 15, 0.12);
+  transform: rotate(-0.5deg);
+  transition: transform var(--dur-fast) var(--ease);
+  max-width: 300px;
+  margin: 0 auto;
+}
+.hf-photo {
+  display: block;
+  overflow: hidden;
+  border-radius: 1px;
+  background: var(--paper);
+}
+.hf-photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+.hf-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 12px;
+  padding-right: 30px;
+}
+.hf-author {
+  font-size: 7.5px;
+  letter-spacing: 0.11em;
+  color: var(--muted);
+}
+.hf-title {
+  font-family: var(--font-poster);
+  font-weight: 800;
+  font-size: 23px;
+  line-height: 1.12;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+}
+.hf-meta {
+  font-family: var(--font-mono);
+  font-size: 6.8px;
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+}
+.hf-seal {
+  position: absolute;
+  right: 8.5%;
+  bottom: 8.5%;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--vermilion);
+  color: var(--cream);
+  font-family: var(--font-editorial);
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-6deg);
+  box-shadow: inset 0 0 0 1.5px rgba(247, 242, 232, 0.4);
+}
+
+/* ---------- photo sheet: frame entry ---------- */
+.ps-frame-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 12px;
+  margin-top: 10px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  text-align: left;
+  color: var(--ink);
+  min-height: 58px;
+}
+.ps-frame-entry:active {
+  transform: scale(0.992);
+}
+.ps-fe-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: var(--cream);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ps-fe-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ps-fe-copy b {
+  font-family: var(--font-poster);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.005em;
+}
+.ps-fe-copy em {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.ps-frame-entry > svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+/* ---------- editor done: links ---------- */
+.ed-done-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 16px;
+}
+
+/* ---------- guide: section link etc. ---------- */
+.guide-body .btn-block {
+  margin-top: 14px;
+}
+.guide-hero p {
+  font-size: 12px;
+  line-height: 1.72;
+}
+
+/* ---------- library: long model in import visual ---------- */
+.ip-device {
+  font-size: 23px;
+  white-space: nowrap;
+}
+
+@media (max-width: 360px) {
+  .tabbar {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .tabbar .tab-item {
+    font-size: 10.5px;
+    gap: 3px;
+  }
+  .tabbar .tab-item svg {
+    width: 16px;
+    height: 16px;
+  }
+  .dl-model.is-long,
+  .cam-hero-model.is-long {
+    font-size: 34px;
+  }
+  .home-frame-copy h2 {
+    font-size: 28px;
+  }
+}

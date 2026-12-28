@@ -52,7 +52,7 @@ if (dl) {
 } else console.log('no download');
 await page.screenshot({ path: 'scripts/shots/export-1080-done.png' });
 // view in library
-await page.locator('.ed-done-library-link').click();
+await page.locator('.ed-done-library-link').filter({ hasText: '在图库中查看' }).click();
 await page.waitForTimeout(1600);
 await page.screenshot({ path: 'scripts/shots/photo-sheet-new-edit.png' });
 await page.locator('.sheet-close').click();

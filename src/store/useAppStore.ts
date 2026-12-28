@@ -1,11 +1,16 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { LUT_DEF_BY_ID, LUT_PACK_BY_ID } from '../data/lutPacks';
-import { DEMO_START_FIRMWARE } from '../data/firmware';
 import { inspectLocalFile } from '../data/localImport';
 import { cubeFromState, deleteLutData, ensurePackLut, getLutText, putLutText } from '../data/lutRepository';
 import { RECIPE_BY_ID, FEATURED_RECIPE } from '../data/recipes';
 import { INITIAL_IMPORTED_SAMPLE_IDS, SAMPLE_BY_ID, sampleUrl } from '../data/samples';
+import {
+  DEFAULT_CAMERA_ID,
+  SONY_CAMERA_BY_ID,
+  deviceFromCamera,
+  findCameraByModel,
+} from '../data/sonyCameras';
 import { parseCube } from '../engine/cube';
 import { DEFAULT_ADJUSTMENTS } from '../engine/color';
 import { renderPhotoToBlob } from '../engine/render';
@@ -13,6 +18,8 @@ import type {
   CustomRecipe,
   DeviceState,
   EditSnapshot,
+  FrameConfig,
+  FramePreset,
   InstalledLut,
   LibraryEdit,
   LibraryItem,
@@ -25,22 +32,7 @@ import { idbClear, idbGet, idbPut, idbDel } from './idb';
 
 export const APP_STORAGE_KEY = 'atelier67-app-v1';
 
-const INITIAL_DEVICE: DeviceState = {
-  model: 'ILCE-6700',
-  name: '我的 α6700',
-  firmware: DEMO_START_FIRMWARE,
-  battery: 78,
-  storageFreeGB: 42.6,
-  storageShots: 1284,
-  ssid: 'DIRECT-8kP7:ILCE-6700',
-  ip: '192.168.122.1',
-  port: 15740,
-  serial: 'S01-6700-DEMO',
-  wifi: true,
-  ble: true,
-  usb: false,
-  bleName: 'ILCE-6700',
-};
+const INITIAL_DEVICE: DeviceState = deviceFromCamera(SONY_CAMERA_BY_ID[DEFAULT_CAMERA_ID]);
 
 const BASE_ADDED_AT = Date.parse('2026-12-24T18:00:00+08:00');
 
@@ -112,6 +104,7 @@ interface AppState {
   library: LibraryItem[];
   installedLuts: Record<string, InstalledLut>;
   customRecipes: CustomRecipe[];
+  framePresets: FramePreset[];
   proUnlocked: boolean;
   lastRecipeId: string;
   demoSeedDone: boolean;
@@ -122,7 +115,9 @@ interface AppState {
   hydrate: () => Promise<void>;
   resetDemo: () => Promise<void>;
   connectTransport: (transport: Transport, on: boolean) => void;
-  setFirmware: (version: string) => void;
+  selectCamera: (cameraId: string) => void;
+  saveFramePreset: (name: string, config: FrameConfig) => FramePreset;
+  removeFramePreset: (id: string) => void;
   importSamples: (sampleIds: string[]) => number;
   importLocalFiles: (files: File[]) => Promise<{ added: number; errors: string[] }>;
   removeLibraryItem: (id: string) => Promise<void>;
@@ -203,6 +198,7 @@ export const useAppStore = create<AppState>()(
       library: initialLibrary(),
       installedLuts: {},
       customRecipes: [],
+      framePresets: [],
       proUnlocked: false,
       lastRecipeId: FEATURED_RECIPE.id,
       demoSeedDone: false,
@@ -262,7 +258,25 @@ export const useAppStore = create<AppState>()(
         if (transport === 'usb') set({ device: { ...device, usb: on } });
       },
 
-      setFirmware: (version) => set({ device: { ...get().device, firmware: version } }),
+      selectCamera: (cameraId) => {
+        const camera = SONY_CAMERA_BY_ID[cameraId];
+        if (!camera) return;
+        const prev = get().device;
+        set({ device: deviceFromCamera(camera, { wifi: prev.wifi, ble: prev.ble, usb: prev.usb }) });
+      },
+
+      saveFramePreset: (name, config) => {
+        const preset: FramePreset = {
+          id: `frame-${Date.now()}-${Math.floor(Math.random() * 999)}`,
+          name: name.trim() || '我的边框',
+          createdAt: Date.now(),
+          config: { ...config, metaFields: { ...config.metaFields } },
+        };
+        set({ framePresets: [preset, ...get().framePresets].slice(0, 24) });
+        return preset;
+      },
+
+      removeFramePreset: (id) => set({ framePresets: get().framePresets.filter((p) => p.id !== id) }),
 
       importSamples: (sampleIds) => {
         const existing = importedSampleIds(get().library);
@@ -517,21 +531,47 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: APP_STORAGE_KEY,
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         device: state.device,
         library: state.library,
         installedLuts: state.installedLuts,
         customRecipes: state.customRecipes,
+        framePresets: state.framePresets,
         proUnlocked: state.proUnlocked,
         lastRecipeId: state.lastRecipeId,
         demoSeedDone: state.demoSeedDone,
       }),
+      migrate: (persisted, version) => {
+        const p = (persisted ?? {}) as Partial<AppState> & { device?: Partial<DeviceState> & { firmware?: string } };
+        if (version < 2) {
+          const oldDevice = (p.device ?? {}) as Partial<DeviceState> & { firmware?: string };
+          const camera =
+            SONY_CAMERA_BY_ID[oldDevice.cameraId ?? ''] ??
+            findCameraByModel(oldDevice.model) ??
+            SONY_CAMERA_BY_ID[DEFAULT_CAMERA_ID];
+          const migrated = deviceFromCamera(camera, {
+            wifi: oldDevice.wifi,
+            ble: oldDevice.ble,
+            usb: oldDevice.usb,
+          });
+          p.device = { ...migrated, battery: oldDevice.battery ?? migrated.battery };
+          p.framePresets = p.framePresets ?? [];
+        }
+        return p as AppState;
+      },
       onRehydrateStorage: () => (state) => {
         // ensure new fields exist if an older snapshot lacked them
         if (!state) return;
-        if (!state.blobUrls) useAppStore.setState({ blobUrls: {} });
+        const patch: Partial<AppState> = {};
+        if (!state.blobUrls) patch.blobUrls = {};
+        if (!Array.isArray(state.framePresets)) patch.framePresets = [];
+        if (!state.device?.cameraId) {
+          const cam = SONY_CAMERA_BY_ID[DEFAULT_CAMERA_ID];
+          patch.device = deviceFromCamera(cam, { wifi: state.device?.wifi, ble: state.device?.ble, usb: state.device?.usb });
+        }
+        if (Object.keys(patch).length) useAppStore.setState(patch);
       },
     },
   ),

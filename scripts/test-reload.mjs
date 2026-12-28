@@ -20,7 +20,7 @@ await page.goto('http://127.0.0.1:5173/', { waitUntil: 'networkidle', timeout: 6
 await page.waitForTimeout(3000);
 
 // install city pack via market
-await page.locator('.tabbar .tab-item', { hasText: '色彩' }).click();
+await page.locator('.tabbar .tab-item', { hasText: '外观' }).click();
 await page.waitForTimeout(1500);
 await page.locator('.color-tabs-wrap .segmented-item', { hasText: 'LUT 市场' }).click();
 await page.waitForTimeout(1500);
@@ -32,7 +32,7 @@ await page.locator('.sheet-close').click();
 await page.waitForTimeout(600);
 
 // open a recipe editor, save custom recipe
-await page.locator('.color-tabs-wrap .segmented-item', { hasText: '配方' }).click();
+await page.locator('.color-tabs-wrap .segmented-item', { hasText: '创意外观' }).click();
 await page.waitForTimeout(1600);
 await page.locator('.feature-card, .recipe-feature-btn').first().click().catch(async () => {
   await page.locator('.recipe-feature-btn').first().click();
@@ -49,7 +49,7 @@ await page.waitForTimeout(700);
 // reload
 await page.reload({ waitUntil: 'networkidle' });
 await page.waitForTimeout(3400);
-await page.locator('.tabbar .tab-item', { hasText: '色彩' }).click();
+await page.locator('.tabbar .tab-item', { hasText: '外观' }).click();
 await page.waitForTimeout(1600);
 await page.locator('.color-tabs-wrap .segmented-item', { hasText: '我的' }).click();
 await page.waitForTimeout(2200);

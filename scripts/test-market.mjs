@@ -20,7 +20,7 @@ page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
 await page.goto('http://127.0.0.1:5173/', { waitUntil: 'networkidle', timeout: 60000 });
 await page.waitForTimeout(3000);
 
-await page.locator('.tabbar .tab-item', { hasText: '色彩' }).click();
+await page.locator('.tabbar .tab-item', { hasText: '外观' }).click();
 await page.waitForTimeout(1800);
 await page.locator('.color-tabs-wrap .segmented-item', { hasText: 'LUT 市场' }).click();
 await page.waitForTimeout(2200);

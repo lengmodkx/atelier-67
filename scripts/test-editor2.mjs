@@ -84,7 +84,7 @@ await page.locator('.ed-top .icon-btn').first().click();
 await page.waitForTimeout(900);
 
 // color -> mine -> custom recipe
-await page.locator('.tabbar .tab-item', { hasText: '色彩' }).click();
+await page.locator('.tabbar .tab-item', { hasText: '外观' }).click();
 await page.waitForTimeout(1500);
 await page.locator('.color-tabs-wrap .segmented-item', { hasText: '我的' }).click();
 await page.waitForTimeout(1600);

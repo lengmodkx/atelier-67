@@ -2,12 +2,10 @@ import {
   ArrowRight,
   ArrowUpRight,
   Bluetooth,
-  Check,
   ChevronRight,
-  CircleCheck,
   Copy,
-  Cpu,
-  HardDrive,
+  Download,
+  Frame as FrameIcon,
   ImagePlus,
   Info,
   Layers,
@@ -19,7 +17,14 @@ import {
 } from 'lucide-react';
 import { CameraIllustration } from '../components/CameraIllustration';
 import { formatDateLong } from '../data/library';
-import { FIRMWARE_SAFETY, LATEST_FIRMWARE, compareFirmware } from '../data/firmware';
+import {
+  CAMERA_SERIES,
+  OFFICIAL_APP_LABEL,
+  SSH_LABEL,
+  SONY_CAMERAS,
+  cameraDisplayParts,
+  creativeLookLabel,
+} from '../data/sonyCameras';
 import { copyText, haptic } from '../native/bridge';
 import { activeTransport, useAppStore } from '../store/useAppStore';
 import { useUiStore } from '../store/useUiStore';
@@ -31,12 +36,14 @@ export function CameraScreen() {
   const setTab = useUiStore((s) => s.setTab);
   const setLibraryTab = useUiStore((s) => s.setLibraryTab);
   const openOverlay = useUiStore((s) => s.openOverlay);
+  const openFrame = useUiStore((s) => s.openFrame);
   const pushToast = useUiStore((s) => s.pushToast);
 
+  const camera = SONY_CAMERAS.find((c) => c.id === device.cameraId) ?? SONY_CAMERAS[0];
   const active = activeTransport(device);
   const connected = active !== null;
-  const hasUpdate = compareFirmware(device.firmware, LATEST_FIRMWARE.version) < 0;
   const editedCount = library.filter((i) => i.kind === 'edit').length;
+  const parts = cameraDisplayParts(camera.name);
 
   const connections: Array<{
     method: Transport;
@@ -51,40 +58,46 @@ export function CameraScreen() {
     {
       method: 'wifi',
       label: 'Wi-Fi 直连',
-      role: '照片导入 · 相机控制',
+      role: '读取照片 · 无线传输',
       icon: Wifi,
       on: device.wifi,
       onLabel: '已连接',
       offLabel: '未连接',
       detail: device.wifi
         ? `${device.ssid} · ${device.ip}:${device.port}`
-        : 'PC Remote + PTP/IP · 点按查看相机端设置',
+        : '点按模拟连接，查看相机端无线设置',
+    },
+    {
+      method: 'ble',
+      label: '蓝牙 BLE',
+      role: '配对 · 唤醒 · 切换 Wi-Fi',
+      icon: Bluetooth,
+      on: device.ble,
+      onLabel: '已配对',
+      offLabel: '未配对',
+      detail: device.ble ? `${device.bleName} · 用于配对 / 唤醒，不传输照片` : '点按扫描并配对；照片仍走 Wi-Fi / USB',
     },
     {
       method: 'usb',
       label: 'USB-C 数据线',
-      role: '高速导入 · 固件 · 最稳定',
+      role: '高速导入 · 备用通道',
       icon: Usb,
       on: device.usb,
       onLabel: '已连接',
       offLabel: '未连接',
       detail: device.usb ? 'PC Remote · 演示速率 38 MB/s' : '点按模拟连接，或查看 USB 模式设置',
     },
-    {
-      method: 'ble',
-      label: '蓝牙 BLE',
-      role: '配对 · 唤醒 · 自动重连',
-      icon: Bluetooth,
-      on: device.ble,
-      onLabel: '已配对',
-      offLabel: '未配对',
-      detail: device.ble ? 'ILCE-6700 · 用于配对 / 唤醒，不传输照片' : '点按扫描并配对；照片仍走 Wi-Fi / USB',
-    },
   ];
 
   const copyWifi = async () => {
     const ok = await copyText(`SSID: ${device.ssid}\nIP: ${device.ip}\nPTP/IP: ${device.port}`);
     pushToast(ok ? 'Wi-Fi 连接信息已复制' : '复制失败', ok ? 'success' : 'error');
+  };
+
+  const goRead = () => {
+    void haptic('medium');
+    setLibraryTab('camera');
+    setTab('library');
   };
 
   return (
@@ -94,7 +107,7 @@ export function CameraScreen() {
           <div className="cam-head-row">
             <div>
               <h1 className="page-title">
-                你的 α6700，
+                Sony 全系，
                 <br />
                 都在掌控中。
               </h1>
@@ -119,7 +132,8 @@ export function CameraScreen() {
             </div>
           </div>
           <p className="page-lede">
-            连接、固件与 LUT 工作流，一处搞定。当前为演示相机；真机接入需要什么，我们写在下面，不藏着。
+            Wi-Fi / 蓝牙连接、读取相机里刚拍的照片，再用创意外观与边框完成作品。App 内不提供固件升级；固件请走 Sony
+            官方渠道。当前为演示设备，真机边界写在下面。
           </p>
         </header>
 
@@ -135,8 +149,10 @@ export function CameraScreen() {
                 <span>
                   {connected
                     ? active === 'usb'
-                      ? '已连接 · USB-C 高速'
-                      : '已连接 · Wi-Fi Direct'
+                      ? '已连接 · USB-C'
+                      : active === 'wifi'
+                        ? '已连接 · Wi-Fi Direct'
+                        : '已连接 · 蓝牙'
                     : '相机未连接'}
                 </span>
               </div>
@@ -147,13 +163,22 @@ export function CameraScreen() {
 
             <div className="cam-hero-main">
               <div className="cam-hero-id">
-                <div className="dc-model cam-hero-model">
-                  <span className="dc-alpha">α</span>6700
+                <div className={`dc-model cam-hero-model ${parts.body.length > 5 ? 'is-long' : ''}`}>
+                  {parts.alpha ? (
+                    <>
+                      <span className="dc-alpha">α</span>
+                      {parts.body}
+                    </>
+                  ) : (
+                    parts.body
+                  )}
                 </div>
-                <div className="dc-meta mono">ILCE-6700 · {device.name}</div>
+                <div className="dc-meta mono">
+                  {camera.model} · {device.name}
+                </div>
                 <div className="cam-hero-tags">
                   <span>
-                    <span className="status-dot on-dark" /> APS-C 轻旗舰 · 2600 万像素
+                    <span className="status-dot on-dark" /> {camera.sensor}
                   </span>
                 </div>
               </div>
@@ -174,9 +199,9 @@ export function CameraScreen() {
                 <em>可用 · 约 {device.storageShots.toLocaleString()} 张</em>
               </div>
               <div>
-                <span>固件</span>
-                <b>{device.firmware}</b>
-                <em>{hasUpdate ? `${LATEST_FIRMWARE.version} 可升级` : '已是最新'}</em>
+                <span>蓝牙</span>
+                <b>{device.ble ? '已配对' : '未配对'}</b>
+                <em>仅配对 / 唤醒</em>
               </div>
             </div>
 
@@ -194,31 +219,72 @@ export function CameraScreen() {
             </div>
 
             <div className="cam-hero-actions">
-              <button
-                type="button"
-                className="btn btn-cream btn-sm"
-                onClick={() => {
-                  void haptic('light');
-                  setLibraryTab('camera');
-                  setTab('library');
-                }}
-              >
-                <ImagePlus size={14} /> 导入照片
+              <button type="button" className="btn btn-cream btn-sm" onClick={goRead}>
+                <ImagePlus size={14} /> 读取相机照片
               </button>
               <button
                 type="button"
                 className="btn btn-cream-outline btn-sm"
                 onClick={() => {
                   void haptic('light');
-                  openOverlay({ type: 'firmware' });
+                  openOverlay({ type: 'camera' });
                 }}
               >
-                <Cpu size={14} /> 固件中心
+                更换相机
               </button>
               <span className="cam-hero-count">
                 {library.length} 件在库 · {editedCount} 件调色
               </span>
             </div>
+          </div>
+        </section>
+
+        <section className="cam-section page">
+          <div className="section-head">
+            <div className="sh-left">
+              <h2 className="section-title">读取相机照片</h2>
+            </div>
+            <button type="button" className="section-link" onClick={() => openOverlay({ type: 'guide', topic: 'pc-remote' })}>
+              相机设置 <ArrowRight size={13} />
+            </button>
+          </div>
+          <div className="cam-read-card">
+            <div className="cam-read-steps">
+              <div>
+                <span className="mono">01</span>
+                <b>相机开启 Wi-Fi</b>
+                <em>打开 PC Remote / 无线传输，让手机加入相机热点或同一网络。</em>
+              </div>
+              <div>
+                <span className="mono">02</span>
+                <b>连接并读取刚拍的照片</b>
+                <em>Wi-Fi 负责取图；蓝牙只做配对、唤醒与切换 Wi-Fi，不传照片。</em>
+              </div>
+              <div>
+                <span className="mono">03</span>
+                <b>挑片导入，再创作</b>
+                <em>选中相机里刚拍的照片，用创意外观调色，或在边框工作室加上相机参数。</em>
+              </div>
+            </div>
+            <div className="cam-read-actions">
+              <button type="button" className="btn btn-ink btn-sm" onClick={goRead}>
+                <Download size={14} /> 读取相机照片（演示）
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => {
+                  void haptic('light');
+                  openFrame();
+                }}
+              >
+                <FrameIcon size={14} /> 去边框工作室
+              </button>
+            </div>
+            <p className="cam-read-note">
+              <Info size={12} /> 当前构建为演示读取：导入的样片来自「演示相机胶卷」。今天可真实使用：读卡器 / Sony
+              Creators&apos; App 传到手机相册 → 本 App「本地导入」；真实无线直连取片按机型分层，见下方与「真机边界」。
+            </p>
           </div>
         </section>
 
@@ -268,44 +334,75 @@ export function CameraScreen() {
             })}
           </div>
           <p className="cam-hint">
-            <Info size={12} /> 蓝牙只负责配对与唤醒；照片传输走 Wi-Fi Direct 或 USB-C。三种通道均可点按进入演示连接与相机端设置步骤。
+            <Info size={12} /> 三种通道均可点按进入演示连接与相机端设置；蓝牙不传输照片，照片走 Wi-Fi Direct / USB-C
+            或读卡器。不同机型菜单名称略有差异，以相机实际菜单为准。
           </p>
         </section>
 
         <section className="cam-section page">
           <div className="section-head">
             <div className="sh-left">
-              <h2 className="section-title">固件与系统</h2>
+              <h2 className="section-title">Sony 全系支持</h2>
             </div>
-            <button type="button" className="section-link" onClick={() => openOverlay({ type: 'firmware' })}>
-              固件中心 <ArrowRight size={13} />
+            <button type="button" className="section-link" onClick={() => openOverlay({ type: 'camera' })}>
+              全部 {SONY_CAMERAS.length} 款机型 <ArrowRight size={13} />
             </button>
           </div>
-          <button type="button" className="cam-fw-card" onClick={() => openOverlay({ type: 'firmware' })}>
-            <span className="cam-fw-icon">
-              <Cpu size={20} strokeWidth={1.6} />
-            </span>
-            <span className="cam-fw-copy">
-              <span className="cam-fw-eyebrow">
-                {hasUpdate ? `可升级 · ${LATEST_FIRMWARE.date.replace(/-/g, '.')}` : '已是最新'}
-              </span>
-              <span className="cam-fw-title">
-                {hasUpdate ? `系统固件 ${LATEST_FIRMWARE.version} 已发布` : `已是最新版本 ${device.firmware}`}
-                <em>{hasUpdate ? '传输时继续拍摄 · 断点续传 · Wi-Fi 信号显示' : '查看更新记录与官方升级方式'}</em>
-              </span>
-            </span>
-            <span className="cam-fw-arrow">
-              <ArrowUpRight size={17} />
-            </span>
-          </button>
-          <div className="cam-fw-official">
-            <ShieldCheck size={13} />
-            <span>
-              真机写入仅通过 Sony 官方 Creators&apos; App 或 SD 卡 BODYDATA.DAT；本 app 的升级流程为演示，不写真实相机。
-            </span>
-            <button type="button" onClick={() => openOverlay({ type: 'guide', topic: 'firmware-official', returnTo: 'firmware' })}>
-              官方步骤
-            </button>
+          <div className="cam-pick">
+            <div className="cam-pick-current">
+              <div className="cam-pick-current-main">
+                <span className="mono">我的相机</span>
+                <b>
+                  {camera.name} <em className="mono">{camera.model}</em>
+                </b>
+                <span className="cam-pick-sub">
+                  {camera.sensor} · {camera.year}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => {
+                  void haptic('light');
+                  openOverlay({ type: 'camera' });
+                }}
+              >
+                切换机型
+              </button>
+            </div>
+            <div className="cam-series-row hide-scrollbar">
+              {CAMERA_SERIES.map((s) => {
+                const n = SONY_CAMERAS.filter((c) => c.series === s.id).length;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`cam-series-card ${camera.series === s.id ? 'is-active' : ''}`}
+                    onClick={() => openOverlay({ type: 'camera' })}
+                    aria-label={`查看 ${s.label} 系列 ${n} 款`}
+                  >
+                    <span className="cam-series-label">{s.label}</span>
+                    <span className="cam-series-count mono">{n} 款</span>
+                    <span className="cam-series-en mono">{s.en}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="cam-caps">
+              <div>
+                <span>我的机型读片</span>
+                <b>{OFFICIAL_APP_LABEL[camera.photoRead]}</b>
+                <em>{camera.note ?? '按机型能力选择取片路径。'}</em>
+              </div>
+              <div>
+                <span>Creative Look 机内参考</span>
+                <b>{creativeLookLabel(camera.creativeLook)}</b>
+                <em>App 内 12 枚创意外观与 LUT 对所有机型通用。</em>
+              </div>
+            </div>
+            <p className="cam-read-note">
+              <Info size={12} /> {SONY_CAMERAS.length} 款代表机型覆盖 α1 / α7 / α9 / α6000 / FX / ZV / RX 系列；其他 Sony 机型按同一适配层处理。访问认证：{SSH_LABEL[camera.ssh]}（强制 SSH 机型不得要求用户关闭认证）。App 内直连取片目前为演示；真机路径以 CA / IEM 接力、已验证机型的实验性直连与 Command 授权为准。
+            </p>
           </div>
         </section>
 
@@ -321,8 +418,8 @@ export function CameraScreen() {
                 <MonitorSmartphone size={18} strokeWidth={1.6} />
               </span>
               <span className="assist-copy">
-                <b>PC Remote / Wi-Fi Direct 设置</b>
-                <span>无线取图与控制的相机端开关、SSID 与 PTP/IP 端口</span>
+                <b>Sony 相机连接设置</b>
+                <span>Wi-Fi Direct / PC Remote、蓝牙配对与 USB 模式，按机型给出通用步骤</span>
               </span>
               <ArrowUpRight size={16} />
             </button>
@@ -331,22 +428,18 @@ export function CameraScreen() {
                 <Layers size={18} strokeWidth={1.6} />
               </span>
               <span className="assist-copy">
-                <b>把 LUT 装进 α6700</b>
-                <span>SD 卡路径、User1–User16、PPLUT 烧录与显示 LUT 的区别</span>
+                <b>把 LUT 装进相机（支持机型）</b>
+                <span>SD 卡路径、User1–User16、PPLUT 烧录与显示 LUT 的区别；照片不支持机内 LUT</span>
               </span>
               <ArrowUpRight size={16} />
             </button>
-            <button
-              type="button"
-              className="assist-row"
-              onClick={() => openOverlay({ type: 'guide', topic: 'firmware-official', returnTo: 'firmware' })}
-            >
+            <button type="button" className="assist-row" onClick={() => openOverlay({ type: 'guide', topic: 'realdevice' })}>
               <span className="assist-icon">
                 <ShieldCheck size={18} strokeWidth={1.6} />
               </span>
               <span className="assist-copy">
-                <b>官方固件升级步骤</b>
-                <span>Creators&apos; App 与 SD 卡方式、51% 电量门槛与注意事项</span>
+                <b>读取相机照片与真机边界</b>
+                <span>今天能真实用什么、无线直连按机型怎么分层、哪些事我们不做</span>
               </span>
               <ArrowUpRight size={16} />
             </button>
@@ -366,26 +459,25 @@ export function CameraScreen() {
               真机怎么接？
             </h3>
             <p>
-              当前版本用「演示相机」把完整体验跑通：真实执行的是本地导入、配方 / LUT 处理与导出；连接与固件是模拟。真机直连需要原生插件与 Sony
-              授权，我们把路径和边界都讲明白。
+              当前版本用「演示相机」把连接与读取流程跑通：真实执行的是本地导入、创意外观 / LUT、边框与导出；无线连接与相机照片读取是演示。真机直连按机型分层，我们把路径和边界都讲明白。
             </p>
             <div className="truth-points">
               <div>
                 <span className="truth-num mono">01</span>
                 <span>
-                  <b>今天就能用：</b>读卡器 / 系统相册（含 Creators&apos; App 导入）→ Atelier 67 调色 → 导出。
+                  <b>今天就能用：</b>读卡器 / Sony Creators&apos; App → 手机相册 → Atelier 67 本地导入 → 创意外观 / 边框 → 导出。
                 </span>
               </div>
               <div>
                 <span className="truth-num mono">02</span>
                 <span>
-                  <b>真机直连：</b>Sony Camera Remote Command 企业授权 + 原生 PTP/IP / USB 插件；a6700 已有 Wi-Fi 取图实证。
+                  <b>无线直连：</b>实验性，先做 Android α6700 的 PTP/IP（含 SSH）内测；更广机型走 Sony Camera Remote Command 企业授权（只读照片导入）；SDK 仅桌面端。当前为演示。
                 </span>
               </div>
               <div>
                 <span className="truth-num mono">03</span>
                 <span>
-                  <b>固件与 LUT：</b>只走官方通道（Creators&apos; App / SD 卡）；不刷机、不装插件、不写内部存储。
+                  <b>不做的事：</b>App 内不更新固件、不刷机、不写相机内部存储；不要求关闭访问认证；蓝牙不传图；照片没有机内 LUT（User LUT 仅部分机型 S-Log3 视频）。
                 </span>
               </div>
             </div>
@@ -400,9 +492,9 @@ export function CameraScreen() {
               <button
                 type="button"
                 className="truth-link"
-                onClick={() => openOverlay({ type: 'guide', topic: 'firmware-official', returnTo: 'firmware' })}
+                onClick={() => openOverlay({ type: 'camera' })}
               >
-                官方固件升级步骤 <ArrowRight size={13} />
+                查看支持机型 <ArrowRight size={13} />
               </button>
             </div>
           </div>
@@ -411,12 +503,14 @@ export function CameraScreen() {
         <footer className="cam-foot page">
           <div className="cam-foot-line">
             <span className="status-dot" />
-            <span>演示相机 · ILCE-6700 / FW {device.firmware} / 电池 {device.battery}%</span>
-              <span className="mono">DEMO BUILD 0.2.1</span>
+            <span>
+              演示相机 · {camera.model} / 电池 {device.battery}% / {device.wifi ? 'Wi-Fi 已连接' : '未连接'}
+            </span>
+            <span className="mono">DEMO BUILD 0.3.0</span>
           </div>
           <p>
-            独立开发，非 Sony 官方应用。Sony、α、ILCE 是 Sony Corporation 的商标。真机固件包与升级操作请以 Sony
-            官方支持页为准；升级前请确认电量 &gt; {FIRMWARE_SAFETY.minBattery}% 并备份数据。
+            独立开发，非 Sony 官方应用。Sony、α、ILCE、Creators&apos; App 等是 Sony Corporation
+            的商标或产品名。App 内不提供固件升级、不写入相机内部存储；固件更新请使用 Sony 官方渠道。机型与协议能力以官方最新说明与实机验证为准。
           </p>
         </footer>
       </div>

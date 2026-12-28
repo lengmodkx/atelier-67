@@ -36,13 +36,12 @@ await page.waitForTimeout(600);
 await page.locator('.sheet-close').click();
 await page.waitForTimeout(600);
 
-// BLE connect
+// BLE connect: unpair -> pair
 await page.locator('.tabbar .tab-item', { hasText: '相机' }).click();
 await page.waitForTimeout(1700);
-await page.locator('.conn-row').nth(2).click();
+await page.locator('.conn-row').nth(1).click();
 await page.waitForTimeout(900);
 await page.screenshot({ path: 'scripts/shots/ble-sheet.png' });
-// BLE starts paired; unpair then pair again to exercise both branches.
 await page.locator('.sheet-footer .btn-outline').click();
 await page.waitForTimeout(1100);
 await page.locator('.sheet-footer .btn-accent').click();
@@ -51,22 +50,36 @@ await page.screenshot({ path: 'scripts/shots/ble-paired.png' });
 await page.locator('.sheet-close').click();
 await page.waitForTimeout(600);
 
-// firmware -> official guide -> return
-await page.locator('.cam-hero-actions .btn', { hasText: '固件中心' }).click();
-await page.waitForTimeout(1400);
-await page.locator('.fw-cta-ghost', { hasText: '官方升级方式' }).click();
-await page.waitForTimeout(1300);
-await page.screenshot({ path: 'scripts/shots/guide-firmware-official.png' });
-await page.locator('.sheet-footer .btn-ink', { hasText: '返回固件中心' }).click();
-await page.waitForTimeout(1200);
-console.log('returned to firmware:', await page.locator('.fw-screen').count());
-await page.locator('.overlay-top .icon-btn').click();
+// camera picker on production build
+await page.locator('.cam-hero-actions .btn', { hasText: '更换相机' }).click();
+await page.waitForTimeout(1100);
+await page.locator('.cp-search input').fill('α7 IV');
 await page.waitForTimeout(700);
+await page.locator('.cp-camera', { hasText: 'α7 IV' }).first().click();
+await page.waitForTimeout(1400);
+console.log('model after picker:', await page.locator('.cam-hero-model').innerText());
+await page.screenshot({ path: 'scripts/shots/cam-a7iv.png' });
+
+// real-device guide -> back to camera (not settings)
+await page.locator('.cam-head-actions .icon-btn').first().click();
+await page.waitForTimeout(1300);
+await page.screenshot({ path: 'scripts/shots/guide-realdevice.png' });
+await page.locator('.sheet-footer .btn-ink').click();
+await page.waitForTimeout(900);
 
 // sdcard guide via setup helper
 await page.locator('.assist-row').nth(1).click();
 await page.waitForTimeout(1300);
 await page.screenshot({ path: 'scripts/shots/guide-sdcard.png' });
+await page.locator('.sheet-close').click();
+await page.waitForTimeout(500);
+
+// frame guide via settings
+await page.locator('.cam-head-actions .icon-btn').nth(1).click();
+await page.waitForTimeout(1100);
+await page.locator('.settings-row', { hasText: '边框与相机参数' }).click();
+await page.waitForTimeout(1300);
+await page.screenshot({ path: 'scripts/shots/guide-frame.png' });
 await page.locator('.sheet-close').click();
 await page.waitForTimeout(500);
 

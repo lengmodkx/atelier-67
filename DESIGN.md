@@ -1,9 +1,105 @@
 # Atelier 67 · DESIGN.md
 
-> **Version** v0.2.1 “Cover Story” · 2026-12-27 · **Status**: ✅ 已确认为当前制作基线（见 [docs/BASELINE.md](docs/BASELINE.md)）；Web/PWA + Android Debug（Android 16 模拟器已验收）原型设计规范，不是官方 Sony 设计，不含未授权素材。 · **Scope**: Web/PWA + Capacitor Android/iOS prototype  
+> **Version** v0.3.0 “Sony 全系 · 创意外观 · 相机参数边框” · 2026-12-28 · **Status**: ✅ 当前制作基线（见 [docs/BASELINE.md](docs/BASELINE.md)）；v0.2 的封面 / 暗房 / 字体 / 纸色体系继续有效，v0.3 增补 5-Tab、边框工作室、全系机型与「无固件」方向。不是官方 Sony 设计，不含未授权素材。 · **Scope**: Web/PWA + Capacitor Android/iOS prototype  
 > **Companion docs**: [README](README.md) · [PRODUCT](docs/PRODUCT.md) · [ARCHITECTURE](docs/ARCHITECTURE.md) · [QA](docs/QA.md) · [设计资源研究](docs/research/design-repos.md) · [参考站研究](docs/research/design-galleries.md)
 
 > **Design Read**：Reading this as a **mobile photo atelier for α6700 owners**, with an **editorial / darkroom** language, leaning toward **photo-magazine covers + contact-sheet artifacts + a live, tappable app** — not a SaaS landing page and not a generic filter app.
+
+---
+
+## v0.3 增补（优先于下文；§1–§12 保留为 v0.2 设计档案）
+
+> 2026-12-28 用户方向调整：**移除固件升级；保留 Wi-Fi / 蓝牙连接与读取相机照片、App 内创意外观编辑；参考 GearFrame / 光影边框新增相机参数与自定义边框；支持 Sony 全系**。  
+> 下文 §1–§12 记录 v0.2 “Cover Story” 的诊断、tokens 与改造；其中 **Firmware 页面、4-Tab、α6700 专属文案、部分 CTA（「演示升级到 2.00」等）均为历史**，以本节 + [README](README.md) + [BASELINE](docs/BASELINE.md) + [QA §2.9](docs/QA.md#29-v03-方向升级验收2026-12-28) 为准。
+
+### V0.3-1 信息架构：4 → 5 Tab，移除固件
+
+```text
+首页 ｜ 外观 ｜ 边框 ｜ 图库 ｜ 相机
+```
+
+- **首页**：照片封面（Sol 200）→ 相机 Ledger（当前 Sony 机型 / 连接 / 读取照片 / 切换机型）→ 边框工作室印样入口 → 更多创意外观 Contact Strip → LUT 暗房波段 → 最近作品。
+- **外观**（原「色彩」）：下划线 Tabs = 创意外观 12 / LUT 市场 18 / 我的；**创意外观**成为统一用户词（12 枚原创胶片配方 + LUT 市场）；单项仍叫「配方 / 外观」；CTA「用这枚外观试色」；机内参考改名「机内 Creative Look 参考」，注明仅部分机型支持。
+- **边框**：新一级入口；见 V0.3-3。
+- **图库**：Tabs = 相机照片 / 我的图库；照片详情新增「给这张照片加边框」入口。
+- **相机**：H1「Sony 全系，都在掌控中。」；读取相机照片 / 连接方式 / Sony 全系 29 款 / 设置助手 / 真机边界；**无固件中心**。
+- **桌面 Showcase**：顶栏 = 创意外观 / LUT 市场 / 调色台 / 边框工作室 / 真机边界；品牌标签「Sony 全系」；标题「一台 Sony 相机，/ 一间随身暗房。」；lede「把连接、创意外观、边框与胶片配方，收进同一间暗房。」；colophon 真实 = 本地导入 · 创意外观 / LUT · 调色 · 边框 · 导出，演示 = 相机连接 · 无线读片。
+- **移除**：`FirmwareScreen`、`data/firmware.ts`、`firmware.css`、固件 overlay / 指南 / 检查清单 / 成功页 / 测试 / 截图。任何页面不再出现「固件中心 / 演示升级」；仅保留「不提供固件升级；固件请使用 Sony 官方渠道」的诚实提示与只读兼容性提醒。
+
+### V0.3-2 全系语言与机型选择
+
+- 品牌文案：「为 Sony 相机而生的随身暗房」；H1 / 封面 / 设置统一「一台 Sony 相机」；α6700 只作为**默认演示机**出现，不再是全站唯一主语。
+- **29 款目录**：`sonyCameras.ts`（α1 II / α1 / α9 III / α7R VI / α7R V / α7 V / α7 IV / α7S III / α7C II / α7CR / α7C / α7 III / α7R IV / α9 II / α6700 / α6600 / α6400 / α6100 / ZV-E10 II / ZV-E10 / ZV-E1 / ZV-1 II / ZV-1 / FX3 / FX30 / FX2 / RX100 VII / RX10 V / RX1R III）。
+- **CameraPickerSheet**：搜索 + 系列筛选（全部 29 / 全画幅 14 / APS-C 4 / 电影机 3 / Vlog·ZV 5 / 黑卡 3）+ 机型卡（名称 + model + 传感器 / 年份 + 能力 badge：Wi-Fi、蓝牙、Creative Look、Creators' App 接力 / Imaging Edge Mobile 接力、SSH 必需）+ 底部说明；切换后 hero / SSID / 蓝牙名 / 电量 / 存储 / 读片方式 / 能力提示同步。
+- **诚实标注**：`SSH 必需`（α7 V / α7R VI / RX10 V）用朱红浅底；`Creators' App 接力` 用 OK 绿；`Imaging Edge Mobile 接力` 用金浅底；所有设备带「演示设备」徽标；App 内连接与读取始终说明为演示；不复刻 Sony 官方 App 的配色 / 图标 / 版式。
+- 租户语言：不用「全系直连」；改为「Sony 全系支持 · 读片按机型分层」；不把未验证机型显示“已连接”。
+
+### V0.3-3 Frame Studio：边框工作室
+
+**定位**：调色之后的「印样桌」——一张照片 + 相机参数 + 纸 / 留白 / 印章 / 标题 / 署名；不是又一个滤镜，也不是机身 Logo 贴纸工具。参考 [GearFrame](https://gearframe.cn/) 的参数排版与 [光影边框](https://apps.apple.com/cn/app/id6446897199) 的参数水印 / 留白 / 自定义思路；**零品牌 Logo、零机身素材、零仿官方 UI**。
+
+**版式**（移动优先）：
+
+```text
+给照片，加一个边框。        [ⓘ] [↓ 导出]
+选照片、挑边框，把相机与拍摄参数留在照片边上…
+
+选择照片   [6–12 张缩略图横向胶片条，选中朱红描边]
+┌──────────── 暗房预览台 #0B0A09 ────────────┐
+│              Canvas WYSIWYG 印样            │
+└────────────────────────────────────────────┘
+参数铭牌 SPEC PLATE           651×1080 预览 · 导出 2000px
+
+边框样式  [银盐白边][暗房黑框][胶片齿孔][画廊留白][参数铭牌][即刻相纸]  ← 横向滚动
+定义边框  外边距 / 底部留白 / 圆角 滑杆；纸张 5 色；文字 纸墨/朱红；对齐；标题大小；参数排版；齿孔 / 67 印章 / 纸纹
+相机参数  [相机✓][镜头✓][焦距✓][光圈✓][快门✓][ISO✓][日期✓][地点] + 8 个输入框
+边框文案  标题 / 署名 + 显示开关
+我的边框  命名保存 → 可套用 / 删除
+导出      [JPEG | PNG] [分享] [导出边框图]
+```
+
+- **6 模板**（原创命名 + 各自版式语法，不是换色）：
+  1. **银盐白边**（暖纸、左对齐、作者 → 重宋标题 → EXIF 行、67 印章、纸纹）
+  2. **暗房黑框**（墨黑卡纸、奶油字、照片细线内框、67 印章）
+  3. **胶片齿孔**（墨黑片基、上下齿孔、片边码 `ATELIER 67 · 35MM · 200` / `12A`、底部标题 + 参数）
+  4. **画廊留白**（纯白宽边、居中重宋大标题、署名、短细线、参数）
+  5. **参数铭牌**（相机 + 镜头 + 日期 + 四格曝光参数：大字 Instrument Serif + 小 Mono 标签；底部小标题 + 署名 + 印章）
+  6. **即刻相纸**（奶油宽底相纸、居中标题 + 参数、67 印章）
+- **相机参数**：`PhotoMeta` 8 项；演示样片标「演示样片参数」；本地 EXIF 标「原片 EXIF」；手改后标「已手动修改」；字段 chip 开关控制是否上图；缺失留空不造数；地点仅手动；「恢复原片参数」。
+- **导出**：JPEG（0.92）/ PNG；最长边精确 2000 px；预览 1080 px 同引擎 WYSIWYG；导出不写 EXIF/GPS；不修改原片；App 内保存到相册 / 下载 / 分享；Android 模拟器实测保存到 `Atelier 67` 相册（1170×2000 / 227 KB；见 `android/20-frame-export-file.jpg`）。
+- **入口**：Tab「边框」、首页印样卡、PhotoSheet「给这张照片加边框」、Editor 完成页「给这件作品加边框」。
+- **视觉**：控件 = 暖纸印样桌（与外观 / 图库同纸面）；预览 = 暗房黑；朱红只用于激活 / 主按钮 / 印章 / 滑块；标题重宋；模板按钮 = 10px 圆角深色激活态；输入 16px；滑块 accent 朱红；芯片触摸高度 32–36px；照片条 62px；卡片 / 控件不用大圆角胶囊。
+- **诚实**：不伪造未拍参数；演示 EXIF 持续标注；不使用品牌名称做边框模板名（例如不叫「Sony 机身框」「Leica 白边」）；片边码与印章为 Atelier 67 原创。
+
+### V0.3-4 键盘 / 读屏 / 触控补充
+
+- 边框：模板按钮 `aria-pressed`；纸张 swatch `aria-label`；参数 chip `aria-pressed`；滑杆 `aria-label`；Canvas `role="img"` + `aria-label`（模板 + 照片 + 相机）；预览加载态 `role` 文本；导出按钮禁用态。
+- 机型选择 Sheet：搜索 `aria-label`、系列 chip `aria-pressed`、机型卡 `aria-pressed`；沿用 Sheet 焦点陷阱 / Esc / 焦点恢复。
+- 5-Tab Dock：`aria-current="page"`；激活态胶囊从 4 → 5 项仍满足 44px 高、单行 390px 无溢出（360px 降字号 / 图标）。
+- 移除固件后：全站不再有「升级中锁定返回」状态；剩余 `overlayLocked` 仅用于导出等短流程。
+
+### V0.3-5 CTA 增补（替换 / 新增）
+
+| 场景 | 主 CTA | 次行动 | 说明 |
+| --- | --- | --- | --- |
+| 首页封面 | 开始调色 | 看 12 枚创意外观 → | 沿用 |
+| 外观精选 / 卡片 | 用这枚外观试色 | ⓘ 外观故事 | 文案从「配方」升级为「外观」 |
+| 相机 | 读取相机照片（演示） | 更换相机 / 去边框工作室 | 读取后进入相机照片多选 |
+| 机型选择 | 点选机型卡即切换 | 搜索 / 系列筛选 | 切换后 toast「已切换到 α7 V（演示设备）」 |
+| 边框 | 导出边框图（顶部图标 + 底部完整） | 分享 / 保存为我的边框 | 导出成功 toast「已保存到相册 / 已导出…」 |
+| 照片详情 | 开始调色 / 继续调整 | 给这张照片加边框 · 分享 / 导出原图 | 加边框为新次行动 |
+| 导出完成 | 给这件作品加边框 | 在图库中查看 / 完成 / 分享 | 调色 → 印样闭环 |
+| 固件 | —（已移除） | — | 任何页面不再出现固件升级 CTA |
+
+### V0.3-6 Pre-Flight 增补
+
+- [x] 全站无「固件中心 / 演示升级 / 刷机」入口与 CTA；仅保留「不提供固件升级」说明与只读版本兼容提示。
+- [x] 5-Tab Dock 在 390 / 360px 不溢出、可点；TabBar 仍是唯一大胶囊。
+- [x] 边框页 Canvas 预览与导出 WYSIWYG；6 模板版面均含标题（可关）；参数铭牌含标题 / 相机 / 镜头 / 四格参数 / 署名 / 印章；最长边 2000px。
+- [x] 边框无品牌 Logo / 机身素材 / 仿官方名称；模板 / 片边码 / 印章原创；演示参数显式标注；手改有状态。
+- [x] 29 款机型可搜索 / 按系列筛选 / 切换；能力 badge 与强制 SSH 提示正确；无「全系直连」或“已连接”误导。
+- [x] 4 → 5 Tab、外观 / 边框文案、机型名、移除固件后全量回归：13 个 Web 测试 + Android 21 项 E2E 通过；36 + 24 张截图。
+- [x] 许可 / 法务：无固件；边框原创；研究参考不复制；MITNC-1.0 保留；第三方素材不覆盖。
 
 ---
 

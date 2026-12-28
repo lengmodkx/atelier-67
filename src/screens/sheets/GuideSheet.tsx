@@ -1,47 +1,44 @@
-import type { ReactNode } from 'react';
 import {
   ArrowUpRight,
-  BatteryCharging,
   Check,
-  CircleAlert,
-  CircleCheck,
-  ExternalLink,
-  FileText,
-  FolderOpen,
+  Frame as FrameIcon,
   Info,
   Layers,
   Lock,
   MonitorSmartphone,
   ShieldCheck,
-  Smartphone,
-  Usb,
-  Wifi,
+  Sparkles,
+  TriangleAlert,
 } from 'lucide-react';
 import { Sheet } from '../../components/Sheet';
-import { FIRMWARE_SAFETY, FIRMWARE_RELEASES, LATEST_FIRMWARE } from '../../data/firmware';
+import { SONY_CAMERAS } from '../../data/sonyCameras';
 import { useUiStore, type GuideTopic } from '../../store/useUiStore';
 
-const SONY_LINKS = {
-  lutManage: 'https://helpguide.sony.net/ilc/2320/v1/en/contents/211h_manage_lut.html',
-  lutSelect: 'https://helpguide.sony.net/ilc/2320/v1/en/contents/211h_select_lut.html',
-  lutDisplay: 'https://helpguide.sony.net/ilc/2320/v1/en/contents/211h_display_lut.html',
-  creativeLook: 'https://helpguide.sony.net/ilc/2320/v1/en/contents/0411B_creative_look.html',
-  pcRemote: 'https://helpguide.sony.net/ilc/2320/v1/en/contents/0903_pc_remote_function.html',
-  firmwareSd: FIRMWARE_SAFETY.officialGuideUrl,
-  firmwareApp: FIRMWARE_SAFETY.creatorsAppGuideUrl,
-  firmwareSupport: FIRMWARE_SAFETY.productSupportUrl,
-  crCommand: 'https://support.d-imaging.sony.co.jp/app/cameraremotecommand/en/index.html',
+const LINKS = {
+  creators: 'https://support.sony.jp/electronics/support/e-mount-body-ilce-7-series/ilce-7sm3/articles/CCCA03001',
+  accessAuth: 'https://helpguide.sony.net/ilc/2540/v1/en/contents/221h_access_authentication_settings.html',
+  command: 'https://support.d-imaging.sony.co.jp/app/cameraremotecommand/en/index.html',
+  sdk: 'https://support.d-imaging.sony.co.jp/app/sdk/en/index.html',
 };
 
-function Ext({ href, children }: { href: string; children: ReactNode }) {
+const META: Record<GuideTopic, { title: string; subtitle: string }> = {
+  realdevice: { title: '真机接入：现状与边界', subtitle: 'Sony 全系 · 无线读片按机型分层' },
+  frame: { title: '边框与相机参数', subtitle: '模板 · 留白 · 参数来源 · 我的边框' },
+  sdcard: { title: '把 LUT 装进相机', subtitle: '仅支持机型 · S-Log3 视频 · SD 卡路径' },
+  'pc-remote': { title: 'Sony 相机连接设置', subtitle: 'Wi-Fi Direct · 蓝牙 · USB-C · 访问认证' },
+  privacy: { title: '隐私与本地处理', subtitle: '照片不上传 · 免注册 · 本机数据' },
+  'sample-credits': { title: '样片、配方与版权', subtitle: 'Unsplash · 原创设定 · 开源许可' },
+};
+
+function Ext({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <a className="guide-link" href={href} target="_blank" rel="noreferrer">
-      {children} <ExternalLink size={11} />
+    <a className="guide-link" href={href} target="_blank" rel="noopener noreferrer">
+      {children} <ArrowUpRight size={12} />
     </a>
   );
 }
 
-function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
     <div className="guide-step">
       <span className="guide-step-n mono">{String(n).padStart(2, '0')}</span>
@@ -53,41 +50,22 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   );
 }
 
-function Note({ icon, children, tone = 'default' }: { icon?: ReactNode; children: ReactNode; tone?: 'default' | 'warn' | 'ok' }) {
-  return (
-    <div className={`guide-note ${tone}`}>
-      {icon ?? <Info size={14} />}
-      <div>{children}</div>
-    </div>
-  );
-}
-
-const TITLES: Record<GuideTopic, { title: string; subtitle: string }> = {
-  realdevice: { title: '真机接入：现状与边界', subtitle: '诚实说明 · 2026.12 · 非 Sony 官方' },
-  sdcard: { title: '把 LUT 装进 α6700', subtitle: 'User1–User16 · S-Log3 · SD 卡路径' },
-  'pc-remote': { title: 'α6700 连接设置', subtitle: 'Wi-Fi Direct / USB-C / 蓝牙' },
-  'firmware-official': { title: '官方固件升级方式', subtitle: 'Creators\' App 与 SD 卡 · 安全第一' },
-  privacy: { title: '隐私与本地处理', subtitle: '照片不上传 · 免注册 · 本地优先' },
-  'sample-credits': { title: '样片、配方与版权', subtitle: 'Unsplash 样片 · 原创配方 · 开源许可' },
-};
-
 export function GuideSheet({
   topic,
   returnTo,
   onClose,
 }: {
   topic: GuideTopic;
-  returnTo?: 'firmware' | 'settings';
+  returnTo?: 'settings';
   onClose: () => void;
 }) {
   const openOverlay = useUiStore((s) => s.openOverlay);
   const closeOverlay = useUiStore((s) => s.closeOverlay);
-  const meta = TITLES[topic];
+  const setTab = useUiStore((s) => s.setTab);
+  const meta = META[topic];
 
   const finish = () => {
-    if (returnTo === 'firmware') {
-      openOverlay({ type: 'firmware' });
-    } else if (returnTo === 'settings') {
+    if (returnTo === 'settings') {
       openOverlay({ type: 'settings' });
     } else {
       closeOverlay();
@@ -98,652 +76,521 @@ export function GuideSheet({
     <Sheet
       title={meta.title}
       subtitle={meta.subtitle}
-      onClose={returnTo ? finish : onClose}
+      onClose={onClose}
       footer={
         <button type="button" className="btn btn-ink btn-block" onClick={finish}>
-          {returnTo === 'firmware' ? '返回固件中心' : returnTo === 'settings' ? '返回设置' : '知道了'}
+          {returnTo === 'settings' ? '返回设置' : '知道了'}
         </button>
       }
     >
-      {topic === 'sdcard' ? <SdCardGuide /> : null}
-      {topic === 'realdevice' ? <RealDeviceGuide /> : null}
-      {topic === 'pc-remote' ? <PcRemoteGuide /> : null}
-      {topic === 'firmware-official' ? <FirmwareOfficialGuide /> : null}
-      {topic === 'privacy' ? <PrivacyGuide /> : null}
-      {topic === 'sample-credits' ? <CreditsGuide /> : null}
+      <div className="guide-body">
+        {topic === 'realdevice' ? <RealDeviceGuide /> : null}
+        {topic === 'frame' ? <FrameGuide onGo={() => { closeOverlay(); setTab('frame'); }} /> : null}
+        {topic === 'sdcard' ? <SdCardGuide /> : null}
+        {topic === 'pc-remote' ? <ConnectionGuide /> : null}
+        {topic === 'privacy' ? <PrivacyGuide /> : null}
+        {topic === 'sample-credits' ? <CreditsGuide /> : null}
+      </div>
     </Sheet>
-  );
-}
-
-function SdCardGuide() {
-  return (
-    <div className="guide-body">
-      <div className="guide-hero">
-        <div className="guide-hero-icon">
-          <Layers size={24} strokeWidth={1.5} />
-        </div>
-        <div>
-          <div className="guide-hero-eyebrow mono">α6700 · MANAGE USER LUTS</div>
-          <div className="guide-hero-title">机内 LUT 是视频工具，不是照片滤镜。</div>
-          <p>
-            α6700 提供 User1–User16 共 16 个用户 LUT 槽位，用于 S-Log3 视频的监看或烧录。照片不支持机内 LUT；照片风格请在
-            Atelier 67 内套用配方后导出。
-          </p>
-        </div>
-      </div>
-
-      <div className="guide-section">
-        <div className="guide-section-title">
-          <span className="mono">STEP BY STEP</span>
-          <h3>四步装进相机</h3>
-        </div>
-        <Step n={1} title="在 Atelier 67 里准备 .cube">
-          在「色彩 → 我的」点「导出 SD 卡包」，或在配方 / LUT 包详情里直接下载 .cube。SD 卡包已按相机要求生成{' '}
-          <code>Private/Sony/PRO/LUT</code> 目录结构，并把文件名改成 ≤63 字符的 ASCII 短名。
-        </Step>
-        <Step n={2} title="解压到 SD 卡根目录">
-          用电脑把 <code>Atelier67_SD_LUT.zip</code> 解压到 SD 卡根目录，确认得到{' '}
-          <code>/Private/Sony/PRO/LUT/*.cube</code>；建议先备份卡内原有照片。若这张卡还要用于固件升级，请单独准备：
-          升级时卡根目录只能有唯一的 <code>BODYDATA.DAT</code>，不要与本包混放。
-        </Step>
-        <Step n={3} title="在相机里注册到 User1–User16">
-          SD 卡插入 α6700 → <code>MENU</code> → 曝光/颜色 → 颜色/色调 → 管理用户 LUT → 导入/编辑 → 选择 User1–User16 →
-          选择存储卡 → 选择 .cube → 确定。
-        </Step>
-        <Step n={4} title="在 Log 拍摄中使用">
-          <code>MENU</code> → 曝光/颜色 → 颜色/色调 → 选择 LUT，选择 User1–User16；若要「监看」而不是「烧录」，在{' '}
-          <code>显示 LUT</code> 中开启。想把 LUT 直接烧进视频，请使用 <code>PPLUT1–PPLUT4</code> 设置。
-        </Step>
-      </div>
-
-      <div className="guide-section">
-        <div className="guide-section-title">
-          <span className="mono">A6700 RULES</span>
-          <h3>相机端的硬规则</h3>
-        </div>
-        <div className="guide-check-list">
-          <div>
-            <Check size={13} />
-            <span>
-              <b>格式：</b>17 点或 33 点 CUBE 文件（.cube）；推荐 33 点。
-            </span>
-          </div>
-          <div>
-            <Check size={13} />
-            <span>
-            <b>路径：</b>
-              <code>/Private/Sony/PRO/LUT</code>（α6700 使用 SD 卡）。
-            </span>
-          </div>
-          <div>
-            <Check size={13} />
-            <span>
-              <b>文件名：</b>含 .cube 在内 ≤63 个单字节字符；SD / SDHC 卡可能显示为 8.3 短名。
-            </span>
-          </div>
-          <div>
-            <Check size={13} />
-            <span>
-              <b>输入：</b>S-Log3；仅视频。照片不支持机内 LUT。
-            </span>
-          </div>
-          <div>
-            <Check size={13} />
-            <span>
-              <b>槽位：</b>User1–User16；固件 2.00 提升了使用用户 LUT 时的画质。
-            </span>
-          </div>
-        </div>
-        <Note icon={<Info size={14} />}>
-          显示 LUT ≠ 烧录。监看用「显示 LUT」（通常只影响监看/元数据），要把 LUT 写进视频请使用 PPLUT1–PPLUT4。不同固件与拍摄模式下行为可能不同，请以实机与 Sony 帮助指南为准。
-        </Note>
-      </div>
-
-      <div className="guide-section">
-        <div className="guide-section-title">
-          <span className="mono">OFFICIAL HELP</span>
-          <h3>Sony 官方说明</h3>
-        </div>
-        <div className="guide-links">
-          <Ext href={SONY_LINKS.lutManage}>Manage User LUTs — 注册与路径</Ext>
-          <Ext href={SONY_LINKS.lutSelect}>Select LUT — 选择用户 LUT</Ext>
-          <Ext href={SONY_LINKS.lutDisplay}>Display LUT — 显示 LUT</Ext>
-          <Ext href={SONY_LINKS.creativeLook}>Creative Look — 机内直出参数</Ext>
-        </div>
-      </div>
-
-      <Note tone="warn" icon={<CircleAlert size={15} />}>
-        不要在相机上安装非官方插件或修改固件来实现 LUT 写入。这类方案不受 Sony 支持，存在无法开机、丢失数据与保修风险；Atelier 67 不依赖它们。
-      </Note>
-    </div>
   );
 }
 
 function RealDeviceGuide() {
   return (
-    <div className="guide-body">
+    <>
       <div className="guide-hero">
         <div className="guide-hero-icon">
-          <ShieldCheck size={24} strokeWidth={1.5} />
+          <ShieldCheck size={22} strokeWidth={1.6} />
         </div>
         <div>
-          <div className="guide-hero-eyebrow mono">WHAT IS REAL TODAY</div>
-          <div className="guide-hero-title">演示不是假装。我们把边界写清楚。</div>
+          <div className="guide-hero-title">“全系”今天能兑现的，是照片到手机之后的编辑。</div>
           <p>
-            当前构建是「演示相机」：连接、传输、固件升级均为本机模拟，不会访问或写入真实 α6700。下面哪些今天就能真实使用，哪些需要原生插件与 Sony 授权。
+            Atelier 67 支持 {SONY_CAMERAS.length} 款代表机型的演示选择；真实照片链路按机型分四层。所有无线连接与相机读取在 App 内目前为演示，不会访问真实相机。
           </p>
         </div>
       </div>
 
-      <div className="guide-section">
+      <section className="guide-section">
         <div className="guide-section-title">
-          <span className="mono">WORKS TODAY</span>
-          <h3>今天就能真实使用</h3>
-        </div>
-        <div className="guide-check-list">
-          <div>
-            <CircleCheck size={14} />
-            <span>
-              <b>本地导入：</b>用读卡器把 α6700 的 JPG 拷到手机，或先用 Sony Creators&apos; App 将照片导入系统相册，再在 Atelier 67 的「导入本地照片」中读取；也支持直接选手机相册照片。
-            </span>
-          </div>
-          <div>
-            <CircleCheck size={14} />
-            <span>
-              <b>配方与 LUT：</b>12 枚原创配方、LUT 市场、.cube 导入、实时对比、强度 / 颗粒 / 暗角微调、保存自定义配方、导出 .cube 与 SD 卡包——全部在本机真实执行。
-            </span>
-          </div>
-          <div>
-            <CircleCheck size={14} />
-            <span>
-              <b>导出与分享：</b>导出 JPEG 到相册 / 下载目录，或调用系统分享；本地处理、无需登录；示例固件更新只作演示。
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div className="guide-section">
-        <div className="guide-section-title">
-          <span className="mono">REAL DEVICE PATH</span>
-          <h3>真机直连还缺什么</h3>
+          <span className="mono">TIERS</span>
+          <h3>四档能力：可做 / 演示与内测 / 待授权 / 不做</h3>
         </div>
         <div className="guide-table">
           <div className="guide-tr">
-            <span className="guide-th">能力</span>
-            <span className="guide-th">现实情况</span>
-          </div>
-          <div className="guide-tr">
+            <b>可做（今天，无需 Sony 授权）</b>
             <span>
-              <b>Wi-Fi 取图 / 控制</b>
-            </span>
-            <span>
-              第三方报告 a6700 不提供可用的旧版 Camera Remote API / ScalarWebAPI；现代方案是 <b>PC Remote + PTP/IP（TCP 15740）</b>。企业授权的 Sony Camera Remote Command 已有第三方在
-              a6700 上经 Wi-Fi 读取属性、拍摄并下载 JPEG / ARW 的实证；个人/商业 app 需向 Sony 申请授权。
+              读卡器 / 系统相册 / 文件 / 系统分享导入；App 内 12 枚创意外观、LUT、边框、导出；Creators&apos; App（CA）→ 共享 / CA_IMAGES → 本 App；Imaging Edge Mobile（IEM）→ 相册 → 本 App；只读版本提示。
             </span>
           </div>
           <div className="guide-tr">
+            <b>演示 / 实验性内测</b>
             <span>
-              <b>USB-C 数据线</b>
-            </span>
-            <span>
-              Android 可走 USB Host + PTP2；iOS 可走 ImageCaptureCore。现有开源 expo-sony-camera 在 Android USB PTP / UVC 上有 a6700 实证，但仍属实验性，需原生开发与实机测试。
+              App 内 Wi-Fi / 蓝牙连接与读取流程为演示；真机直连先做 Android α6700（PTP/IP + SSH + BLE，社区项目已有实证），再评估 A7R V / A7 V / ZV-E10；iOS 暂无已交付的 α6700 读卡方案。
             </span>
           </div>
           <div className="guide-tr">
+            <b>待 Sony 授权</b>
             <span>
-              <b>蓝牙 BLE</b>
-            </span>
-            <span>
-              用于手机配对、定位、唤醒与切换 Wi-Fi（Creators&apos; App 方式），也可连接蓝牙遥控器；<b>照片传输仍走 Wi-Fi / USB</b>。第三方 BLE 凭据分发需实机验证。
+              Camera Remote Command 2.02（企业申请、覆盖约 50 款）是唯一可能覆盖手机与老机的官方路径；Camera Remote SDK 2.02 仅 Windows / macOS / Linux、许可限 PC；2026 年无移动端 SDK 或公开 API。
             </span>
           </div>
           <div className="guide-tr">
+            <b>不做</b>
             <span>
-              <b>固件升级</b>
-            </span>
-            <span>
-              官方仅支持 <b>Creators&apos; App</b> 或 <b>SD 卡 BODYDATA.DAT</b>（电脑仅用于下载/写卡）。Sony SDK 的 Remote Firmware Update 目前未确认支持 a6700；本 app 不提供真机刷写。
-            </span>
-          </div>
-          <div className="guide-tr">
-            <span>
-              <b>LUT 写入相机</b>
-            </span>
-            <span>
-              官方路径是 SD 卡导入 User1–User16；本 app 负责准备 .cube 与目录结构。非官方插件（如 PowerBox）涉及修改机身，存在变砖与保修风险，我们不依赖、不引导。
+              App 内固件升级 / 刷机；BLE 传图；写相机内部存储或机内配方；要求用户关闭访问认证；未经实机验证就宣称“已连接”。
             </span>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="guide-section">
+      <section className="guide-section">
         <div className="guide-section-title">
-          <span className="mono">RECOMMENDED PATH</span>
-          <h3>推荐落地顺序</h3>
+          <span className="mono">MODELS</span>
+          <h3>机型分组与注意事项</h3>
         </div>
-        <div className="guide-roadmap">
-          <div className="guide-roadmap-item is-done">
-            <span className="mono">P0 · 已交付</span>
-            <b>本地导入 + 配方 / LUT 工作台 + 导出 + SD 卡包 + 官方固件引导</b>
-            <p>不依赖 Sony 授权，今天就能给 a6700 用户使用；也是本原型的全部真实功能。</p>
+        <div className="guide-table">
+          <div className="guide-tr">
+            <b>A · 强制 SSH 新机</b>
+            <span>
+              α7 V、α7R VI、RX10 V：访问认证菜单没有 Off，PTP/IP 必须经 SSH 隧道；RX10 V 未列入 SDK / Command 2.02。优先 CA 接力 / 读卡器。
+            </span>
           </div>
-          <div className="guide-roadmap-item">
-            <span className="mono">P1 · 需授权 / 原生</span>
-            <b>企业申请 Camera Remote Command，原生插件做 Wi-Fi / USB 导入</b>
-            <p>先完成 Android USB PTP2 / iOS ImageCaptureCore 与 Wi-Fi PTP/IP 的实机验证；保留 Mock 驱动用于演示与测试。</p>
+          <div className="guide-tr">
+            <b>B · CA 主力</b>
+            <span>
+              α6700、α7C II / CR、ZV-E1、ZV-E10 II、ZV-1 II、α7R V、α7 IV、α7S III、α1 / α1 II、α9 III、RX1R III、FX3 / FX30 / FX2 等。
+            </span>
           </div>
-          <div className="guide-roadmap-item">
-            <span className="mono">P2 · 需 Sony 确认</span>
-            <b>远程固件更新 + BLE 自动重连 + 相机内 Creative Look 写入</b>
-            <p>只有 Sony 明确支持 a6700 且完成签名/断电保护验证后才上线；否则继续做官方通道引导。</p>
+          <div className="guide-tr">
+            <b>C · IEM 过渡</b>
+            <span>α7C、α7 III、α7R IV、α9 II、ZV-E10、ZV-1、α6400 / α6600 / α6100、RX100 VII：IEM 只得到 JPEG（RAW 被转码）。</span>
+          </div>
+          <div className="guide-tr">
+            <b>D · ≤2018 旧机</b>
+            <span>IEM 接力；旧 Camera Remote API 已于 2020-12 停止支持，仅适合老机存量 PoC。</span>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="guide-section">
+      <section className="guide-section">
         <div className="guide-section-title">
-          <span className="mono">LICENSE & SAFETY</span>
-          <h3>授权与安全要点</h3>
+          <span className="mono">CA / IEM</span>
+          <h3>官方接力路径：两个容易踩的坑</h3>
         </div>
         <div className="guide-check-list">
           <div>
-            <Lock size={13} />
+            <Check size={14} />
             <span>
-              Camera Remote Command 免费但仅面向企业客户，可商用、需签许可；Camera Remote SDK 为桌面端。不得逆向、拆分或再分发 Sony 组件。
+              <b>CA 默认只传 2M / Proxy：</b>请在 Creators&apos; App 与相机都把影像尺寸设为「原始」；CA 图片在 <code>CA_IMAGES</code> 文件夹，不一定自动出现在系统相册，可用 CA 的「共享」发到本 App（后续可注册系统分享目标）。
             </span>
           </div>
           <div>
-            <Lock size={13} />
+            <Check size={14} />
             <span>
-              使用第三方控制方案时，应明确告知用户「设备经本应用控制后可能影响 Sony 保修」，且不得暗示 Sony 官方或背书。
+              <b>CA 与 IEM 互斥：</b>同一台相机不要同时被两个官方 App 占用；IEM 只传 JPEG，RAW+JPEG 仅传 JPEG；HEIF 仅部分新机与 iPhone / iPad 支持。
             </span>
           </div>
           <div>
-            <Lock size={13} />
+            <Check size={14} />
             <span>
-              USB PD 充电仅在相机关机时生效；开机连接通常只供电、不充电池，不能承诺「边充边拍」。
+              <b>蓝牙不传照片：</b>BLE 只做配对、唤醒、GPS 与切换 Wi-Fi / 遥控；照片走 WI-Fi Direct、USB-C 或读卡器。
             </span>
           </div>
         </div>
-        <div className="guide-links">
-          <Ext href={SONY_LINKS.crCommand}>Sony Camera Remote Command — 授权申请与能力</Ext>
-          <Ext href={SONY_LINKS.firmwareApp}>Sony 官方 — 通过 Creators&apos; App 升级固件</Ext>
-          <Ext href={SONY_LINKS.firmwareSd}>Sony 官方 — SD 卡固件升级说明</Ext>
-        </div>
-      </div>
+      </section>
 
-      <Note icon={<Info size={14} />}>
-        本页结论来自 2026-12-27 可访问的官方文档与公开实证；完整来源、证据分级与实机测试清单见项目 <code>docs/research/sony-a6700-feasibility.md</code>。Sony、α、ILCE 为 Sony Corporation 的商标；Atelier 67 为独立产品，非 Sony 官方应用。
-      </Note>
-    </div>
-  );
-}
-
-function PcRemoteGuide() {
-  return (
-    <div className="guide-body">
-      <div className="guide-hero">
-        <div className="guide-hero-icon">
-          <MonitorSmartphone size={24} strokeWidth={1.5} />
-        </div>
+      <div className="guide-note warn">
+        <TriangleAlert size={14} />
         <div>
-          <div className="guide-hero-eyebrow mono">A6700 CONNECTION SETTINGS</div>
-          <div className="guide-hero-title">三种连接，各司其职。</div>
-          <p>
-            Wi-Fi 负责取图与控制，USB-C 负责高速传输，蓝牙负责配对、唤醒与切换。真实的 a6700 不会通过蓝牙传照片；三者的角色不要混淆。
-          </p>
+          <b>不提供固件升级：</b>本 App 不提供、也不引导在 App 内升级相机固件。固件更新请使用 Sony 官方 Creators&apos; App 或 SD 卡方式。相机固件版本仍会影响 CA / SDK / Command 的兼容性，请在相机与官方页面确认。
         </div>
       </div>
 
-      <div className="guide-section">
+      <section className="guide-section">
         <div className="guide-section-title">
-          <span className="mono">WI-FI DIRECT</span>
-          <h3>无线连接 · PC Remote / PTP-IP</h3>
+          <span className="mono">NEXT</span>
+          <h3>最小实机与授权路径</h3>
         </div>
-        <Step n={1} title="开启 PC Remote">
-          相机 <code>MENU</code> → 网络 → Cnct./PC Remote → PC Remote Function → <b>PC Remote: 开</b>。
-        </Step>
-        <Step n={2} title="查看 Wi-Fi Direct 信息">
-          <code>MENU</code> → 网络 → Cnct./PC Remote → Wi-Fi Direct Info，记录 SSID（通常为 DIRECT-xxxx:ILCE-6700）与密码。
-        </Step>
-        <Step n={3} title="手机加入相机热点">
-          在手机系统 Wi-Fi 中连接相机热点；相机与手机不要同时连接 Creators&apos; App，避免抢占连接。
-        </Step>
-        <Step n={4} title="建立 PTP/IP 会话">
-          相机通常位于 192.168.122.1，PTP/IP 端口 15740。授权 SDK / Command 按官方方式处理访问认证（Access Authen）；第三方 PoC 常见做法是关闭 Access Authen，但仅用于测试。
-        </Step>
-        <Note icon={<Wifi size={14} />}>
-          a6700 不提供旧版 Camera Remote API / ScalarWebAPI；现代取图与控制走 PC Remote + PTP/IP。当前演示相机不会真的加入热点；真机方案见「真机接入」。
-        </Note>
-      </div>
-
-      <div className="guide-section">
-        <div className="guide-section-title">
-          <span className="mono">USB-C</span>
-          <h3>有线连接 · 更快、更稳</h3>
+        <div className="guide-check-list">
+          <div>
+            <Check size={14} />
+            <span>企业主体经 Sony 中国「相机遥控工具包」申请 Camera Remote Command，范围限定为「只读照片导入」，确认移动端自研 PTP / SSH、分发与保修边界。</span>
+          </div>
+          <div>
+            <Check size={14} />
+            <span>实机验证建议：α6700、α7C II 或 α7 IV、α7 V、α6600 或 α6400、RX100 VII、RX10 V + iPhone；以已核实机型为先。</span>
+          </div>
         </div>
-        <Step n={1} title="准备数据线">
-          使用支持数据传输的 USB-C 线（不是只有充电功能的线）；连接手机与相机。
-        </Step>
-        <Step n={2} title="选择 USB 连接模式">
-          相机 <code>MENU</code> → 设置 → USB → USB Connection Mode：PC Remote 用于控制/取图；Mass Storage 或 MTP 用于文件访问。按你的原生方案选择。
-        </Step>
-        <Step n={3} title="授权与识别">
-          Android 需允许 USB 访问；iOS 需支持 USB 主机并让 app 保持前台。随后由原生插件建立 PTP 会话或读取媒体。
-        </Step>
-        <Note tone="warn" icon={<BatteryCharging size={14} />}>
-          USB PD 充电只在相机关机时生效；开机连接时通常只供电、不充电池。长时间拍摄请准备充足电量，不要依赖「边拍边充」。
-        </Note>
-      </div>
-
-      <div className="guide-section">
-        <div className="guide-section-title">
-          <span className="mono">BLUETOOTH</span>
-          <h3>蓝牙 · 配对与唤醒</h3>
-        </div>
-        <Step n={1} title="打开相机蓝牙">
-          相机 <code>MENU</code> → 网络 → Bluetooth → Bluetooth 功能: 开；在手机上配对 ILCE-6700。
-        </Step>
-        <Step n={2} title="用于配对、定位与唤醒">
-          在 Creators&apos; App 中，蓝牙用于手机与相机配对、位置信息与自动切换 Wi-Fi；a6700 也支持蓝牙遥控器（Bluetooth Rmt Ctrl）。
-        </Step>
-        <Step n={3} title="照片仍走 Wi-Fi / USB">
-          蓝牙不具备媒体传输通道。Atelier 67 若检测到蓝牙已配对但 Wi-Fi/USB 未连接，会提示先建立传输通道。
-        </Step>
-      </div>
+      </section>
 
       <div className="guide-links">
-        <Ext href={SONY_LINKS.pcRemote}>Sony Help Guide — PC Remote Function</Ext>
-        <Ext href={SONY_LINKS.crCommand}>Sony Camera Remote Command — 支持的接口</Ext>
+        <Ext href={LINKS.creators}>Sony 官方 — Creators&apos; App 支持机型与传输说明</Ext>
+        <Ext href={LINKS.accessAuth}>Sony 帮助指南 — 访问认证（Access Authentication）</Ext>
+        <Ext href={LINKS.command}>Sony — Camera Remote Command 2.02</Ext>
+        <Ext href={LINKS.sdk}>Sony — Camera Remote SDK 2.02</Ext>
       </div>
-    </div>
+
+      <div className="guide-note">
+        <Info size={14} />
+        <div>
+          详细证据、逐机型矩阵与来源见 <code>docs/research/sony-multicamera-connectivity.md</code>（2026-12-28 核实，48 条来源）。本文不构成法律意见；Sony 授权、协议与机型支持以官方最新说明为准。
+        </div>
+      </div>
+    </>
   );
 }
 
-function FirmwareOfficialGuide() {
+function FrameGuide({ onGo }: { onGo: () => void }) {
   return (
-    <div className="guide-body">
+    <>
       <div className="guide-hero">
         <div className="guide-hero-icon">
-          <FileText size={24} strokeWidth={1.5} />
+          <FrameIcon size={22} strokeWidth={1.6} />
         </div>
         <div>
-          <div className="guide-hero-eyebrow mono">OFFICIAL FIRMWARE · {LATEST_FIRMWARE.version}</div>
-          <div className="guide-hero-title">真机固件，请走 Sony 官方通道。</div>
+          <div className="guide-hero-title">调色之后的印样桌：把相机参数留在照片边上。</div>
           <p>
-            a6700 最新系统软件为 <b>Ver. {LATEST_FIRMWARE.version}</b>（{LATEST_FIRMWARE.date}，BODYDATA.DAT 约 1.0 GB）。Sony 提供
-            Creators&apos; App 与 SD 卡两种官方升级方式；本 app 的升级流程是演示，不会写入真实相机。
+            Frame Studio 参考了 GearFrame 的“机身 / 参数排版”与光影边框的参数水印、留白与自定义思路，但模板、命名与画面全部为 Atelier 67 原创，不使用 Sony、Leica、Hasselblad 等品牌标识或机身素材。
           </p>
         </div>
       </div>
 
-      <div className="guide-section">
+      <section className="guide-section">
         <div className="guide-section-title">
-          <span className="mono">METHOD A · RECOMMENDED</span>
-          <h3>用 Creators&apos; App 升级</h3>
-        </div>
-        <Step n={1} title="确认系统版本">
-          相机 <code>MENU</code> → 设置 → 设置选项 → 版本。如果已经是最新版本（2.00），无需重复升级。
-        </Step>
-        <Step n={2} title="更新 Creators' App">
-          从 App Store / Google Play 安装或更新 Sony Creators&apos; App（建议 2.9.0 及以上），按 app 指引连接 α6700。
-        </Step>
-        <Step n={3} title="在 app 内检查更新">
-          在 Creators&apos; App 的相机设置中找到系统软件更新；部分旧固件版本可能要求先通过 SD 卡 / 电脑升级到中转版本，以 Sony 官方页面说明为准。
-        </Step>
-        <Step n={4} title="保持供电与连接">
-          建议使用充满电的 NP-FZ100（电量需高于 51%）、稳定 Wi-Fi，并保持 app 前台；升级完成后相机会自动重启。
-        </Step>
-        <Note icon={<CircleAlert size={14} />}>
-          Sony 官方中国服务视频说明：部分机型/固件版本可能需要先使用电脑或存储卡更新到指定版本后，才能在 app 内升级。请以 Sony 官网与 Creators&apos; App 实际提示为准。
-        </Note>
-      </div>
-
-      <div className="guide-section">
-        <div className="guide-section-title">
-          <span className="mono">METHOD B · SD CARD</span>
-          <h3>用 SD 卡升级（BODYDATA.DAT）</h3>
-        </div>
-        <Step n={1} title="准备存储卡">
-          用相机格式化一张 SD 卡；卡内不能再有其它 BODYDATA.DAT 文件（升级前请备份卡内照片）。
-        </Step>
-        <Step n={2} title="从 Sony 官网下载固件">
-          在电脑上打开 Sony α6700 支持页，下载 Ver. {LATEST_FIRMWARE.version} 的 BODYDATA.DAT（约 1.0 GB），保存到格式化后的 SD 卡根目录，不要改名。
-        </Step>
-        <Step n={3} title="在相机上执行升级">
-          插入 SD 卡，确认电池电量高于 51% 并推荐充满电；相机温度过高时先冷却。按 Sony 官方步骤执行升级，期间不要拔电池、断电或取出存储卡。
-        </Step>
-        <Step n={4} title="重启并验证">
-          升级完成后相机自动重启；到 <code>MENU</code> → 设置 → 设置选项 → 版本确认显示 2.00。
-        </Step>
-        <Note tone="warn" icon={<CircleAlert size={14} />}>
-          固件升级中断电可能导致相机无法工作。请使用满电电池、确认电池盖盖好、保持相机温度正常；不要在升级过程中操作相机或拔卡。
-        </Note>
-      </div>
-
-      <div className="guide-section">
-        <div className="guide-section-title">
-          <span className="mono">VERSION NOTES</span>
-          <h3>2.00 主要更新</h3>
+          <span className="mono">TEMPLATES</span>
+          <h3>6 款原创模板 + 我的边框</h3>
         </div>
         <div className="guide-check-list">
-          {LATEST_FIRMWARE.highlights.map((h) => (
-            <div key={h}>
-              <Check size={13} />
-              <span>{h}</span>
-            </div>
-          ))}
+          <div>
+            <Check size={14} />
+            <span>
+              <b>银盐白边 / 暗房黑框 / 胶片齿孔：</b>暖纸或墨黑留白、重宋标题、67 印章、胶片齿孔与片边码（原创）。
+            </span>
+          </div>
+          <div>
+            <Check size={14} />
+            <span>
+              <b>画廊留白 / 参数铭牌 / 即刻相纸：</b>展览式居中标签、四格曝光参数铭牌、宽底相纸；相机参数是版面的主角。
+            </span>
+          </div>
+          <div>
+            <Check size={14} />
+            <span>
+              <b>定义边框：</b>外边距、底部留白、圆角、5 种纸张、文字颜色、对齐、标题字号、参数排版、胶片齿孔、印章、纸张颗粒，以及标题、署名与 8 项拍摄参数开关。
+            </span>
+          </div>
+          <div>
+            <Check size={14} />
+            <span>
+              <b>我的边框：</b>调好的组合可保存为自定义模板，存在本机 localStorage，下次一键套用。
+            </span>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div className="guide-section">
+      <section className="guide-section">
         <div className="guide-section-title">
-          <span className="mono">OFFICIAL SOURCES</span>
-          <h3>官方入口</h3>
+          <span className="mono">EXIF</span>
+          <h3>参数来源必须诚实</h3>
         </div>
-        <div className="guide-links">
-          <Ext href={SONY_LINKS.firmwareSd}>Sony 中国 — ILCE-6700 Ver.2.00 存储卡升级说明</Ext>
-          <Ext href={SONY_LINKS.firmwareApp}>Sony 中国 — 通过 Creators&apos; App 进行固件升级</Ext>
-          <Ext href={SONY_LINKS.firmwareSupport}>Sony 支持 — ILCE-6700 系统软件下载页</Ext>
+        <div className="guide-table">
+          <div className="guide-tr">
+            <b>本地导入原片</b>
+            <span>读取原文件 EXIF；缺失字段留空，可手填；界面标注「原片 EXIF」，手改后标「已手动修改」。</span>
+          </div>
+          <div className="guide-tr">
+            <b>演示样片</b>
+            <span>相机、镜头、焦距、光圈、快门、ISO 与地点均为演示数据，并非 Unsplash 原图 EXIF；界面持续标注「演示样片参数」。</span>
+          </div>
+          <div className="guide-tr">
+            <b>已调色作品</b>
+            <span>沿用原片（或样片）参数，可编辑；无法自动读取时明确显示「—」而非编造。</span>
+          </div>
+        </div>
+        <div className="guide-note">
+          <Info size={14} />
+          <div>
+            参数只影响边框文字，不改原片、不改图库中的编辑参数；导出的边框图不写入 EXIF / GPS。请只填写真实拍摄参数，避免用演示数据冒充真实拍摄。地点仅手动填写，App 不读取 GPS。
+          </div>
+        </div>
+      </section>
+
+      <section className="guide-section">
+        <div className="guide-section-title">
+          <span className="mono">EXPORT</span>
+          <h3>导出与版权</h3>
+        </div>
+        <div className="guide-check-list">
+          <div>
+            <Check size={14} />
+            <span>导出最长边 2000 px，JPEG（0.92）或 PNG；可保存到手机相册、下载或调用系统分享。预览与导出一致。</span>
+          </div>
+          <div>
+            <Check size={14} />
+            <span>不写回相机、不修改原片；边框图独立保存，不在原片上叠加。</span>
+          </div>
+          <div>
+            <Check size={14} />
+            <span>模板、片边码与 67 印章为原创设计；相机型号仅作事实文本，可随时关闭。</span>
+          </div>
+        </div>
+      </section>
+
+      <button type="button" className="btn btn-ink btn-block" onClick={onGo}>
+        <FrameIcon size={15} /> 去边框工作室
+      </button>
+    </>
+  );
+}
+
+function SdCardGuide() {
+  return (
+    <>
+      <div className="guide-hero">
+        <div className="guide-hero-icon">
+          <Layers size={22} strokeWidth={1.6} />
+        </div>
+        <div>
+          <div className="guide-hero-title">把 LUT 装进支持用户 LUT 的相机。</div>
+          <p>
+            SD 卡 LUT 只服务于 Log 视频；照片不支持机内 LUT。是否提供 User1–User16 / PPLUT 槽位因机型与固件而异，请先在相机菜单确认。
+          </p>
         </div>
       </div>
 
-      <Note icon={<Info size={14} />}>
-        为什么 Atelier 67 不直接刷固件？目前 Sony 仅通过 Creators&apos; App 与 SD 卡提供 a6700 固件更新；Camera Remote Command 的 Remote Firmware Update 未确认支持 a6700。演示升级仅用于验证「检查 → 说明 → 检查清单 → 进度 → 完成」的体验，不代表真机写入能力。
-      </Note>
-    </div>
+      <section className="guide-section">
+        <div className="guide-section-title">
+          <span className="mono">STEPS</span>
+          <h3>四步导入</h3>
+        </div>
+        <div className="guide-steps">
+          <Step n={1} title="准备 SD 卡">
+            <>在相机中格式化一张 SD 卡，再把卡接到电脑 / 读卡器。建议先备份卡内原有照片。</>
+          </Step>
+          <Step n={2} title="解压 LUT 包到卡根目录">
+            <>把 Atelier 67 导出的 ZIP 解压到 SD 卡根目录，得到 <code>/Private/Sony/PRO/LUT/*.cube</code>；文件名已改为 ≤63 单字节字符的短名，请勿改名或放进子目录。</>
+          </Step>
+          <Step n={3} title="在相机中注册 User LUT">
+            相机 <code>MENU</code> → 曝光/颜色 → 颜色/色调 → 管理用户 LUT → 导入/编辑 → 选择 User1–User16 → 从 SD 卡导入。不同机型菜单名称不同，以实际菜单为准。
+          </Step>
+          <Step n={4} title="区分监看与烧录">
+            视频拍摄时选择「显示 LUT」用于监看，或使用 <b>PPLUT1–PPLUT4</b> 把 LUT 烧进视频；两者行为不同。照片仍请在 Atelier 67 中套用创意外观。
+          </Step>
+        </div>
+      </section>
+
+      <div className="guide-note warn">
+        <TriangleAlert size={14} />
+        <div>
+          <b>边界：</b>照片没有机内 LUT；并非所有 Sony 相机都支持用户 LUT；App 内不提供固件升级，也不提供刷机或非官方插件方案。不要在相机上安装非官方插件或修改固件来实现 LUT 写入。
+        </div>
+      </div>
+
+      <div className="guide-note">
+        <Info size={14} />
+        <div>
+          下载的 .cube 也可用于其他支持 33³ LUT 的软件。Atelier 67 生成的是标准 33³ .cube；相机端是否接受 17 点或 33 点、以及可用槽位，以相机说明书与实机为准。
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ConnectionGuide() {
+  return (
+    <>
+      <div className="guide-hero">
+        <div className="guide-hero-icon">
+          <MonitorSmartphone size={22} strokeWidth={1.6} />
+        </div>
+        <div>
+          <div className="guide-hero-title">Wi-Fi 负责取图，蓝牙只负责配对与唤醒。</div>
+          <p>不同 Sony 机型菜单名称略有差异；以下是通用设置路径，以相机实际菜单与最新官方说明为准。</p>
+        </div>
+      </div>
+
+      <section className="guide-section">
+        <div className="guide-section-title">
+          <span className="mono">WI-FI</span>
+          <h3>Wi-Fi Direct / PC Remote</h3>
+        </div>
+        <div className="guide-steps">
+          <Step n={1} title="开启 PC Remote">
+            相机 <code>MENU</code> → 网络 → Cnct./PC Remote → PC Remote Function → <b>PC Remote: 开</b>（部分机型在「网络 → 传输/远程」下）。
+          </Step>
+          <Step n={2} title="记录 SSID 与密码">
+            相机 <code>MENU</code> → 网络 → Cnct./PC Remote → Wi-Fi Direct Info；或使用 Creators&apos; App 的 Wi-Fi 连接方式。
+          </Step>
+          <Step n={3} title="手机加入热点">
+            在手机系统 Wi-Fi 中选择 <code>DIRECT-xxxx</code> 并输入密码；保持相机开机。同一台相机不要同时被两个官方 App 占用。
+          </Step>
+          <Step n={4} title="建立会话（含访问认证）">
+            若相机开启「访问认证」，PTP/IP（TCP 15740）需经 SSH（22）隧道；α7 V / α7R VI / RX10 V 强制 SSH，且没有 Off 开关。第三方实现不得要求用户关闭认证。
+          </Step>
+        </div>
+        <div className="guide-note">
+          <Info size={14} />
+          <div>
+            官方 Creators&apos; App 默认只传 2M / Proxy；请在 App 与相机都设为「原始」。CA 图片在 <code>CA_IMAGES</code>，可用 CA 的「共享」发到本 App，或从手机相册导入。
+          </div>
+        </div>
+      </section>
+
+      <section className="guide-section">
+        <div className="guide-section-title">
+          <span className="mono">BLUETOOTH</span>
+          <h3>蓝牙配对</h3>
+        </div>
+        <div className="guide-steps">
+          <Step n={1} title="打开相机蓝牙">
+            相机 <code>MENU</code> → 网络 → Bluetooth → Bluetooth 功能: 开（部分机型需先在 Creators&apos; App 中完成配对）。
+          </Step>
+          <Step n={2} title="手机配对">
+            在手机系统蓝牙或本 App 的演示连接中配对相机；首次配对需确认相机屏幕提示。
+          </Step>
+          <Step n={3} title="用途边界">
+            蓝牙只用于配对、唤醒、定位 / 时间同步、切换 Wi-Fi 与遥控器；<b>不传输照片</b>。
+          </Step>
+        </div>
+      </section>
+
+      <section className="guide-section">
+        <div className="guide-section-title">
+          <span className="mono">USB</span>
+          <h3>USB-C 备用通道</h3>
+        </div>
+        <div className="guide-steps">
+          <Step n={1} title="选择 USB 模式">
+            相机 <code>MENU</code> → 设置 → USB → USB Connection Mode：PC Remote 用于控制 / 取图，Mass Storage / MTP 用于文件访问。
+          </Step>
+          <Step n={2} title="供电提醒">
+            USB PD 充电只在相机关机时生效；开机连接通常只供电、不充电池。
+          </Step>
+        </div>
+      </section>
+
+      <div className="guide-note warn">
+        <TriangleAlert size={14} />
+        <div>App 内不提供固件升级；固件更新请使用 Sony 官方 Creators&apos; App 或 SD 卡方式。当前 App 内连接与读取均为演示，不会访问真实相机。</div>
+      </div>
+    </>
   );
 }
 
 function PrivacyGuide() {
   return (
-    <div className="guide-body">
+    <>
       <div className="guide-hero">
         <div className="guide-hero-icon">
-          <ShieldCheck size={24} strokeWidth={1.5} />
+          <Lock size={22} strokeWidth={1.6} />
         </div>
         <div>
-          <div className="guide-hero-eyebrow mono">PRIVACY BY DESIGN</div>
-          <div className="guide-hero-title">你的照片，不必离开手机。</div>
-          <p>
-            当前原型没有账号系统、没有云端照片上传、没有分析 SDK。导入的照片、配方预览与导出图都在本机浏览器 / WebView 内处理；状态保存在本机
-            localStorage 与 IndexedDB。
-          </p>
+          <div className="guide-hero-title">照片留在本机，不上传、不训练。</div>
+          <p>Atelier 67 是本地优先的影像工坊：免注册、无账号、无云端相册。</p>
         </div>
       </div>
-
-      <div className="guide-section">
-        <div className="guide-section-title">
-          <span className="mono">WHAT WE STORE</span>
-          <h3>本机保存了什么</h3>
+      <div className="guide-check-list">
+        <div>
+          <Check size={14} />
+          <span>
+            <b>本机处理：</b>创意外观 / LUT、调色、边框合成与导出都在设备内完成；照片、LUT 与边框模板不上传服务器。
+          </span>
         </div>
-        <div className="guide-check-list">
-          <div>
-            <Check size={13} />
-            <span>
-              <b>设置与图库索引：</b>设备演示状态、图库条目、已安装 LUT / 自定义配方元数据，保存在 localStorage。
-            </span>
-          </div>
-          <div>
-            <Check size={13} />
-            <span>
-              <b>照片与 LUT 文件：</b>本地导入的原片、预览图、导入的 .cube 与自定义配方 .cube 保存在 IndexedDB；不会发送到服务器。
-            </span>
-          </div>
-          <div>
-            <Check size={13} />
-            <span>
-              <b>清除方式：</b>「设置 → 重置演示数据」会清空 localStorage、IndexedDB 中的本机数据并恢复初始演示状态。
-            </span>
-          </div>
-          <div>
-            <Check size={13} />
-            <span>
-              <b>导出：</b>照片通过系统下载 / 分享 / 保存到相册离开 app，由你选择目标；原型不上传任何照片或 EXIF。
-            </span>
-          </div>
+        <div>
+          <Check size={14} />
+          <span>
+            <b>本地存储：</b>图库索引、设置与自定义边框在 localStorage；原片 / 预览 / .cube 在 IndexedDB；卸载或重置会清除。
+          </span>
         </div>
-      </div>
-
-      <div className="guide-section">
-        <div className="guide-section-title">
-          <span className="mono">PERMISSIONS</span>
-          <h3>权限与原生构建</h3>
+        <div>
+          <Check size={14} />
+          <span>
+            <b>导出不含 EXIF / GPS：</b>调色导出与边框导出都会重新编码为 JPEG / PNG，不写入原片 EXIF / GPS。
+          </span>
         </div>
-        <div className="guide-check-list">
-          <div>
-            <Check size={13} />
-            <span>
-              <b>相册：</b>仅在你点击「导出到手机 / 保存到相册」时请求写入权限；不读取整本相册。
-            </span>
-          </div>
-          <div>
-            <Check size={13} />
-            <span>
-              <b>文件选择：</b>通过系统文件选择器导入 .cube / 照片；app 只读取你选中的文件。
-            </span>
-          </div>
-          <div>
-            <Check size={13} />
-            <span>
-              <b>网络：</b>网页预览仅加载本机资源；原生真机方案接入后，若需连接相机热点或调用 Sony SDK，将单独说明并请求网络 / 本地网络权限。
-            </span>
-          </div>
-          <div>
-            <Check size={13} />
-            <span>
-              <b>未来云功能：</b>若上线配方云同步、创作者市场或云备份，将默认关闭、单独征得同意，并提供删除与导出入口。
-            </span>
-          </div>
+        <div>
+          <Check size={14} />
+          <span>
+            <b>相机连接：</b>当前为演示，不发起真实网络或 USB 会话；真机直连在原生壳中实现，凭据仅保存在本机安全存储。访问认证 / SSH 不会被关闭或绕过。
+          </span>
+        </div>
+        <div>
+          <Check size={14} />
+          <span>
+            <b>官方 App 接力：</b>使用 Creators&apos; App / Imaging Edge Mobile 传输时，数据流受 Sony 官方 App 的隐私条款约束；只有你选择导入的照片会进入 Atelier 67。
+          </span>
+        </div>
+        <div>
+          <Check size={14} />
+          <span>
+            <b>位置：</b>App 不读取 GPS；边框地点由你手动填写，不随照片自动采集。
+          </span>
+        </div>
+        <div>
+          <Check size={14} />
+          <span>
+            <b>清除方式：</b>设置 → 重置演示数据；或在系统设置中清除站点 / App 数据。
+          </span>
         </div>
       </div>
-
-      <Note icon={<Info size={14} />}>
-        本原型使用 Unsplash 样片做演示；样片会在首次加载配方封面时由本机读取，不涉及你的个人照片。完整隐私与上架合规清单见项目文档。
-      </Note>
-    </div>
+      <div className="guide-note">
+        <Info size={14} />
+        <div>本页为产品说明，不构成完整隐私政策；上架前需按目标市场补全隐私政策、数据安全表与权限说明。</div>
+      </div>
+    </>
   );
 }
 
 function CreditsGuide() {
-  const photographers = [
-    'Roman Manshin',
-    'Guillaume Bolduc',
-    'Roman Laschov',
-    'Valentin Beauvais',
-    'Ryiin C',
-    'Annie Spratt',
-    'Ilse Stokking',
-    'Oleksii Piekhov',
-    'Howard Bouchevereau',
-    'Sebastian Schuster',
-    'Tanya Barrow',
-    'Jeet Datta',
-    'Pierre Borthiry',
-    'Uliana Semenova',
-  ];
   return (
-    <div className="guide-body">
+    <>
       <div className="guide-hero">
         <div className="guide-hero-icon">
-          <Smartphone size={24} strokeWidth={1.5} />
+          <Sparkles size={22} strokeWidth={1.6} />
         </div>
         <div>
-          <div className="guide-hero-eyebrow mono">CREDITS & LICENSES</div>
-          <div className="guide-hero-title">好照片，来自真实的摄影师。</div>
-          <p>
-            内建样片来自 Unsplash，依 Unsplash License 使用；14 位摄影师的作品让配方有了可被看见的样子。完整来源页与授权台账见{' '}
-            <code>docs/research/asset-attribution.md</code>。
-          </p>
+          <div className="guide-hero-title">样片、配方与边框都是诚实的演示设定。</div>
+          <p>Atelier 67 为独立产品，与 Sony Corporation 无关联、未获其背书。</p>
         </div>
       </div>
-
-      <div className="guide-section">
-        <div className="guide-section-title">
-          <span className="mono">SAMPLE PHOTOGRAPHY</span>
-          <h3>样片摄影师（Unsplash）</h3>
+      <div className="guide-check-list">
+        <div>
+          <Check size={14} />
+          <span>
+            <b>14 张演示样片：</b>来自 Unsplash，依 Unsplash License 使用；摄影师署名与来源见 docs/research/asset-attribution.md。样片相机 / 镜头 / 拍摄参数为演示数据，非原图 EXIF，界面标注为「演示样片参数」。
+          </span>
         </div>
-        <div className="credits-grid">
-          {photographers.map((name) => (
-            <span key={name}>{name}</span>
-          ))}
+        <div>
+          <Check size={14} />
+          <span>
+            <b>12 枚创意外观与 18 枚 LUT：</b>Atelier 67 原创命名与参数设定，不使用胶片品牌商标，不搬运官方 / 社区付费配方。作者名为演示设定。
+          </span>
         </div>
-        <Note icon={<Info size={14} />}>
-          Unsplash License 允许免费商用与改编，但不允许将原图单独转售或搭建竞品图库；也不包含肖像权与商标权。Atelier 67 的样片仅用于配方演示与氛围展示，不暗示摄影师、人物或品牌为产品背书。样片相机 / 镜头 / 拍摄参数为演示数据，非原图 EXIF。
-        </Note>
-      </div>
-
-      <div className="guide-section">
-        <div className="guide-section-title">
-          <span className="mono">ORIGINAL CONTENT</span>
-          <h3>配方、LUT 与作者</h3>
+        <div>
+          <Check size={14} />
+          <span>
+            <b>边框模板：</b>银盐白边、暗房黑框、胶片齿孔、画廊留白、参数铭牌、即刻相纸与片边码均为原创设计；参考了 GearFrame 与光影边框的公开产品思路，不复制其界面、素材或模板，不使用 Sony / Leica / Hasselblad 等品牌标识。
+          </span>
         </div>
-        <div className="guide-check-list">
-          <div>
-            <Check size={13} />
-            <span>
-              <b>12 枚配方与 18 枚 LUT</b> 均为 Atelier 67 演示原创设定；作者名（Atelier Lab、阿澈、小满、林见夏、陈屿）为演示设定，不对应真实合作或代言。
-            </span>
-          </div>
-          <div>
-            <Check size={13} />
-            <span>
-              <b>.cube 文件</b>由本 app 的 3D LUT 引擎生成，可自由用于个人调色；未使用 Kodak、Fujifilm、Ilford 等胶片品牌商标命名或暗示授权。
-            </span>
-          </div>
-          <div>
-            <Check size={13} />
-            <span>
-              <b>固件信息</b>引用 Sony 官方公开说明；Sony、α、ILCE 为 Sony Corporation 商标。Atelier 67 为独立产品，非 Sony 官方应用、未获 Sony 背书。
-            </span>
-          </div>
+        <div>
+          <Check size={14} />
+          <span>
+            <b>Sony 商标：</b>Sony、α、ILCE、Creators&apos; App、Imaging Edge Mobile 等为 Sony Corporation 的商标或产品名，仅用于说明兼容性与官方操作步骤。
+          </span>
+        </div>
+        <div>
+          <Check size={14} />
+          <span>
+            <b>开源组件：</b>React、Vite、Zustand、lucide-react、fflate、exifr、Capacitor 及社区插件、vite-plugin-pwa、Playwright 等；许可见 docs/LEGAL.md。字体为 SIL OFL。
+          </span>
+        </div>
+        <div>
+          <Check size={14} />
+          <span>
+            <b>项目许可：</b>原创代码、文档、配方 / LUT 设定与界面采用 MIT + NO CLAUDE License（MITNC-1.0）；第三方素材仍适用各自许可，详见根目录 LICENSE 与 docs/LEGAL.md。
+          </span>
         </div>
       </div>
-
-      <div className="guide-section">
-        <div className="guide-section-title">
-          <span className="mono">OPEN SOURCE</span>
-          <h3>字体与开源组件</h3>
-        </div>
-        <div className="guide-check-list">
-          <div>
-            <Check size={13} />
-            <span>
-              <b>字体（OFL）：</b>Instrument Serif、Instrument Sans、Noto Serif SC、Noto Sans SC、DM Mono；许可文件随 app 打包在 <code>public/fonts/licenses/</code>。
-            </span>
-          </div>
-          <div>
-            <Check size={13} />
-            <span>
-              <b>开源库：</b>React、Vite、Zustand、lucide-react、fflate、exifr、Capacitor、vite-plugin-pwa 等，遵循各自 MIT / Apache-2.0 / ISC 许可。
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <Note icon={<Info size={14} />}>
-        公开检索未发现同名摄影 App，但「Atelier 67」在欧盟多类已有其他行业主体使用；正式商业化前请在 CNIPA / EUIPO 等做商标检索与注册，并评估是否使用「Atelier 670」等备选。
-      </Note>
-    </div>
+    </>
   );
 }

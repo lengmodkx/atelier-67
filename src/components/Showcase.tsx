@@ -8,7 +8,7 @@ import { haptic } from '../native/bridge';
 import { useAppStore } from '../store/useAppStore';
 import { useUiStore } from '../store/useUiStore';
 
-type NavKey = 'recipes' | 'market' | 'studio' | 'firmware' | 'reality';
+type NavKey = 'recipes' | 'market' | 'studio' | 'frame' | 'reality';
 
 const COVERS = ['sol-200', 'night-flight', 'amber-room', 'mist-67', 'silver-400', 'cyan-ridge'] as const;
 
@@ -17,6 +17,7 @@ export function Showcase() {
   const colorTab = useUiStore((s) => s.colorTab);
   const overlay = useUiStore((s) => s.overlay);
   const editor = useUiStore((s) => s.editor);
+  const openFrame = useUiStore((s) => s.openFrame);
   const setTab = useUiStore((s) => s.setTab);
   const setColorTab = useUiStore((s) => s.setColorTab);
   const openOverlay = useUiStore((s) => s.openOverlay);
@@ -30,7 +31,7 @@ export function Showcase() {
 
   let activeNav: NavKey | null = null;
   if (editor) activeNav = 'studio';
-  else if (overlay?.type === 'firmware') activeNav = 'firmware';
+  else if (tab === 'frame') activeNav = 'frame';
   else if (overlay?.type === 'guide' && overlay.topic === 'realdevice') activeNav = 'reality';
   else if (tab === 'color') activeNav = colorTab === 'recipes' ? 'recipes' : 'market';
 
@@ -64,10 +65,10 @@ export function Showcase() {
       recipeId: hero.id,
     });
   };
-  const goFirmware = () => {
+  const goFrame = () => {
     if (!leave()) return;
-    void haptic('light');
-    openOverlay({ type: 'firmware' });
+    void haptic('medium');
+    openFrame();
   };
   const goReality = () => {
     if (!leave()) return;
@@ -80,10 +81,10 @@ export function Showcase() {
   };
 
   const navItems: Array<{ key: NavKey; label: string; onClick: () => void }> = [
-    { key: 'recipes', label: '胶片配方', onClick: goRecipes },
+    { key: 'recipes', label: '创意外观', onClick: goRecipes },
     { key: 'market', label: 'LUT 市场', onClick: goMarket },
     { key: 'studio', label: '调色台', onClick: goStudio },
-    { key: 'firmware', label: '固件中心', onClick: goFirmware },
+    { key: 'frame', label: '边框工作室', onClick: goFrame },
     { key: 'reality', label: '真机边界', onClick: goReality },
   ];
 
@@ -92,7 +93,7 @@ export function Showcase() {
       <header className="cover-nav">
         <button type="button" className="cover-brand" onClick={goHome} aria-label="回到首页">
           <BrandWordmark size="lg" onDark />
-          <span className="cover-brand-tag">α6700 专属</span>
+          <span className="cover-brand-tag">Sony 全系</span>
         </button>
         <nav className="cover-links" aria-label="产品章节">
           {navItems.map((item) => (
@@ -132,17 +133,17 @@ export function Showcase() {
                 {hero.en} · {hero.name}
               </span>
               <h1 className="cover-title">
-                一台 α6700，
+                一台 Sony 相机，
                 <br />
                 一间随身暗房。
               </h1>
-              <p className="cover-lede">把连接、固件、LUT 与胶片配方，收进同一间暗房。</p>
+              <p className="cover-lede">把连接、创意外观、边框与胶片配方，收进同一间暗房。</p>
               <div className="cover-actions">
                 <button type="button" className="cover-cta" onClick={goStudio}>
-                  用这枚配方试色
+                  用这枚外观试色
                 </button>
                 <button type="button" className="cover-textlink" onClick={goRecipes}>
-                  看 12 枚配方 <ArrowRight size={14} />
+                  看 12 枚外观 <ArrowRight size={14} />
                 </button>
               </div>
             </figcaption>
@@ -150,7 +151,7 @@ export function Showcase() {
 
           <div className="cover-strip">
             <div className="cover-strip-head">
-              <span className="cover-strip-title">配方胶片条</span>
+              <span className="cover-strip-title">创意外观胶片条</span>
               <span className="cover-strip-hint">点按切换封面，再进调色台试试</span>
             </div>
             <div className="cover-thumbs" role="group" aria-label="切换封面配方">
@@ -187,11 +188,11 @@ export function Showcase() {
       <footer className="cover-foot">
         <p className="cover-truth">
           <span>
-            <b>真实运行</b> 本地导入 · 配方 / LUT · 调色 · 导出
+            <b>真实运行</b> 本地导入 · 创意外观 / LUT · 调色 · 边框 · 导出
           </span>
           <span className="cover-truth-sep" aria-hidden="true" />
           <span>
-            <b>演示</b> 相机连接 · 固件升级
+            <b>演示</b> 相机连接 · 无线读片
           </span>
           <span className="cover-truth-sep" aria-hidden="true" />
           <span>本地优先 · 非 Sony 官方</span>

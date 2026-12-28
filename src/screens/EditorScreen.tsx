@@ -46,6 +46,7 @@ import {
 import { canWebShare, haptic, saveFileToDevice, saveImageToDevice, shareBlobFile } from '../native/bridge';
 import { useAppStore } from '../store/useAppStore';
 import { useUiStore } from '../store/useUiStore';
+import { friendlyCameraName } from '../data/cameraNames';
 import type {
   EditSnapshot,
   EditorInit,
@@ -254,6 +255,7 @@ export function EditorScreen() {
   const closeEditor = useUiStore((s) => s.closeEditor);
   const setEditorLocked = useUiStore((s) => s.setEditorLocked);
   const openOverlay = useUiStore((s) => s.openOverlay);
+  const openFrame = useUiStore((s) => s.openFrame);
   const setTab = useUiStore((s) => s.setTab);
   const setLibraryTab = useUiStore((s) => s.setLibraryTab);
   const pushToast = useUiStore((s) => s.pushToast);
@@ -834,6 +836,14 @@ export function EditorScreen() {
     openOverlay({ type: 'photo', itemId: id });
   };
 
+  const goFrameFromDone = () => {
+    if (!exportResult?.savedId) return;
+    const id = exportResult.savedId;
+    setExportOpen(false);
+    closeEditor();
+    openFrame({ itemId: id });
+  };
+
   /* ---------- render states ---------- */
   if (error) {
     return (
@@ -953,7 +963,7 @@ export function EditorScreen() {
                 {holding ? '原图' : '调色后'} · {base.label}
               </span>
               <span className="pill pill-dark pill-mono ed-stage-pill ed-stage-ratio">
-                {source.meta?.camera === 'ILCE-6700' ? 'α6700' : 'JPEG'} · {naturalW}×{naturalH}
+                {friendlyCameraName(source.meta?.camera).replace(/^Sony\s*/, '') || 'JPEG'} · {naturalW}×{naturalH}
               </span>
             </>
           )}
@@ -1543,9 +1553,14 @@ export function EditorScreen() {
                 </div>
               </div>
               {exportResult.savedId ? (
-                <button type="button" className="ed-done-library-link" onClick={viewSavedInLibrary}>
-                  在图库中查看这件作品 <ArrowUpRight size={13} />
-                </button>
+                <div className="ed-done-links">
+                  <button type="button" className="ed-done-library-link" onClick={viewSavedInLibrary}>
+                    在图库中查看这件作品 <ArrowUpRight size={13} />
+                  </button>
+                  <button type="button" className="ed-done-library-link ed-done-frame-link" onClick={goFrameFromDone}>
+                    给这件作品加边框 <ArrowUpRight size={13} />
+                  </button>
+                </div>
               ) : null}
               <div className="ed-done-note">
                 <Info size={12} />
