@@ -15,6 +15,22 @@ import {
   Sparkles,
   SwitchCamera,
 } from 'lucide-react';
+import {
+  applyCaptureParams,
+  extractCaptureExif,
+  loadCaptureParams,
+  probeCaptureCapabilities,
+  readCaptureSettings,
+  resetCaptureParams,
+  resolveOrientedAspectRatio,
+  sanitizeCaptureParams,
+  saveCaptureParams,
+  turnOffTorchBeforeStop,
+  type CaptureCapabilities,
+  type CaptureParams,
+  type CaptureReadback,
+  type CaptureSettingsRecord,
+} from '../camera/params';
 import { FEATURED_RECIPE, RECIPE_BY_ID, RECIPES } from '../data/recipes';
 import { DEFAULT_ADJUSTMENTS, buildLookLut } from '../engine/color';
 import type { Lut3D } from '../engine/cube';
@@ -29,14 +45,22 @@ import { haptic, saveImageToDevice } from '../native/bridge';
 import { useAppStore } from '../store/useAppStore';
 import { useUiStore } from '../store/useUiStore';
 import type { EditSnapshot, PhotoMeta, Recipe } from '../types';
+import { CaptureParamsSheet } from './sheets/CaptureParamsSheet';
 
 declare global {
   interface Window {
     readonly __atelierLivePreview?: LivePreviewStats;
+    readonly __atelierCameraParams?: {
+      capabilities: CaptureCapabilities | null;
+      params: CaptureParams;
+      readback: CaptureReadback;
+      lastError: string | null;
+    };
   }
 }
 
 type Phase = 'requesting' | 'live' | 'capturing' | 'done' | 'error';
+type RawOrigin = 'camera' | 'album';
 
 interface CaptureResult {
   rawId: string;
@@ -54,6 +78,51 @@ interface CaptureResult {
   snapshot?: EditSnapshot;
 }
 
+interface CaptureSnapshot {
+  recipe: Recipe | undefined;
+  lookId: string;
+  lookName: string;
+  intensity: number;
+  params: CaptureParams;
+  facing: 'environment' | 'user';
+  stream: MediaStream | null;
+  track: MediaStreamTrack | null;
+  generation: number;
+  token: number;
+  capabilities: CaptureCapabilities | null;
+  captureSettings: CaptureSettingsRecord;
+}
+
+interface ProcessContext {
+  recipe: Recipe | undefined;
+  intensity: number;
+  lookName: string;
+  metaExif: Partial<PhotoMeta>;
+  metaSource: 'device-exif' | 'capture-fallback' | 'album-fallback';
+  captureSettings: CaptureSettingsRecord;
+  token?: number;
+}
+
+interface DecodedSource {
+  source: CanvasImageSource;
+  width: number;
+  height: number;
+  close: () => void;
+}
+
+interface PhotoCapabilitiesMini {
+  fillLightMode?: unknown;
+  imageWidth?: unknown;
+  imageHeight?: unknown;
+}
+
+interface ImageCaptureMini {
+  getPhotoCapabilities?: () => Promise<PhotoCapabilitiesMini>;
+  takePhoto?: (options?: Record<string, unknown>) => Promise<Blob>;
+}
+
+type ImageCaptureCtor = new (track: MediaStreamTrack) => ImageCaptureMini;
+
 const ORIGINAL = 'original';
 const PREVIEW_SEED = 'direct-preview';
 const IDLE_PREVIEW_STATS: LivePreviewStats = {
@@ -63,6 +132,17 @@ const IDLE_PREVIEW_STATS: LivePreviewStats = {
   height: 0,
   renderedFrames: 0,
   reason: 'inactive',
+};
+const EMPTY_CAPTURE_READBACK: CaptureReadback = {
+  exposureCompensation: null,
+  iso: null,
+  exposureTime: null,
+  colorTemperature: null,
+  focusDistance: null,
+  exposureMode: null,
+  whiteBalanceMode: null,
+  focusMode: null,
+  torch: null,
 };
 
 const previewLutCache = new Map<string, Lut3D>();
@@ -107,6 +187,251 @@ function describeCameraError(e: unknown): string {
   return '无法启动实时取景（需要相机权限与可用的摄像头）。可以改用「系统相机拍」或「从相册选一张」。';
 }
 
+function toSettingsRecord(params: CaptureParams, readback: CaptureReadback): CaptureSettingsRecord {
+  return {
+    aspect: params.aspect,
+    timer: params.timer,
+    stillQuality: params.stillQuality,
+    ev: params.exposureCompensation,
+    iso: params.iso,
+    shutter: params.exposureTime,
+    wb: params.colorTemperature,
+    focus: params.focusDistance,
+    torch: readback.torch !== null ? readback.torch : params.torch,
+    fillLight: params.fillLightMode,
+  };
+}
+
+async function decodeBlobToSource(blob: Blob): Promise<DecodedSource> {
+  try {
+    let bitmap: ImageBitmap;
+    try {
+      bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+    } catch {
+      bitmap = await createImageBitmap(blob);
+    }
+    const width = bitmap.width || 1;
+    const height = bitmap.height || 1;
+    return {
+      source: bitmap,
+      width,
+      height,
+      close: () => {
+        try {
+          bitmap.close();
+        } catch {
+          /* noop */
+        }
+      },
+    };
+  } catch {
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = await loadImage(url);
+      return {
+        source: img,
+        width: img.naturalWidth || img.width || 1,
+        height: img.naturalHeight || img.height || 1,
+        close: () => {
+          try {
+            URL.revokeObjectURL(url);
+          } catch {
+            /* noop */
+          }
+        },
+      };
+    } catch (err) {
+      try {
+        URL.revokeObjectURL(url);
+      } catch {
+        /* noop */
+      }
+      throw err;
+    }
+  }
+}
+
+async function prepareRawCapture(opts: {
+  source: CanvasImageSource;
+  srcW: number;
+  srcH: number;
+  aspect: CaptureParams['aspect'];
+  facing: 'environment' | 'user';
+  originalBlob?: Blob;
+  preserveOriginal: boolean;
+  maxEdge?: number;
+}): Promise<{ blob: Blob; width: number; height: number }> {
+  const srcW = Math.max(1, Math.round(opts.srcW));
+  const srcH = Math.max(1, Math.round(opts.srcH));
+  if (opts.preserveOriginal && opts.originalBlob) {
+    return { blob: opts.originalBlob, width: srcW, height: srcH };
+  }
+  const targetRatio = resolveOrientedAspectRatio(opts.aspect, srcW, srcH);
+  let cropW = srcW;
+  let cropH = srcH;
+  const ratio = srcW / srcH;
+  if (ratio > targetRatio + 1e-6) {
+    cropW = Math.max(1, Math.round(srcH * targetRatio));
+    cropH = srcH;
+  } else if (ratio < targetRatio - 1e-6) {
+    cropH = Math.max(1, Math.round(srcW / targetRatio));
+    cropW = srcW;
+  }
+  cropW = Math.min(srcW, Math.max(1, cropW));
+  cropH = Math.min(srcH, Math.max(1, cropH));
+  const sx = Math.max(0, Math.floor((srcW - cropW) / 2));
+  const sy = Math.max(0, Math.floor((srcH - cropH) / 2));
+  let outW = cropW;
+  let outH = cropH;
+  if (opts.maxEdge && opts.maxEdge > 0 && Math.max(cropW, cropH) > opts.maxEdge) {
+    const scale = opts.maxEdge / Math.max(cropW, cropH);
+    outW = Math.max(1, Math.round(cropW * scale));
+    outH = Math.max(1, Math.round(cropH * scale));
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = outW;
+  canvas.height = outH;
+  try {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('当前设备不支持拍照渲染');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    if (opts.facing === 'user') {
+      ctx.translate(outW, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(opts.source, sx, sy, cropW, cropH, 0, 0, outW, outH);
+    const blob = await canvasToBlob(canvas, 'image/jpeg', 0.95);
+    return { blob, width: outW, height: outH };
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
+
+async function reencodeMetadataFree(
+  blob: Blob,
+  maxEdge = 2048,
+  quality = 0.92,
+): Promise<{ blob: Blob; width: number; height: number }> {
+  const decoded = await decodeBlobToSource(blob);
+  try {
+    const scale = Math.min(1, maxEdge / Math.max(decoded.width, decoded.height));
+    const width = Math.max(1, Math.round(decoded.width * scale));
+    const height = Math.max(1, Math.round(decoded.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    try {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('当前设备不支持拍照渲染');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(decoded.source, 0, 0, decoded.width, decoded.height, 0, 0, width, height);
+      const out = await canvasToBlob(canvas, 'image/jpeg', quality);
+      return { blob: out, width, height };
+    } finally {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+  } finally {
+    decoded.close();
+  }
+}
+
+function getImageCaptureCtor(): ImageCaptureCtor | null {
+  const g = globalThis as unknown as { ImageCapture?: unknown };
+  return typeof g.ImageCapture === 'function' ? (g.ImageCapture as ImageCaptureCtor) : null;
+}
+
+function timeoutValue<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  return new Promise<T | null>((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      resolve(null);
+    }, ms);
+    Promise.resolve(promise).then(
+      (value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(value);
+      },
+      () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(null);
+      },
+    );
+  });
+}
+
+function maxDimension(value: unknown): number | null {
+  if (!value || typeof value !== 'object') return null;
+  const max = (value as { max?: unknown }).max;
+  if (typeof max !== 'number' || !Number.isFinite(max) || max <= 0) return null;
+  return Math.round(max);
+}
+
+function fillModeList(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter((item): item is string => typeof item === 'string');
+  if (typeof value === 'string') return [value];
+  return [];
+}
+
+async function takeHighQualityStill(
+  track: MediaStreamTrack,
+  capabilities: CaptureCapabilities | null,
+  fillLightMode: CaptureParams['fillLightMode'],
+): Promise<Blob | null> {
+  const Ctor = getImageCaptureCtor();
+  if (!Ctor) return null;
+  let imageCapture: ImageCaptureMini;
+  try {
+    imageCapture = new Ctor(track);
+  } catch {
+    return null;
+  }
+  if (typeof imageCapture.takePhoto !== 'function') return null;
+
+  let photoCaps: PhotoCapabilitiesMini | null = null;
+  if (typeof imageCapture.getPhotoCapabilities === 'function') {
+    try {
+      photoCaps = await timeoutValue(imageCapture.getPhotoCapabilities(), 1200);
+    } catch {
+      photoCaps = null;
+    }
+  }
+
+  const options: Record<string, unknown> = {};
+  const widthMax = maxDimension(photoCaps?.imageWidth) ?? maxDimension(capabilities?.imageWidth);
+  const heightMax = maxDimension(photoCaps?.imageHeight) ?? maxDimension(capabilities?.imageHeight);
+  if (widthMax !== null) options.imageWidth = widthMax;
+  if (heightMax !== null) options.imageHeight = heightMax;
+
+  const supportedFills = fillModeList(photoCaps?.fillLightMode);
+  const availableFills =
+    supportedFills.length > 0 ? supportedFills : capabilities?.fillLightMode ?? [];
+  if (availableFills.includes(fillLightMode)) {
+    options.fillLightMode = fillLightMode;
+  }
+
+  let photoPromise: Promise<Blob | null>;
+  try {
+    photoPromise = Promise.resolve(imageCapture.takePhoto(options)).then(
+      (blob) => (blob instanceof Blob ? blob : null),
+      () => null,
+    );
+  } catch {
+    return null;
+  }
+  return await timeoutValue(photoPromise, 6000);
+}
+
 export function CaptureScreen() {
   const lastRecipeId = useAppStore((s) => s.lastRecipeId);
   const touchLastRecipe = useAppStore((s) => s.touchLastRecipe);
@@ -130,8 +455,22 @@ export function CaptureScreen() {
   const [previewReady, setPreviewReady] = useState(false);
   const [previewStats, setPreviewStats] = useState<LivePreviewStats>(IDLE_PREVIEW_STATS);
 
+  const [params, setParamsState] = useState<CaptureParams>(() => loadCaptureParams());
+  const [capabilities, setCapabilitiesState] = useState<CaptureCapabilities | null>(null);
+  const [readback, setReadbackState] = useState<CaptureReadback>(EMPTY_CAPTURE_READBACK);
+  const [lastError, setLastErrorState] = useState<string | null>(null);
+  const [paramsOpen, setParamsOpenState] = useState(false);
+  const [paramsNotice, setParamsNoticeState] = useState<string | null>(null);
+  const [countdown, setCountdownState] = useState<number | null>(null);
+  const [frameSize, setFrameSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  const [rootSize, setRootSize] = useState<{ w: number; h: number }>(() => ({
+    w: typeof window !== 'undefined' ? window.innerWidth : 390,
+    h: typeof window !== 'undefined' ? window.innerHeight : 844,
+  }));
+
   const videoRef = useRef<HTMLVideoElement>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<LivePreviewController | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const streamGenRef = useRef(0);
@@ -141,6 +480,7 @@ export function CaptureScreen() {
   const lookIdRef = useRef(lookId);
   const intensityRef = useRef(intensity);
   const phaseRef = useRef<Phase>('requesting');
+  const facingRef = useRef<'environment' | 'user'>('environment');
   const compareRef = useRef(false);
   const comparePointerRef = useRef<number | null>(null);
   const compareKeyRef = useRef<string | null>(null);
@@ -151,12 +491,63 @@ export function CaptureScreen() {
     awaiting: false,
   });
 
+  const paramsRef = useRef<CaptureParams>(params);
+  const capabilitiesRef = useRef<CaptureCapabilities | null>(null);
+  const readbackRef = useRef<CaptureReadback>(EMPTY_CAPTURE_READBACK);
+  const lastErrorRef = useRef<string | null>(null);
+  const paramsOpenRef = useRef(false);
+  const acceptedParamsRef = useRef<CaptureParams>(params);
+
+  const captureBusyRef = useRef(false);
+  const captureTokenRef = useRef(0);
+  const countdownRef = useRef<number | null>(null);
+  const countdownTimerRef = useRef<number | null>(null);
+  const countdownTokenRef = useRef(0);
+
+  const applyBusyRef = useRef(false);
+  const applyPendingRef = useRef<{
+    params: CaptureParams;
+    generation: number;
+    allowRestart: boolean;
+    extraNotice?: string | null;
+  } | null>(null);
+  const applyLoopRef = useRef<Promise<void>>(Promise.resolve());
+
   const recipe: Recipe | undefined = lookId === ORIGINAL ? undefined : RECIPE_BY_ID[lookId];
   const lookName = recipe?.name ?? '原片';
 
   const changePhase = useCallback((next: Phase) => {
     phaseRef.current = next;
     setPhase(next);
+  }, []);
+
+  const updateParams = useCallback((next: CaptureParams) => {
+    paramsRef.current = next;
+    setParamsState(next);
+  }, []);
+
+  const updateCapabilities = useCallback((next: CaptureCapabilities | null) => {
+    capabilitiesRef.current = next;
+    setCapabilitiesState(next);
+  }, []);
+
+  const updateReadback = useCallback((next: CaptureReadback) => {
+    readbackRef.current = next;
+    setReadbackState(next);
+  }, []);
+
+  const updateLastError = useCallback((next: string | null) => {
+    lastErrorRef.current = next;
+    setLastErrorState(next);
+  }, []);
+
+  const updateParamsNotice = useCallback((next: string | null) => {
+    setParamsNoticeState(next);
+  }, []);
+
+  const updateParamsOpen = useCallback((next: boolean) => {
+    paramsOpenRef.current = next;
+    setParamsOpenState(next);
   }, []);
 
   const hidePreviewReady = useCallback(() => {
@@ -216,6 +607,78 @@ export function CaptureScreen() {
     }
   }, []);
 
+  const cancelCountdown = useCallback(() => {
+    countdownTokenRef.current += 1;
+    if (countdownTimerRef.current !== null) {
+      clearTimeout(countdownTimerRef.current);
+      countdownTimerRef.current = null;
+    }
+    if (countdownRef.current !== null) {
+      countdownRef.current = null;
+      if (mountedRef.current) setCountdownState(null);
+      captureBusyRef.current = false;
+    }
+  }, []);
+
+  const stopStream = useCallback(
+    (options?: { preserveCapture?: boolean }) => {
+      const preserveCapture = Boolean(options?.preserveCapture);
+      streamGenRef.current += 1;
+      applyPendingRef.current = null;
+      cancelCountdown();
+      if (!preserveCapture) {
+        captureTokenRef.current += 1;
+        captureBusyRef.current = false;
+      }
+      disposePreviewController();
+      const stream = streamRef.current;
+      streamRef.current = null;
+      const activeTrack = stream?.getVideoTracks()[0] ?? null;
+      const torchWasOn = Boolean(paramsRef.current.torch) || readbackRef.current.torch === true;
+      if (videoRef.current) {
+        try {
+          videoRef.current.srcObject = null;
+        } catch {
+          /* noop */
+        }
+      }
+      updateCapabilities(null);
+      updateReadback(EMPTY_CAPTURE_READBACK);
+      if (paramsRef.current.torch) {
+        const nextParams: CaptureParams = { ...paramsRef.current, torch: false };
+        paramsRef.current = nextParams;
+        if (mountedRef.current) setParamsState(nextParams);
+        saveCaptureParams(nextParams);
+      }
+      const finish = () => {
+        try {
+          stream?.getTracks().forEach((track) => track.stop());
+        } catch {
+          /* noop */
+        }
+      };
+      if (activeTrack && torchWasOn) {
+        void (async () => {
+          try {
+            await turnOffTorchBeforeStop(activeTrack, 300);
+          } finally {
+            finish();
+          }
+        })();
+      } else {
+        try {
+          finish();
+        } finally {
+          /* tracks stopped */
+        }
+      }
+    },
+    [cancelCountdown, disposePreviewController, updateCapabilities, updateReadback],
+  );
+
+  const stopStreamRef = useRef(stopStream);
+  stopStreamRef.current = stopStream;
+
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -235,6 +698,57 @@ export function CaptureScreen() {
       gateRef.current = { baselineFrames: 0, awaiting: false };
       previewReadyRef.current = false;
       previewStatsRef.current = IDLE_PREVIEW_STATS;
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      countdownTokenRef.current += 1;
+      if (countdownTimerRef.current !== null) {
+        clearTimeout(countdownTimerRef.current);
+        countdownTimerRef.current = null;
+      }
+      stopStreamRef.current();
+    };
+  }, []);
+
+  useEffect(() => {
+    facingRef.current = facing;
+  }, [facing]);
+
+  // Track root size for crop mask / grid geometry.
+  useEffect(() => {
+    const measure = () => {
+      const el = rootRef.current;
+      if (el && typeof el.getBoundingClientRect === 'function') {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          setRootSize({ w: rect.width, h: rect.height });
+          return;
+        }
+      }
+      if (typeof window !== 'undefined') {
+        setRootSize({ w: window.innerWidth, h: window.innerHeight });
+      }
+    };
+    measure();
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && rootRef.current) {
+      try {
+        observer = new ResizeObserver(measure);
+        observer.observe(rootRef.current);
+      } catch {
+        observer = null;
+      }
+    }
+    window.addEventListener('resize', measure);
+    return () => {
+      window.removeEventListener('resize', measure);
+      try {
+        observer?.disconnect();
+      } catch {
+        /* noop */
+      }
     };
   }, []);
 
@@ -265,21 +779,36 @@ export function CaptureScreen() {
     };
   }, []);
 
-  const stopStream = useCallback(() => {
-    streamGenRef.current += 1;
-    disposePreviewController();
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
+  useEffect(() => {
+    const readParams = () => ({
+      capabilities: capabilitiesRef.current,
+      params: paramsRef.current,
+      readback: readbackRef.current,
+      lastError: lastErrorRef.current,
+    });
+    let defined = false;
+    try {
+      Object.defineProperty(window, '__atelierCameraParams', {
+        configurable: true,
+        enumerable: false,
+        get: readParams,
+      });
+      defined = true;
+    } catch {
+      defined = false;
     }
-    if (videoRef.current) {
+    return () => {
+      if (!defined) return;
       try {
-        videoRef.current.srcObject = null;
+        const desc = Object.getOwnPropertyDescriptor(window, '__atelierCameraParams');
+        if (desc && desc.get === readParams) {
+          Reflect.deleteProperty(window, '__atelierCameraParams');
+        }
       } catch {
         /* noop */
       }
-    }
-  }, [disposePreviewController]);
+    };
+  }, []);
 
   // Start / restart the live viewfinder.
   useEffect(() => {
@@ -314,6 +843,7 @@ export function CaptureScreen() {
         }
         stopStream();
         if (mountedRef.current) {
+          updateParamsOpen(false);
           setCameraError('摄像头取景已中断，请重试，或改用系统相机 / 相册。');
           changePhase('error');
         }
@@ -343,6 +873,9 @@ export function CaptureScreen() {
         return;
       }
       if (ended) return;
+      if (video && video.videoWidth > 0 && video.videoHeight > 0) {
+        setFrameSize({ w: video.videoWidth, h: video.videoHeight });
+      }
       changePhase('live');
     };
     start().catch((e) => {
@@ -357,7 +890,128 @@ export function CaptureScreen() {
       cancelled = true;
       stopStream();
     };
-  }, [facing, streamKey, stopStream, changePhase]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [facing, streamKey]);
+
+  // Probe camera capabilities for each fresh live stream and validate persisted params.
+  useEffect(() => {
+    if (phase !== 'live') return;
+    const stream = streamRef.current;
+    const track = stream?.getVideoTracks()[0];
+    if (!track) return;
+    const generation = streamGenRef.current;
+    const video = videoRef.current;
+    if (video && video.videoWidth > 0 && video.videoHeight > 0) {
+      setFrameSize({ w: video.videoWidth, h: video.videoHeight });
+    }
+    let cancelled = false;
+    const run = async () => {
+      const caps = await probeCaptureCapabilities(track);
+      if (cancelled || !mountedRef.current || streamGenRef.current !== generation) return;
+      updateCapabilities(caps);
+      const current = paramsRef.current;
+      const sanitized = sanitizeCaptureParams(caps, current);
+      const target = sanitized.params;
+      if (sanitized.changed.length > 0) {
+        paramsRef.current = target;
+        setParamsState(target);
+        saveCaptureParams(target);
+        if (sanitized.notice) {
+          updateParamsNotice(sanitized.notice);
+          pushToast(sanitized.notice, 'default');
+        }
+      }
+      const baseAccepted: CaptureParams = {
+        ...target,
+        exposureCompensation: null,
+        iso: null,
+        exposureTime: null,
+        colorTemperature: null,
+        focusDistance: null,
+        torch: false,
+      };
+      acceptedParamsRef.current = baseAccepted;
+      const initialRead = readCaptureSettings(track);
+      if (cancelled || !mountedRef.current || streamGenRef.current !== generation) return;
+      updateReadback(initialRead);
+      const needsHardwareApply =
+        target.exposureCompensation !== null ||
+        target.iso !== null ||
+        target.exposureTime !== null ||
+        target.colorTemperature !== null ||
+        target.focusDistance !== null ||
+        target.torch;
+      if (needsHardwareApply) {
+        runHardwareApplyRef.current(target, generation, false, sanitized.notice);
+      }
+    };
+    run().catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, streamKey, facing]);
+
+  const runHardwareApply = useCallback(
+    (
+      next: CaptureParams,
+      generation: number,
+      allowRestart: boolean,
+      extraNotice: string | null = null,
+    ): Promise<void> => {
+      applyPendingRef.current = { params: next, generation, allowRestart, extraNotice };
+      if (applyBusyRef.current) return applyLoopRef.current;
+      applyBusyRef.current = true;
+      const loop = (async () => {
+        let shouldRestart = false;
+        try {
+          while (applyPendingRef.current) {
+            const item = applyPendingRef.current;
+            applyPendingRef.current = null;
+            if (!mountedRef.current || streamGenRef.current !== item.generation) continue;
+            const track = streamRef.current?.getVideoTracks()[0];
+            const caps = capabilitiesRef.current;
+            if (!track || !caps) continue;
+            const previous = acceptedParamsRef.current;
+            const res = await applyCaptureParams(track, caps, previous, item.params);
+            if (!mountedRef.current || streamGenRef.current !== item.generation) continue;
+            acceptedParamsRef.current = res.params;
+            updateReadback(res.readback);
+            const hasPending = applyPendingRef.current !== null;
+            if (!hasPending) {
+              updateParams(res.params);
+              saveCaptureParams(res.params);
+            }
+            if (res.warning) {
+              updateLastError(res.warning);
+              updateParamsNotice(res.warning);
+              pushToast(res.warning, 'default');
+            } else if (item.extraNotice) {
+              updateLastError(item.extraNotice);
+              updateParamsNotice(item.extraNotice);
+            } else {
+              updateLastError(null);
+              updateParamsNotice(null);
+            }
+            if (res.restartRequired && item.allowRestart) {
+              shouldRestart = true;
+            }
+          }
+        } finally {
+          applyBusyRef.current = false;
+        }
+        if (shouldRestart && mountedRef.current) {
+          stopStream();
+          if (mountedRef.current) setStreamKey((k) => k + 1);
+        }
+      })();
+      applyLoopRef.current = loop;
+      return loop;
+    },
+    [pushToast, stopStream, updateLastError, updateParams, updateParamsNotice, updateReadback],
+  );
+  const runHardwareApplyRef = useRef(runHardwareApply);
+  runHardwareApplyRef.current = runHardwareApply;
 
   // Create one live preview controller per active stream; look / intensity changes refresh it in place.
   useEffect(() => {
@@ -455,16 +1109,33 @@ export function CaptureScreen() {
     }
   }, [phase, lookId, hidePreviewReady]);
 
-  // Esc closes (unless a photo is being processed).
+  const handleClose = useCallback(() => {
+    stopStream();
+    if (mountedRef.current) closeCapture();
+  }, [stopStream, closeCapture]);
+
+  // Escape priority: countdown cancel -> close params sheet -> close capture screen.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (phase === 'capturing') return;
-      closeCapture();
+      if (countdownRef.current !== null) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        cancelCountdown();
+        return;
+      }
+      if (paramsOpenRef.current) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        updateParamsOpen(false);
+        return;
+      }
+      if (phaseRef.current === 'capturing') return;
+      handleClose();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [phase, closeCapture]);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [cancelCountdown, handleClose, updateParamsOpen]);
 
   const selectLook = (id: string) => {
     void haptic('light');
@@ -604,7 +1275,14 @@ export function CaptureScreen() {
     endCompare();
   };
 
-  const processRaw = async (rawBlob: Blob, w: number, h: number, origin: 'camera' | 'album' = 'camera') => {
+  const processRaw = async (
+    rawBlob: Blob,
+    w: number,
+    h: number,
+    origin: RawOrigin,
+    context: ProcessContext,
+  ) => {
+    if (!mountedRef.current) return;
     setProcessError(null);
     changePhase('capturing');
     const fromAlbum = origin === 'album';
@@ -612,6 +1290,7 @@ export function CaptureScreen() {
     const now = new Date();
     const stamp = Date.now();
     const timeLabel = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const fallbackSource = origin === 'album' ? 'album-fallback' : context.metaSource;
     const meta: PhotoMeta = {
       camera: fromAlbum ? '手机相册' : '手机相机',
       lens: fromAlbum ? '来自相册' : '内置摄像头',
@@ -621,7 +1300,23 @@ export function CaptureScreen() {
       iso: 0,
       date: now.toISOString(),
       location: '',
+      captureSettings: { ...context.captureSettings },
+      metaSource: fallbackSource,
     };
+    if (!fromAlbum && context.metaSource === 'device-exif') {
+      const exif = context.metaExif;
+      meta.camera = exif.camera ?? '';
+      meta.lens = exif.lens ?? '';
+      meta.focal = exif.focal ?? '';
+      meta.aperture = exif.aperture ?? '';
+      meta.shutter = exif.shutter ?? '';
+      meta.iso = typeof exif.iso === 'number' ? exif.iso : 0;
+      meta.date = exif.date ?? now.toISOString();
+    }
+    const recipeForShot = context.recipe;
+    const intensityForShot = context.intensity;
+    const lookNameForShot = context.lookName;
+    const token = context.token;
     try {
       const rawItem = await addCapturePhoto({
         blob: rawBlob,
@@ -632,7 +1327,7 @@ export function CaptureScreen() {
         fileName: `Atelier67_Direct_raw_${stamp}.jpg`,
       });
 
-      let bakedBlob: Blob = rawBlob;
+      let deliveryBlob: Blob;
       let editId: string | undefined;
       let snapshot: EditSnapshot | undefined;
       let title = '直出原片';
@@ -641,34 +1336,35 @@ export function CaptureScreen() {
       let outH = h;
       let previewUrl = useAppStore.getState().blobUrls[rawItem.previewKey ?? ''] ?? '';
 
-      if (recipe) {
-        const grain = recipe.look.grain ?? 0.28;
-        const vignette = recipe.look.vignette ?? 0.22;
-        bakedBlob = await renderPhotoToBlob({
+      if (recipeForShot) {
+        const grain = recipeForShot.look.grain ?? 0.28;
+        const vignette = recipeForShot.look.vignette ?? 0.22;
+        const bakedBlob = await renderPhotoToBlob({
           src: rawUrl,
-          look: recipe.look,
-          intensity,
+          look: recipeForShot.look,
+          intensity: intensityForShot,
           grain,
           vignette,
-          seed: `direct:${recipe.id}:${stamp}`,
+          seed: `direct:${recipeForShot.id}:${stamp}`,
           maxWidth: 2048,
           quality: 0.92,
         });
         const dims = await blobSize(bakedBlob);
         outW = dims.w;
         outH = dims.h;
+        deliveryBlob = bakedBlob;
         snapshot = {
-          label: recipe.name,
-          recipeId: recipe.id,
-          look: { ...recipe.look },
+          label: recipeForShot.name,
+          recipeId: recipeForShot.id,
+          look: { ...recipeForShot.look },
           grain,
           vignette,
-          intensity,
+          intensity: intensityForShot,
           adjustments: { ...DEFAULT_ADJUSTMENTS },
           direct: true,
         };
-        title = `直出 · ${recipe.name}`;
-        fileName = `Atelier67_Direct_${recipe.en.replace(/[^a-zA-Z0-9]+/g, '')}_${stamp}.jpg`;
+        title = `直出 · ${recipeForShot.name}`;
+        fileName = `Atelier67_Direct_${recipeForShot.en.replace(/[^a-zA-Z0-9]+/g, '')}_${stamp}.jpg`;
         const edit = await addEditFromExport({
           sourceRef: { kind: 'library', itemId: rawItem.id },
           edit: snapshot,
@@ -681,12 +1377,22 @@ export function CaptureScreen() {
         });
         editId = edit.id;
         previewUrl = useAppStore.getState().blobUrls[edit.previewKey ?? ''] ?? previewUrl;
-        touchLastRecipe(recipe.id);
+        touchLastRecipe(recipeForShot.id);
+      } else {
+        // 原片直出: keep the prepared raw blob in the library, but deliver a freshly
+        // re-encoded JPEG (canvas encoding writes no EXIF/GPS).
+        const delivery = await reencodeMetadataFree(rawBlob, 2048, 0.92);
+        deliveryBlob = delivery.blob;
+        outW = delivery.width;
+        outH = delivery.height;
       }
+
+      if (!mountedRef.current) return;
+      if (token !== undefined && captureTokenRef.current !== token) return;
 
       let deliveryMsg = '已存入我的图库';
       try {
-        const delivery = await saveImageToDevice(bakedBlob, fileName, title);
+        const delivery = await saveImageToDevice(deliveryBlob, fileName, title);
         deliveryMsg =
           delivery.mode === 'album'
             ? '已保存到相册 · Atelier 67'
@@ -699,16 +1405,17 @@ export function CaptureScreen() {
       }
 
       if (!mountedRef.current) return;
+      if (token !== undefined && captureTokenRef.current !== token) return;
       void haptic('heavy');
       setResult({
         rawId: rawItem.id,
         editId,
-        edited: Boolean(recipe),
+        edited: Boolean(recipeForShot),
         fromAlbum,
         previewUrl,
         fileName,
         title,
-        lookName,
+        lookName: lookNameForShot,
         width: outW,
         height: outH,
         deliveryMsg,
@@ -717,6 +1424,7 @@ export function CaptureScreen() {
       changePhase('done');
     } catch (e) {
       if (!mountedRef.current) return;
+      if (token !== undefined && captureTokenRef.current !== token) return;
       const message = e instanceof Error ? e.message : '直出失败，请重试';
       setProcessError(message);
       changePhase('error');
@@ -726,50 +1434,282 @@ export function CaptureScreen() {
     }
   };
 
-  const capture = async () => {
-    if (phase !== 'live') return;
+  const captureNow = async (snapshot: CaptureSnapshot) => {
+    const token = snapshot.token;
+    const generation = snapshot.generation;
+    const isStale = () =>
+      !mountedRef.current ||
+      captureTokenRef.current !== token ||
+      streamGenRef.current !== generation;
+    let pendingDecoded: DecodedSource | null = null;
+    try {
+      const video = videoRef.current;
+      if (!video || !video.videoWidth || !video.videoHeight) {
+        throw new Error('取景画面尚未准备好，请稍候再拍。');
+      }
+      const videoW = video.videoWidth;
+      const videoH = video.videoHeight;
+      changePhase('capturing');
+
+      let acceptedBlob: Blob | null = null;
+      let acceptedSource: DecodedSource | null = null;
+      let exif: Partial<PhotoMeta> = {};
+      let metaSource: 'device-exif' | 'capture-fallback' = 'capture-fallback';
+
+      if (snapshot.params.stillQuality === 'high' && snapshot.track) {
+        const photoBlob = await takeHighQualityStill(
+          snapshot.track,
+          snapshot.capabilities,
+          snapshot.params.fillLightMode,
+        );
+        if (isStale()) {
+          return;
+        }
+        if (photoBlob) {
+          const parsedExif = await extractCaptureExif(photoBlob);
+          if (isStale()) return;
+          try {
+            const decoded = await decodeBlobToSource(photoBlob);
+            pendingDecoded = decoded;
+            if (isStale()) {
+              decoded.close();
+              pendingDecoded = null;
+              return;
+            }
+            const hasExif = Object.keys(parsedExif).length > 0;
+            const areaOk = decoded.width * decoded.height >= videoW * videoH * 0.9;
+            if (hasExif || areaOk) {
+              acceptedBlob = photoBlob;
+              acceptedSource = decoded;
+              exif = parsedExif;
+              metaSource = hasExif ? 'device-exif' : 'capture-fallback';
+            } else {
+              decoded.close();
+              pendingDecoded = null;
+            }
+          } catch {
+            pendingDecoded = null;
+          }
+        }
+      }
+      if (isStale()) return;
+
+      if (!acceptedSource) {
+        const currentVideo = videoRef.current;
+        if (!currentVideo || !currentVideo.videoWidth || !currentVideo.videoHeight) {
+          throw new Error('取景画面尚未准备好，请稍候再拍。');
+        }
+        const prepared = await prepareRawCapture({
+          source: currentVideo,
+          srcW: videoW,
+          srcH: videoH,
+          aspect: snapshot.params.aspect,
+          facing: snapshot.facing,
+          preserveOriginal: false,
+        });
+        if (isStale()) return;
+        stopStream({ preserveCapture: true });
+        await processRaw(prepared.blob, prepared.width, prepared.height, 'camera', {
+          recipe: snapshot.recipe,
+          intensity: snapshot.intensity,
+          lookName: snapshot.lookName,
+          metaExif: {},
+          metaSource: 'capture-fallback',
+          captureSettings: snapshot.captureSettings,
+          token,
+        });
+        return;
+      }
+
+      const sourceW = acceptedSource.width;
+      const sourceH = acceptedSource.height;
+      const targetRatio = resolveOrientedAspectRatio(snapshot.params.aspect, sourceW, sourceH);
+      const sourceRatio = sourceW / sourceH;
+      const within4x3Tolerance =
+        snapshot.params.aspect === '4:3' &&
+        Math.abs(sourceRatio - targetRatio) / targetRatio <= 0.02;
+      const preserveOriginal =
+        Boolean(acceptedBlob) &&
+        snapshot.facing === 'environment' &&
+        within4x3Tolerance;
+      const prepared = await prepareRawCapture({
+        source: acceptedSource.source,
+        srcW: sourceW,
+        srcH: sourceH,
+        aspect: snapshot.params.aspect,
+        facing: snapshot.facing,
+        originalBlob: acceptedBlob ?? undefined,
+        preserveOriginal,
+        // A no-EXIF takePhoto (desktop fake device / fallback still) is accepted
+        // for its pixels, but matching the live frame's long edge keeps the
+        // delivered still consistent with the requested viewfinder resolution.
+        maxEdge:
+          metaSource !== 'device-exif' && Math.max(sourceW, sourceH) > Math.max(videoW, videoH)
+            ? Math.max(videoW, videoH)
+            : undefined,
+      });
+      acceptedSource.close();
+      if (pendingDecoded === acceptedSource) pendingDecoded = null;
+      acceptedSource = null;
+      if (isStale()) return;
+      stopStream({ preserveCapture: true });
+      await processRaw(prepared.blob, prepared.width, prepared.height, 'camera', {
+        recipe: snapshot.recipe,
+        intensity: snapshot.intensity,
+        lookName: snapshot.lookName,
+        metaExif: exif,
+        metaSource,
+        captureSettings: snapshot.captureSettings,
+        token,
+      });
+    } catch (e) {
+      if (pendingDecoded) {
+        pendingDecoded.close();
+        pendingDecoded = null;
+      }
+      const stale = !mountedRef.current || captureTokenRef.current !== token;
+      stopStream();
+      if (stale) return;
+      setProcessError(e instanceof Error ? e.message : '拍照失败，请重试');
+      changePhase('error');
+    } finally {
+      captureBusyRef.current = false;
+    }
+  };
+  const captureNowRef = useRef(captureNow);
+  captureNowRef.current = captureNow;
+
+  const startCountdown = (seconds: number, snapshot: CaptureSnapshot) => {
+    const token = ++countdownTokenRef.current;
+    let remaining = seconds;
+    countdownRef.current = remaining;
+    setCountdownState(remaining);
+    const tick = () => {
+      if (token !== countdownTokenRef.current || !mountedRef.current) return;
+      const next = remaining - 1;
+      if (next <= 0) {
+        countdownRef.current = null;
+        countdownTimerRef.current = null;
+        setCountdownState(null);
+        void captureNowRef.current(snapshot);
+        return;
+      }
+      remaining = next;
+      countdownRef.current = remaining;
+      setCountdownState(remaining);
+      countdownTimerRef.current = window.setTimeout(tick, 1000);
+    };
+    countdownTimerRef.current = window.setTimeout(tick, 1000);
+  };
+
+  const triggerShutter = () => {
+    if (captureBusyRef.current || countdownRef.current !== null) return;
+    if (phaseRef.current !== 'live') return;
     const video = videoRef.current;
     if (!video || !video.videoWidth || !video.videoHeight) {
       setCameraError('取景画面尚未准备好，请稍候再拍。');
       changePhase('error');
       return;
     }
+    const stream = streamRef.current;
+    const activeRecipe = lookIdRef.current === ORIGINAL ? undefined : RECIPE_BY_ID[lookIdRef.current];
+    const snapshotParams: CaptureParams = { ...paramsRef.current };
+    const snapshot: CaptureSnapshot = {
+      recipe: activeRecipe,
+      lookId: lookIdRef.current,
+      lookName: activeRecipe?.name ?? '原片',
+      intensity: intensityRef.current,
+      params: snapshotParams,
+      facing: facingRef.current,
+      stream,
+      track: stream?.getVideoTracks()[0] ?? null,
+      generation: streamGenRef.current,
+      token: captureTokenRef.current,
+      capabilities: capabilitiesRef.current,
+      captureSettings: toSettingsRecord(snapshotParams, readbackRef.current),
+    };
+    captureBusyRef.current = true;
     void haptic('medium');
-    changePhase('capturing');
-    try {
-      const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('当前设备不支持拍照渲染');
-      if (facing === 'user') {
-        ctx.translate(canvas.width, 0);
-        ctx.scale(-1, 1);
-      }
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const rawBlob = await canvasToBlob(canvas, 'image/jpeg', 0.95);
-      stopStream();
-      await processRaw(rawBlob, canvas.width, canvas.height);
-    } catch (e) {
-      stopStream();
-      setProcessError(e instanceof Error ? e.message : '拍照失败，请重试');
-      changePhase('error');
+    if (snapshotParams.timer > 0) {
+      startCountdown(snapshotParams.timer, snapshot);
+    } else {
+      void captureNowRef.current(snapshot);
     }
   };
 
-  const handleFallbackFile = async (file: File | undefined | null, origin: 'camera' | 'album') => {
+  const handleFallbackFile = async (file: File | undefined | null, origin: RawOrigin) => {
     if (!file) return;
     if (rawInputRef.current) rawInputRef.current.value = '';
     if (pickInputRef.current) pickInputRef.current.value = '';
     void haptic('light');
     changePhase('capturing');
+    const paramsSnapshot: CaptureParams = { ...paramsRef.current };
+    const readbackSnapshot: CaptureReadback = { ...readbackRef.current };
+    const snapshotRecipe =
+      lookIdRef.current === ORIGINAL ? undefined : RECIPE_BY_ID[lookIdRef.current];
+    const context: ProcessContext = {
+      recipe: snapshotRecipe,
+      intensity: intensityRef.current,
+      lookName: snapshotRecipe?.name ?? '原片',
+      metaExif: {},
+      metaSource: origin === 'album' ? 'album-fallback' : 'capture-fallback',
+      captureSettings: toSettingsRecord(paramsSnapshot, readbackSnapshot),
+    };
     try {
       const blob = file;
       let dims = await blobSize(blob);
       if (!dims.w || !dims.h) dims = { w: 1600, h: 1200 };
+      let rawBlob: Blob = blob;
+      let rawW = dims.w;
+      let rawH = dims.h;
+      if (origin === 'album') {
+        if (paramsSnapshot.aspect !== '4:3') {
+          try {
+            const decoded = await decodeBlobToSource(blob);
+            const prepared = await prepareRawCapture({
+              source: decoded.source,
+              srcW: decoded.width,
+              srcH: decoded.height,
+              aspect: paramsSnapshot.aspect,
+              facing: 'environment',
+              preserveOriginal: false,
+            });
+            decoded.close();
+            rawBlob = prepared.blob;
+            rawW = prepared.width;
+            rawH = prepared.height;
+          } catch {
+            rawBlob = blob;
+            rawW = dims.w;
+            rawH = dims.h;
+          }
+        }
+      } else {
+        try {
+          const decoded = await decodeBlobToSource(blob);
+          const prepared = await prepareRawCapture({
+            source: decoded.source,
+            srcW: decoded.width,
+            srcH: decoded.height,
+            aspect: paramsSnapshot.aspect,
+            facing: 'environment',
+            preserveOriginal: false,
+          });
+          decoded.close();
+          rawBlob = prepared.blob;
+          rawW = prepared.width;
+          rawH = prepared.height;
+        } catch {
+          rawBlob = blob;
+          rawW = dims.w;
+          rawH = dims.h;
+        }
+      }
       stopStream();
-      await processRaw(blob, dims.w, dims.h, origin);
+      await processRaw(rawBlob, rawW, rawH, origin, context);
     } catch (e) {
+      stopStream();
+      if (!mountedRef.current) return;
       setProcessError(e instanceof Error ? e.message : '读取照片失败，请换一张');
       changePhase('error');
     }
@@ -777,6 +1717,10 @@ export function CaptureScreen() {
 
   const retake = () => {
     void haptic('light');
+    cancelCountdown();
+    stopStream();
+    captureBusyRef.current = false;
+    updateParamsOpen(false);
     setResult(null);
     setProcessError(null);
     setCameraError(null);
@@ -788,6 +1732,7 @@ export function CaptureScreen() {
     if (!result) return;
     void haptic('medium');
     const id = result.editId ?? result.rawId;
+    stopStream();
     closeCapture();
     openFrame({ itemId: id });
   };
@@ -795,12 +1740,108 @@ export function CaptureScreen() {
   const finishToEdit = () => {
     if (!result) return;
     void haptic('light');
+    stopStream();
     closeCapture();
     if (result.edited && result.snapshot) {
       openEditor({ sourceRef: { kind: 'library', itemId: result.rawId }, snapshot: result.snapshot });
     } else {
       openEditor({ sourceRef: { kind: 'library', itemId: result.rawId }, recipeId: lastRecipeId });
     }
+  };
+
+  const handleParamsChange = useCallback(
+    (rawNext: CaptureParams) => {
+      const caps = capabilitiesRef.current;
+      let next = rawNext;
+      let notice: string | null = null;
+      if (caps) {
+        const sanitized = sanitizeCaptureParams(caps, next);
+        next = sanitized.params;
+        if (sanitized.notice) notice = sanitized.notice;
+      }
+      paramsRef.current = next;
+      setParamsState(next);
+      saveCaptureParams(next);
+      if (notice) {
+        updateParamsNotice(notice);
+        pushToast(notice, 'default');
+      }
+      const track = streamRef.current?.getVideoTracks()[0];
+      const generation = streamGenRef.current;
+      if (track && caps && phaseRef.current === 'live') {
+        void runHardwareApplyRef.current(next, generation, true);
+      }
+    },
+    [pushToast, updateParamsNotice],
+  );
+
+  const handleResetParams = useCallback(() => {
+    const track = streamRef.current?.getVideoTracks()[0];
+    const caps = capabilitiesRef.current;
+    if (!track || !caps) {
+      const reset: CaptureParams = {
+        ...paramsRef.current,
+        exposureCompensation: null,
+        iso: null,
+        exposureTime: null,
+        colorTemperature: null,
+        focusDistance: null,
+        torch: false,
+        fillLightMode: 'off',
+      };
+      paramsRef.current = reset;
+      setParamsState(reset);
+      acceptedParamsRef.current = reset;
+      saveCaptureParams(reset);
+      updateParamsNotice(null);
+      updateLastError(null);
+      return;
+    }
+    const generation = streamGenRef.current;
+    applyPendingRef.current = null;
+    const previousAccepted = acceptedParamsRef.current;
+    void (async () => {
+      const res = await resetCaptureParams(track, caps, previousAccepted);
+      if (!mountedRef.current || streamGenRef.current !== generation) return;
+      acceptedParamsRef.current = res.params;
+      updateParams(res.params);
+      saveCaptureParams(res.params);
+      updateReadback(res.readback);
+      if (res.warning) {
+        updateLastError(res.warning);
+        updateParamsNotice(res.warning);
+        pushToast(res.warning, 'default');
+      } else {
+        updateLastError(null);
+        updateParamsNotice(null);
+      }
+      if (res.restartRequired) {
+        stopStream();
+        if (mountedRef.current) setStreamKey((k) => k + 1);
+      }
+    })();
+  }, [
+    pushToast,
+    stopStream,
+    updateLastError,
+    updateParams,
+    updateParamsNotice,
+    updateReadback,
+  ]);
+
+  const openParamsSheet = () => {
+    void haptic('light');
+    updateParamsNotice(null);
+    updateParamsOpen(true);
+  };
+
+  const switchFacing = () => {
+    void haptic('light');
+    cancelCountdown();
+    stopStream();
+    const nextFacing = facingRef.current === 'environment' ? 'user' : 'environment';
+    facingRef.current = nextFacing;
+    setFacing(nextFacing);
   };
 
   const showPreview =
@@ -840,9 +1881,43 @@ export function CaptureScreen() {
     previewStatusText = `实时预览 · ${recipe?.name ?? ''} · 强度 ${Math.round(intensity * 100)}%`;
   }
 
+  const hardwareActive =
+    params.exposureCompensation !== null ||
+    params.iso !== null ||
+    params.exposureTime !== null ||
+    params.colorTemperature !== null ||
+    params.focusDistance !== null ||
+    params.torch ||
+    params.fillLightMode !== 'off';
+  const summaryParts: string[] = [params.aspect];
+  if (params.timer > 0) summaryParts.push(`${params.timer}s`);
+  if (params.grid === 'thirds') summaryParts.push('网格');
+  if (params.stillQuality === 'standard') summaryParts.push('标准');
+  if (hardwareActive) summaryParts.push('手动');
+  const paramsSummary = summaryParts.join(' · ');
+
+  const sourceW = frameSize.w || videoRef.current?.videoWidth || 1600;
+  const sourceH = frameSize.h || videoRef.current?.videoHeight || 1200;
+  const cropRatio = resolveOrientedAspectRatio(params.aspect, sourceW, sourceH);
+  let framedRect = { x: 0, y: 0, w: rootSize.w, h: rootSize.h };
+  if (params.aspect !== '4:3') {
+    const rootW = Math.max(1, rootSize.w);
+    const rootH = Math.max(1, rootSize.h);
+    let w = rootW;
+    let h = rootW / cropRatio;
+    if (h > rootH) {
+      h = rootH;
+      w = rootH * cropRatio;
+    }
+    framedRect = { x: (rootW - w) / 2, y: (rootH - h) / 2, w, h };
+  }
+  const showCropMask = params.aspect !== '4:3' && !result;
+  const showGrid = params.grid === 'thirds' && !result;
+
   return (
     <div
-      className={`cap-root ${result ? 'is-result' : ''}`}
+      ref={rootRef}
+      className={`cap-root ${result ? 'is-result' : ''} ${countdown !== null ? 'is-countdown' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label="直出相机"
@@ -868,8 +1943,40 @@ export function CaptureScreen() {
           />
           <div className="cap-shade" aria-hidden="true" />
 
+          {showCropMask ? (
+            <div className="cap-crop-mask" aria-hidden="true">
+              <div
+                className="cap-crop-frame"
+                data-ratio={cropRatio.toFixed(4)}
+                style={{
+                  left: `${framedRect.x}px`,
+                  top: `${framedRect.y}px`,
+                  width: `${framedRect.w}px`,
+                  height: `${framedRect.h}px`,
+                }}
+              />
+            </div>
+          ) : null}
+          {showGrid ? (
+            <div
+              className="cap-grid"
+              aria-hidden="true"
+              style={{
+                left: `${framedRect.x}px`,
+                top: `${framedRect.y}px`,
+                width: `${framedRect.w}px`,
+                height: `${framedRect.h}px`,
+              }}
+            >
+              <span className="cap-grid-line is-v" style={{ left: '33.3333%' }} />
+              <span className="cap-grid-line is-v" style={{ left: '66.6667%' }} />
+              <span className="cap-grid-line is-h" style={{ top: '33.3333%' }} />
+              <span className="cap-grid-line is-h" style={{ top: '66.6667%' }} />
+            </div>
+          ) : null}
+
           <header className="cap-top">
-            <button type="button" className="cap-top-btn" onClick={closeCapture} aria-label="关闭直出相机">
+            <button type="button" className="cap-top-btn" onClick={handleClose} aria-label="关闭直出相机">
               <ChevronLeft size={22} strokeWidth={1.8} />
             </button>
             <div className="cap-top-title">
@@ -877,15 +1984,23 @@ export function CaptureScreen() {
               <span className="mono">DIRECT · {lookName}</span>
             </div>
             <div className="cap-top-actions">
+              <button
+                type="button"
+                className="cap-top-btn cap-params-btn"
+                onClick={openParamsSheet}
+                disabled={phase !== 'live' || countdown !== null}
+                aria-label="拍摄参数"
+                title={`拍摄参数 · ${paramsSummary}`}
+              >
+                <SlidersHorizontal size={16} strokeWidth={1.8} aria-hidden="true" />
+                <span>参数</span>
+                <em className="cap-params-summary">{paramsSummary}</em>
+              </button>
               {phase === 'live' ? (
                 <button
                   type="button"
                   className="cap-top-btn"
-                  onClick={() => {
-                    void haptic('light');
-                    stopStream();
-                    setFacing((f) => (f === 'environment' ? 'user' : 'environment'));
-                  }}
+                  onClick={switchFacing}
                   aria-label="切换前后摄像头"
                 >
                   <SwitchCamera size={19} strokeWidth={1.7} />
@@ -908,6 +2023,26 @@ export function CaptureScreen() {
               data-live-status={previewStatusKind}
             >
               {previewStatusText}
+            </div>
+          ) : null}
+
+          {countdown !== null ? (
+            <div
+              className="cap-countdown"
+              role="status"
+              aria-live="assertive"
+              aria-label={`倒计时 ${countdown} 秒`}
+            >
+              <div className="cap-countdown-num">{countdown}</div>
+              <p>倒计时 {countdown} 秒</p>
+              <button
+                type="button"
+                className="cap-countdown-cancel"
+                onClick={cancelCountdown}
+                aria-label="取消倒计时"
+              >
+                取消
+              </button>
             </div>
           ) : null}
 
@@ -940,7 +2075,7 @@ export function CaptureScreen() {
                       <RefreshCw size={12} /> 重试实时取景
                     </button>
                   ) : null}
-                  <button type="button" className="cap-text-btn" onClick={closeCapture}>
+                  <button type="button" className="cap-text-btn" onClick={handleClose}>
                     返回
                   </button>
                 </div>
@@ -1056,8 +2191,8 @@ export function CaptureScreen() {
                   <button
                     type="button"
                     className="cap-shutter"
-                    onClick={() => void capture()}
-                    disabled={phase !== 'live'}
+                    onClick={triggerShutter}
+                    disabled={phase !== 'live' || countdown !== null}
                     aria-label="拍照并直出"
                   >
                     <span className="cap-shutter-inner" />
@@ -1068,7 +2203,7 @@ export function CaptureScreen() {
                   </button>
                 </div>
                 <p className="cap-legal">
-                  <Info size={11} /> 取景为手机摄像头实时预览：按所选外观在低分辨率下做 LUT 近似（颗粒 / 暗角为近似效果，非成片画质）；按下快门后以全分辨率烘焙同一外观与强度（真实 33³ LUT + 颗粒 + 暗角）。不是 Sony 相机取景，也不写入相机。成片元数据标注「手机相机」，不写 EXIF / GPS。
+                  <Info size={11} /> 取景为手机摄像头实时预览：按所选外观在低分辨率下做 LUT 近似（颗粒 / 暗角为近似效果，非成片画质）；按下快门后以全分辨率烘焙同一外观与强度（真实 33³ LUT + 颗粒 + 暗角）。不是 Sony 相机取景，也不写入相机。高分辨率直拍可能在本机读取白名单摄影 EXIF（不读 GPS、不上传）；缺失字段不编造。原片只存本机图库，交付的成片不写 EXIF / GPS。
                 </p>
               </div>
             </div>
@@ -1097,7 +2232,7 @@ export function CaptureScreen() {
       {result ? (
         <div className="cap-result">
           <header className="cap-result-top">
-            <button type="button" className="cap-top-btn is-dark" onClick={closeCapture} aria-label="关闭">
+            <button type="button" className="cap-top-btn is-dark" onClick={handleClose} aria-label="关闭">
               <ChevronLeft size={22} strokeWidth={1.8} />
             </button>
             <div className="cap-top-title is-dark">
@@ -1127,7 +2262,7 @@ export function CaptureScreen() {
                 <Check size={13} /> {result.deliveryMsg}
               </div>
               <p className="cap-result-note">
-                <Info size={12} /> 已存入「我的图库」：原片保留为「{result.fromAlbum ? '相册原片' : '直拍原片'}」，直出成片可作为作品继续调整或加边框。原片不动；成片不写 EXIF / GPS。
+                <Info size={12} /> 已存入「我的图库」：原片保留为「{result.fromAlbum ? '相册原片' : '直拍原片'}」，直出成片可作为作品继续调整或加边框。原片只存本机图库；交付的成片不写 EXIF / GPS。
               </p>
             </div>
 
@@ -1143,7 +2278,7 @@ export function CaptureScreen() {
                   <ArrowUpRight size={14} /> 继续调整
                 </button>
               </div>
-              <button type="button" className="cap-result-done" onClick={closeCapture}>
+              <button type="button" className="cap-result-done" onClick={handleClose}>
                 完成 · 返回
               </button>
             </div>
@@ -1151,6 +2286,17 @@ export function CaptureScreen() {
         </div>
       ) : null}
 
+      {paramsOpen && !result ? (
+        <CaptureParamsSheet
+          params={params}
+          capabilities={capabilities}
+          readback={readback}
+          notice={paramsNotice ?? lastError}
+          onChange={handleParamsChange}
+          onReset={handleResetParams}
+          onClose={() => updateParamsOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

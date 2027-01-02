@@ -254,6 +254,17 @@ const previewInfo = await cdp.evaluate(`(() => {
   };
 })()`);
 log('R2 live filter preview renders on canvas with compare control', (previewInfo.mode === 'webgl' || previewInfo.mode === 'cpu') && previewInfo.frames > 0 && previewInfo.visible && previewInfo.compareBtn, JSON.stringify(previewInfo));
+await cdp.click('button[aria-label="拍摄参数"]');
+await sleep(500);
+const paramsSheetOk = await cdp.evaluate(`(() => {
+  const s = document.querySelector('.cap-params-sheet');
+  const groups = s ? s.querySelectorAll('.cap-param-group').length : 0;
+  const closeBtn = s?.querySelector('button[aria-label="关闭"]');
+  if (closeBtn) closeBtn.click();
+  return { open: Boolean(s), groups };
+})()`);
+await sleep(400);
+log('R3 camera parameters sheet opens and closes cleanly', paramsSheetOk.open && paramsSheetOk.groups === 5, JSON.stringify(paramsSheetOk));
 // CDP's captureScreenshot cannot see WebView's <video> SurfaceView (the live
 // feed area comes out black), so the viewfinder evidence is a native screencap.
 nativeShot('25-capture-live-native');

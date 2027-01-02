@@ -69,6 +69,7 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
         : undefined;
   const isCapture = Boolean(captureMeta);
   const isAlbumCapture = captureMeta?.camera === '手机相册';
+  const isDeviceExifCapture = captureMeta?.metaSource === 'device-exif';
   const editOriginalInLibrary = item.kind === 'edit' && item.sourceRef.kind === 'library';
   const editedCount =
     item.kind === 'photo'
@@ -278,29 +279,37 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
             <div className="ps-meta-head">
               <span className="ps-meta-title">拍摄参数</span>
               <span className="mono ps-meta-note">
-                {isDemo ? '演示拍摄参数' : isCapture ? (isAlbumCapture ? '相册直出记录' : '手机直拍记录') : '读取自原文件'}
+                {isDemo
+                  ? '演示拍摄参数'
+                  : isCapture
+                    ? isAlbumCapture
+                      ? '相册直出记录'
+                      : isDeviceExifCapture
+                        ? '手机直拍 EXIF'
+                        : '手机直拍记录'
+                    : '读取自原文件'}
               </span>
             </div>
             <div className="exif-grid">
               <div>
                 <span>相机</span>
-                <b>{meta.camera}</b>
+                <b>{meta.camera || '—'}</b>
               </div>
               <div>
                 <span>镜头</span>
-                <b>{meta.lens}</b>
+                <b>{meta.lens || '—'}</b>
               </div>
               <div>
                 <span>焦距</span>
-                <b>{meta.focal}</b>
+                <b>{meta.focal || '—'}</b>
               </div>
               <div>
                 <span>光圈</span>
-                <b>{meta.aperture}</b>
+                <b>{meta.aperture || '—'}</b>
               </div>
               <div>
                 <span>快门</span>
-                <b>{meta.shutter}</b>
+                <b>{meta.shutter || '—'}</b>
               </div>
               <div>
                 <span>ISO</span>
@@ -323,11 +332,17 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
               </p>
             ) : null}
             {isCapture ? (
-              <p className="ps-demo-note">
-                {isAlbumCapture
-                  ? '相册直出记录：照片来自手机相册，不读取原文件 EXIF；相机 / 镜头显示为「手机相册 / 来自相册」，焦距 / 光圈 / 快门 / ISO 留空、不编造。成片不写 EXIF / GPS。'
-                  : '手机直拍记录：相机 / 镜头显示为「手机相机 / 内置摄像头」，不读取手机相机的 EXIF；焦距 / 光圈 / 快门 / ISO 留空，不编造。直出成片不写 EXIF / GPS。'}
-              </p>
+              isDeviceExifCapture ? (
+                <p className="ps-demo-note">
+                  手机直拍 EXIF：高分辨率手机直拍在本机读取白名单摄影 EXIF（相机 / 镜头 / 焦距 / 光圈 / 快门 / ISO / 拍摄时间），不读取 GPS、不上传；缺失字段显示为 —，不编造。原片保留在本地图库，交付的直出成片不写 EXIF / GPS。
+                </p>
+              ) : (
+                <p className="ps-demo-note">
+                  {isAlbumCapture
+                    ? '相册直出记录：照片来自手机相册，不读取原文件 EXIF；相机 / 镜头显示为「手机相册 / 来自相册」，焦距 / 光圈 / 快门 / ISO 留空、不编造。成片不写 EXIF / GPS。'
+                    : '手机直拍记录：相机 / 镜头显示为「手机相机 / 内置摄像头」，不读取手机相机的 EXIF；焦距 / 光圈 / 快门 / ISO 留空，不编造。直出成片不写 EXIF / GPS。'}
+                </p>
+              )
             ) : null}
           </div>
         ) : null}

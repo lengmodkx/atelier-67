@@ -1,4 +1,5 @@
 import type { ColorParams, Adjustments } from './engine/color';
+import type { CaptureSettingsRecord } from './camera/params';
 
 export type TabId = 'home' | 'color' | 'frame' | 'library' | 'camera';
 export type Transport = 'wifi' | 'ble' | 'usb';
@@ -96,6 +97,8 @@ export interface PhotoMeta {
   iso: number;
   date: string;
   location?: string;
+  captureSettings?: CaptureSettingsRecord;
+  metaSource?: 'device-exif' | 'capture-fallback' | 'album-fallback';
 }
 
 export interface LutDef {
