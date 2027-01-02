@@ -40,6 +40,7 @@ for (const id of HERO_IDS) {
         grain: recipe.look.grain ?? 0.3,
         vignette: recipe.look.vignette ?? 0.22,
         seed: `${recipe.id}:${sample.id}`,
+        texture: recipe.look.texture,
       },
     );
     await sharp(Buffer.from(out.buffer), { raw: { width: info.width, height: info.height, channels: 4 } })
@@ -74,6 +75,7 @@ for (const recipe of RECIPES) {
       grain: recipe.look.grain ?? 0.3,
       vignette: recipe.look.vignette ?? 0.22,
       seed: `${recipe.id}:${sample.id}`,
+      texture: recipe.look.texture,
     },
   );
   await sharp(Buffer.from(out.buffer), { raw: { width: info.width, height: info.height, channels: 4 } })

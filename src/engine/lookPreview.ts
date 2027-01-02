@@ -1,4 +1,4 @@
-import type { ColorParams } from './color';
+import type { ColorParams, LookTextureParams } from './color';
 import type { Lut3D } from './cube';
 import { renderPhotoToBlob } from './render';
 
@@ -11,6 +11,7 @@ export interface LookPreviewRequest {
   grain: number;
   vignette: number;
   seed?: string;
+  texture?: LookTextureParams;
   maxWidth: number;
 }
 
@@ -83,6 +84,7 @@ export function getLookPreviewUrl(req: LookPreviewRequest): Promise<string> {
       grain: req.grain,
       vignette: req.vignette,
       seed: req.seed,
+      texture: req.texture,
       maxWidth: req.maxWidth,
       quality: 0.84,
     });

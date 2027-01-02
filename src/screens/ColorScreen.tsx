@@ -60,6 +60,7 @@ function FeatureRecipe({
           grain={recipe.look.grain ?? 0.28}
           vignette={recipe.look.vignette ?? 0.22}
           seed={`${recipe.id}:${sample.id}`}
+          texture={recipe.look.texture}
           maxWidth={980}
           eager
           className="rf-media"
@@ -109,6 +110,7 @@ function RecipeCard({
           grain={recipe.look.grain ?? 0.28}
           vignette={recipe.look.vignette ?? 0.22}
           seed={`${recipe.id}:${sample.id}`}
+          texture={recipe.look.texture}
           maxWidth={640}
           className="rc-img"
           objectPosition="center 32%"
@@ -166,6 +168,7 @@ function PackCard({ pack, onOpen }: { pack: LutPack; onOpen: () => void }) {
           grain={first.look.grain ?? 0.28}
           vignette={first.look.vignette ?? 0.22}
           seed={`pack:${pack.id}`}
+          texture={first.look.texture}
           maxWidth={900}
           eager
           objectPosition="center 36%"
@@ -237,6 +240,7 @@ function InstalledLutRow({
             grain={runtime.grain}
             vignette={runtime.vignette}
             seed={`mylut:${item.id}`}
+            texture={runtime.texture ?? runtime.look?.texture}
             maxWidth={260}
             eager
           />
@@ -295,6 +299,7 @@ function CustomRecipeRow({
             grain={runtime.grain}
             vignette={runtime.vignette}
             seed={`myrecipe:${recipe.id}`}
+            texture={runtime.texture ?? runtime.look?.texture}
             maxWidth={260}
             eager
           />

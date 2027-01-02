@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ColorParams } from '../engine/color';
+import type { ColorParams, LookTextureParams } from '../engine/color';
 import type { Lut3D } from '../engine/cube';
 import { getCachedLookPreview, getLookPreviewUrl } from '../engine/lookPreview';
 
@@ -12,6 +12,7 @@ export interface UseLookPreviewOptions {
   grain: number;
   vignette: number;
   seed?: string;
+  texture?: LookTextureParams;
   maxWidth: number;
   enabled?: boolean;
 }
@@ -24,14 +25,16 @@ export interface LookPreviewState {
 
 /** React hook around the shared look render queue + cache. */
 export function useLookPreview(opts: UseLookPreviewOptions): LookPreviewState {
-  const { key, src, look, baseLut, intensity, grain, vignette, seed, maxWidth, enabled = true } = opts;
+  const { key, src, look, baseLut, intensity, grain, vignette, seed, texture, maxWidth, enabled = true } = opts;
+  const stableTexture = useMemo(() => (texture ? JSON.stringify(texture) : ''), [texture]);
+  const resolvedKey = stableTexture ? `${key}#texture=${stableTexture}` : key;
   const [state, setState] = useState<LookPreviewState>(() => {
     if (!enabled || !src) return { loading: false };
-    const cached = getCachedLookPreview(key);
+    const cached = getCachedLookPreview(resolvedKey);
     return cached ? { loading: true } : { loading: true };
   });
-  const keyRef = useRef(key);
-  keyRef.current = key;
+  const keyRef = useRef(resolvedKey);
+  keyRef.current = resolvedKey;
 
   const stableLook = useMemo(() => (look ? JSON.stringify(look) : ''), [look]);
   const stableLutSize = baseLut ? `${baseLut.size}:${baseLut.data.length}` : '';
@@ -43,7 +46,7 @@ export function useLookPreview(opts: UseLookPreviewOptions): LookPreviewState {
     }
     let cancelled = false;
     setState((prev) => (prev.url && prev.url !== undefined ? { ...prev, loading: true } : { loading: true }));
-    const cached = getCachedLookPreview(key);
+    const cached = getCachedLookPreview(resolvedKey);
     if (cached) {
       cached
         .then((url) => {
@@ -57,7 +60,7 @@ export function useLookPreview(opts: UseLookPreviewOptions): LookPreviewState {
       };
     }
     getLookPreviewUrl({
-      key,
+      key: resolvedKey,
       src,
       look,
       baseLut,
@@ -65,6 +68,7 @@ export function useLookPreview(opts: UseLookPreviewOptions): LookPreviewState {
       grain,
       vignette,
       seed,
+      texture,
       maxWidth,
     })
       .then((url) => {
@@ -77,7 +81,7 @@ export function useLookPreview(opts: UseLookPreviewOptions): LookPreviewState {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, src, enabled, stableLook, stableLutSize, intensity, grain, vignette, seed, maxWidth]);
+  }, [resolvedKey, src, enabled, stableLook, stableLutSize, intensity, grain, vignette, seed, stableTexture, maxWidth]);
 
   return state;
 }

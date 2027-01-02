@@ -36,7 +36,7 @@ import {
   type CaptureSettingsRecord,
 } from '../camera/params';
 import { FEATURED_RECIPE, RECIPE_BY_ID, RECIPES } from '../data/recipes';
-import { DEFAULT_ADJUSTMENTS, buildLookLut } from '../engine/color';
+import { DEFAULT_ADJUSTMENTS, buildLookLut, hasSpatialTexture } from '../engine/color';
 import type { Lut3D } from '../engine/cube';
 import {
   createLivePreviewController,
@@ -1562,13 +1562,16 @@ export function CaptureScreen() {
       if (recipeForShot) {
         const grain = recipeForShot.look.grain ?? 0.28;
         const vignette = recipeForShot.look.vignette ?? 0.22;
+        const shotTexture = recipeForShot.look.texture;
+        const shotSeed = `direct:${recipeForShot.id}:${stamp}`;
         const bakedBlob = await renderPhotoToBlob({
           src: rawUrl,
           look: recipeForShot.look,
           intensity: intensityForShot,
           grain,
           vignette,
-          seed: `direct:${recipeForShot.id}:${stamp}`,
+          seed: shotSeed,
+          texture: shotTexture,
           maxWidth: 2048,
           quality: 0.92,
         });
@@ -1583,6 +1586,8 @@ export function CaptureScreen() {
           grain,
           vignette,
           intensity: intensityForShot,
+          texture: shotTexture ? { ...shotTexture } : undefined,
+          seed: shotSeed,
           adjustments: { ...DEFAULT_ADJUSTMENTS },
           direct: true,
         };
@@ -2520,6 +2525,11 @@ export function CaptureScreen() {
                     <Sparkles size={12} /> 低分辨率实时预览 · 快门烘焙
                   </span>
                 </div>
+                {recipe && hasSpatialTexture(recipe.look.texture) ? (
+                  <p className="cap-texture-hint">
+                    光晕、柔光与细颗粒以快门静态成片为准；取景与动态短片呈色及高光滚降一致。
+                  </p>
+                ) : null}
 
                 <div className="cap-motion-row">
                   <button

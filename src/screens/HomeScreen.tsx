@@ -153,7 +153,7 @@ export function HomeScreen() {
                 开始调色
               </button>
               <button type="button" className="home-cover-link" onClick={goRecipes}>
-                看 12 枚创意外观 <ArrowRight size={13} />
+                看 14 枚创意外观 <ArrowRight size={13} />
               </button>
             </div>
           </div>
@@ -352,7 +352,7 @@ export function HomeScreen() {
           <div className="home-sec-head">
             <h2>更多创意外观</h2>
             <button type="button" onClick={goRecipes}>
-              全部 12 枚 <ArrowRight size={13} />
+              全部 14 枚 <ArrowRight size={13} />
             </button>
           </div>
           <div className="home-contact hide-scrollbar">

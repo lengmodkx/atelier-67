@@ -1,5 +1,20 @@
 import { clamp255, sampleLut, type Lut3D } from './cube';
 
+export interface LookTextureParams {
+  /** 0..1; color-only highlight shoulder, baked into the LUT. */
+  shoulder?: number;
+  /** 1..3; default 1 is the legacy grain sampling scale. */
+  grainSize?: number;
+  /** 0..1; default 0 is legacy monochrome grain. */
+  grainChroma?: number;
+  /** 0..1; default 0 is the legacy radial vignette. */
+  vignetteSoftness?: number;
+  /** 0..1; default 0 disables warm halation. */
+  halation?: number;
+  /** 0..1; default 0 disables near-white bloom. */
+  bloom?: number;
+}
+
 /** Colour-only film parameters. Spatial grain/vignette live alongside these on a look. */
 export interface ColorParams {
   /** Exposure in stops, roughly -1.5..1.5 */
@@ -37,6 +52,8 @@ export interface ColorParams {
   vignette?: number;
   /** Default blend strength, 0..1 */
   intensity?: number;
+  /** Optional spatial/print texture controls (shoulder is colour-only / LUT-baked). */
+  texture?: LookTextureParams;
 }
 
 export interface Adjustments {
@@ -76,6 +93,37 @@ export function isNeutralAdjustments(a: Adjustments): boolean {
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/** Normalize an optional 0..1 texture parameter. Non-finite/missing -> default (0). */
+export function normalizeUnitTexture(v: unknown, fallback = 0): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return fallback;
+  return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
+/** Normalize optional grain sampling scale into [1, 3], default 1. */
+export function normalizeGrainSize(v: unknown): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return 1;
+  return v < 1 ? 1 : v > 3 ? 3 : v;
+}
+
+/** True when a texture has non-default spatial effects (excludes LUT-baked shoulder). */
+export function hasSpatialTexture(t?: LookTextureParams): boolean {
+  if (!t) return false;
+  return (
+    normalizeGrainSize(t.grainSize) !== 1 ||
+    normalizeUnitTexture(t.grainChroma) > 0 ||
+    normalizeUnitTexture(t.vignetteSoftness) > 0 ||
+    normalizeUnitTexture(t.halation) > 0 ||
+    normalizeUnitTexture(t.bloom) > 0
+  );
+}
+
+const shoulderChannel = (v: number, s: number): number => {
+  const x = Math.max(0, Math.min(1, v));
+  if (x <= 0.72) return x;
+  const d = x - 0.72;
+  return x - (s * 0.4 * d * d) / 0.28;
+};
 
 /* ---------- sRGB transfer functions ---------- */
 function srgbToLinear(v: number): number {
@@ -176,6 +224,7 @@ interface CompiledColor {
   vib: number;
   shadowTint: [number, number, number] | null;
   highlightTint: [number, number, number] | null;
+  shoulder: number;
 }
 
 function compileColor(p: ColorParams): CompiledColor {
@@ -196,6 +245,7 @@ function compileColor(p: ColorParams): CompiledColor {
     vib: p.vibrance ?? 0,
     shadowTint: p.shadowTint ?? null,
     highlightTint: p.highlightTint ?? null,
+    shoulder: normalizeUnitTexture(p.texture?.shoulder, 0),
   };
 }
 
@@ -303,6 +353,13 @@ function evaluateCompiled(rIn: number, gIn: number, bIn: number, c: CompiledColo
       g = g + ht[1] * 0.17 * hw;
       b = b + ht[2] * 0.17 * hw;
     }
+  }
+
+  // 10. highlight shoulder (colour-only; baked into the 33^3 LUT)
+  if (c.shoulder > 0) {
+    r = shoulderChannel(r, c.shoulder);
+    g = shoulderChannel(g, c.shoulder);
+    b = shoulderChannel(b, c.shoulder);
   }
 
   return [clamp01(r), clamp01(g), clamp01(b)];

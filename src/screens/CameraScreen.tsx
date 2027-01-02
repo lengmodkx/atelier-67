@@ -449,7 +449,7 @@ export function CameraScreen() {
               <div>
                 <span>Creative Look 机内参考</span>
                 <b>{creativeLookLabel(camera.creativeLook)}</b>
-                <em>App 内 12 枚创意外观与 LUT 对所有机型通用。</em>
+                <em>App 内 14 枚创意外观与 LUT 对所有机型通用。</em>
               </div>
             </div>
             <p className="cam-read-note">

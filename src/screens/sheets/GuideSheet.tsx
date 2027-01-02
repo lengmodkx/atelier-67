@@ -14,7 +14,7 @@ import { Sheet } from '../../components/Sheet';
 import { SONY_CAMERAS } from '../../data/sonyCameras';
 import { useUiStore, type GuideTopic } from '../../store/useUiStore';
 
-const LINKS = {
+const SOURCE_URLS = {
   creators: 'https://support.sony.jp/electronics/support/e-mount-body-ilce-7-series/ilce-7sm3/articles/CCCA03001',
   accessAuth: 'https://helpguide.sony.net/ilc/2540/v1/en/contents/221h_access_authentication_settings.html',
   command: 'https://support.d-imaging.sony.co.jp/app/cameraremotecommand/en/index.html',
@@ -119,7 +119,7 @@ function RealDeviceGuide() {
           <div className="guide-tr">
             <b>可做（今天，无需 Sony 授权）</b>
             <span>
-              读卡器 / 系统相册 / 文件 / 系统分享导入；App 内 12 枚创意外观、LUT、边框、导出；Creators&apos; App（CA）→ 共享 / CA_IMAGES → 本 App；Imaging Edge Mobile（IEM）→ 相册 → 本 App；只读版本提示。
+              读卡器 / 系统相册 / 文件 / 系统分享导入；App 内 14 枚创意外观、LUT、边框、导出；Creators&apos; App（CA）→ 共享 / CA_IMAGES → 本 App；Imaging Edge Mobile（IEM）→ 相册 → 本 App；只读版本提示。
             </span>
           </div>
           <div className="guide-tr">
@@ -224,10 +224,10 @@ function RealDeviceGuide() {
       </section>
 
       <div className="guide-links">
-        <Ext href={LINKS.creators}>Sony 官方 — Creators&apos; App 支持机型与传输说明</Ext>
-        <Ext href={LINKS.accessAuth}>Sony 帮助指南 — 访问认证（Access Authentication）</Ext>
-        <Ext href={LINKS.command}>Sony — Camera Remote Command 2.02</Ext>
-        <Ext href={LINKS.sdk}>Sony — Camera Remote SDK 2.02</Ext>
+        <Ext href={SOURCE_URLS.creators}>Sony 官方 — Creators&apos; App 支持机型与传输说明</Ext>
+        <Ext href={SOURCE_URLS.accessAuth}>Sony 帮助指南 — 访问认证（Access Authentication）</Ext>
+        <Ext href={SOURCE_URLS.command}>Sony — Camera Remote Command 2.02</Ext>
+        <Ext href={SOURCE_URLS.sdk}>Sony — Camera Remote SDK 2.02</Ext>
       </div>
 
       <div className="guide-note">
@@ -563,7 +563,7 @@ function CreditsGuide() {
         <div>
           <Check size={14} />
           <span>
-            <b>12 枚创意外观与 18 枚 LUT：</b>Atelier 67 原创命名与参数设定，不使用胶片品牌商标，不搬运官方 / 社区付费配方。作者名为演示设定。
+            <b>14 枚创意外观与 18 枚 LUT：</b>Atelier 67 原创命名与参数设定，不使用胶片品牌商标，不搬运官方 / 社区付费配方。作者名为演示设定。
           </span>
         </div>
         <div>

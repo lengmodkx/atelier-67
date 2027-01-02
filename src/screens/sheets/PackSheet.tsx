@@ -188,6 +188,7 @@ export function PackSheet({ packId, onClose }: { packId: string; onClose: () => 
             grain={first.look.grain ?? 0.28}
             vignette={first.look.vignette ?? 0.22}
             seed={`pack:${pack.id}`}
+            texture={first.look.texture}
             maxWidth={900}
             eager
             objectPosition="center 36%"
@@ -248,6 +249,7 @@ export function PackSheet({ packId, onClose }: { packId: string; onClose: () => 
                     grain={lut.look.grain ?? 0.28}
                     vignette={lut.look.vignette ?? 0.22}
                     seed={`packlut:${lut.id}`}
+                    texture={lut.look.texture}
                     maxWidth={260}
                     eager={idx < 2}
                   />

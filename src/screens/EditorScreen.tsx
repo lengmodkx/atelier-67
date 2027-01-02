@@ -35,7 +35,16 @@ import { cubeFromLook, getLutText } from '../data/lutRepository';
 import { makeEditFileName, resolveSourceRef } from '../data/library';
 import { RECIPE_BY_ID, RECIPES } from '../data/recipes';
 import { CAMERA_ROLL, SAMPLE_BY_ID, sampleUrl } from '../data/samples';
-import { DEFAULT_ADJUSTMENTS, buildLookLut, composeLut, type Adjustments, type ColorParams } from '../engine/color';
+import {
+  DEFAULT_ADJUSTMENTS,
+  buildLookLut,
+  composeLut,
+  normalizeGrainSize,
+  normalizeUnitTexture,
+  type Adjustments,
+  type ColorParams,
+  type LookTextureParams,
+} from '../engine/color';
 import { serializeCube, type Lut3D } from '../engine/cube';
 import {
   exportRenderedPhoto,
@@ -59,6 +68,32 @@ import type {
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 
+type TextureValues = Required<LookTextureParams>;
+
+function normalizeTextureInput(t?: LookTextureParams): TextureValues {
+  return {
+    shoulder: normalizeUnitTexture(t?.shoulder),
+    grainSize: normalizeGrainSize(t?.grainSize),
+    grainChroma: normalizeUnitTexture(t?.grainChroma),
+    vignetteSoftness: normalizeUnitTexture(t?.vignetteSoftness),
+    halation: normalizeUnitTexture(t?.halation),
+    bloom: normalizeUnitTexture(t?.bloom),
+  };
+}
+
+function sameTexture(a?: LookTextureParams, b?: LookTextureParams): boolean {
+  const x = normalizeTextureInput(a);
+  const y = normalizeTextureInput(b);
+  return (
+    Math.abs(x.shoulder - y.shoulder) < 1e-4 &&
+    Math.abs(x.grainSize - y.grainSize) < 1e-4 &&
+    Math.abs(x.grainChroma - y.grainChroma) < 1e-4 &&
+    Math.abs(x.vignetteSoftness - y.vignetteSoftness) < 1e-4 &&
+    Math.abs(x.halation - y.halation) < 1e-4 &&
+    Math.abs(x.bloom - y.bloom) < 1e-4
+  );
+}
+
 type ExportSize = 'original' | '2048' | '1080';
 type ExportPhase = 'options' | 'rendering' | 'done' | 'error';
 type ExportStage = 'load' | 'render' | 'encode' | 'preview';
@@ -75,7 +110,9 @@ interface EditorBase {
   baseLut?: Lut3D | null;
   baseGrain: number;
   baseVignette: number;
+  baseTexture: TextureValues;
   defaultIntensity: number;
+  seedOverride?: number | string;
   recipe?: Recipe;
 }
 
@@ -209,6 +246,7 @@ function FilmThumb({
   const intensity = recipe ? (recipe.look.intensity ?? 0.9) : (runtime?.intensity ?? 0.9);
   const grain = recipe ? (recipe.look.grain ?? 0.28) : (runtime?.grain ?? 0);
   const vignette = recipe ? (recipe.look.vignette ?? 0.22) : (runtime?.vignette ?? 0);
+  const texture = recipe ? recipe.look.texture : runtime?.texture;
   const ready = Boolean(recipe || runtime);
 
   return (
@@ -232,6 +270,7 @@ function FilmThumb({
             grain={grain}
             vignette={vignette}
             seed={`film:${photoKey}:${entry.key}`}
+            texture={texture}
             maxWidth={190}
             eager={active}
           />
@@ -277,6 +316,7 @@ export function EditorScreen() {
   const [grain, setGrain] = useState(0.28);
   const [vignette, setVignette] = useState(0.22);
   const [intensity, setIntensity] = useState(0.9);
+  const [texture, setTexture] = useState<TextureValues>(() => normalizeTextureInput());
 
   const [compareMode, setCompareMode] = useState(false);
   const [split, setSplit] = useState(50);
@@ -334,6 +374,7 @@ export function EditorScreen() {
         let nextGrain = 0.28;
         let nextVignette = 0.22;
         let nextIntensity = 0.9;
+        let nextTexture = normalizeTextureInput();
 
         if (editorInit.snapshot) {
           const snap = editorInit.snapshot;
@@ -362,13 +403,16 @@ export function EditorScreen() {
             baseLut,
             baseGrain: look?.grain ?? 0,
             baseVignette: look?.vignette ?? 0,
+            baseTexture: normalizeTextureInput(snap.texture ?? look?.texture),
             defaultIntensity: look?.intensity ?? 0.9,
+            seedOverride: snap.seed,
             recipe,
           };
           nextAdj = { ...DEFAULT_ADJUSTMENTS, ...snap.adjustments, grain: 0, vignette: 0 };
           nextGrain = snap.grain;
           nextVignette = snap.vignette;
           nextIntensity = snap.intensity;
+          nextTexture = normalizeTextureInput(snap.texture ?? look?.texture);
         } else if (editorInit.recipeId) {
           const recipe = RECIPE_BY_ID[editorInit.recipeId];
           if (!recipe) throw new Error('未找到这枚配方');
@@ -382,12 +426,14 @@ export function EditorScreen() {
             baseLut: null,
             baseGrain: recipe.look.grain ?? 0.28,
             baseVignette: recipe.look.vignette ?? 0.22,
+            baseTexture: normalizeTextureInput(recipe.look.texture),
             defaultIntensity: recipe.look.intensity ?? 0.9,
             recipe,
           };
           nextGrain = nextBase.baseGrain;
           nextVignette = nextBase.baseVignette;
           nextIntensity = nextBase.defaultIntensity;
+          nextTexture = normalizeTextureInput(recipe.look.texture);
         } else if (editorInit.lutId) {
           const rt = await resolveLutRuntime(editorInit.lutId, st.installedLuts, st.customRecipes);
           if (!rt) throw new Error('找不到这枚 LUT，可能已被移除');
@@ -402,11 +448,13 @@ export function EditorScreen() {
             baseLut: rt.baseLut ?? null,
             baseGrain: rt.grain,
             baseVignette: rt.vignette,
+            baseTexture: normalizeTextureInput(rt.texture ?? rt.look?.texture),
             defaultIntensity: rt.intensity,
           };
           nextGrain = nextBase.baseGrain;
           nextVignette = nextBase.baseVignette;
           nextIntensity = nextBase.defaultIntensity;
+          nextTexture = normalizeTextureInput(rt.texture ?? rt.look?.texture);
         }
         if (!nextBase) throw new Error('无法打开色彩工作室');
 
@@ -419,6 +467,7 @@ export function EditorScreen() {
         setGrain(nextGrain);
         setVignette(nextVignette);
         setIntensity(nextIntensity);
+        setTexture(nextTexture);
         setReady(true);
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : '无法打开色彩工作室');
@@ -447,7 +496,7 @@ export function EditorScreen() {
     return composeLut(baseLut, adjustments, 33);
   }, [baseLut, adjustments]);
 
-  const effectiveSeed = `${sourceKey}:${baseKey}`;
+  const effectiveSeed = base?.seedOverride ?? `${sourceKey}:${baseKey}`;
 
   /* ---------- preview render ---------- */
   useEffect(() => {
@@ -465,6 +514,7 @@ export function EditorScreen() {
           grain,
           vignette,
           seed: effectiveSeed,
+          texture,
         });
         ctx.putImageData(out, 0, 0);
         if (mountedRef.current) setPreviewRendered(true);
@@ -473,7 +523,7 @@ export function EditorScreen() {
       }
     });
     return () => cancelAnimationFrame(raf);
-  }, [previewSource, finalLut, intensity, grain, vignette, effectiveSeed]);
+  }, [previewSource, finalLut, intensity, grain, vignette, effectiveSeed, texture]);
 
   /* ---------- filmstrip entries ---------- */
   const filmEntries = useMemo<FilmEntry[]>(() => {
@@ -523,6 +573,7 @@ export function EditorScreen() {
     setGrain(next.baseGrain);
     setVignette(next.baseVignette);
     setIntensity(next.defaultIntensity);
+    setTexture(normalizeTextureInput(next.baseTexture));
   };
 
   const selectFilmEntry = async (entry: FilmEntry) => {
@@ -541,6 +592,7 @@ export function EditorScreen() {
         baseLut: null,
         baseGrain: recipe.look.grain ?? 0.28,
         baseVignette: recipe.look.vignette ?? 0.22,
+        baseTexture: normalizeTextureInput(recipe.look.texture),
         defaultIntensity: recipe.look.intensity ?? 0.9,
         recipe,
       });
@@ -563,6 +615,7 @@ export function EditorScreen() {
         baseLut: rt.baseLut ?? null,
         baseGrain: rt.grain,
         baseVignette: rt.vignette,
+        baseTexture: normalizeTextureInput(rt.texture ?? rt.look?.texture),
         defaultIntensity: rt.intensity,
       });
     } catch (e) {
@@ -635,15 +688,17 @@ export function EditorScreen() {
       setGrain(base.baseGrain);
       setVignette(base.baseVignette);
       setIntensity(base.defaultIntensity);
+      setTexture(normalizeTextureInput(base.baseTexture));
     }
     void haptic('light');
   };
+  const textureDirty = base != null && !sameTexture(texture, base.baseTexture);
   const adjustmentsDirty =
     adjustments.exposure !== 0 ||
     adjustments.contrast !== 0 ||
     adjustments.temperature !== 0 ||
     adjustments.fade !== 0 ||
-    (base != null && (Math.abs(grain - base.baseGrain) > 0.001 || Math.abs(vignette - base.baseVignette) > 0.001 || Math.abs(intensity - base.defaultIntensity) > 0.001));
+    (base != null && (Math.abs(grain - base.baseGrain) > 0.001 || Math.abs(vignette - base.baseVignette) > 0.001 || Math.abs(intensity - base.defaultIntensity) > 0.001 || textureDirty));
 
   /* ---------- save custom recipe ---------- */
   const openSave = () => {
@@ -673,6 +728,7 @@ export function EditorScreen() {
         vignette,
         intensity,
         baseLabel: base.label,
+        texture: { ...texture },
       });
       pushToast(`已保存配方「${name}」· 可在「色彩 → 我的」找到`, 'success');
       setSaveOpen(false);
@@ -694,7 +750,7 @@ export function EditorScreen() {
       const result = await saveFileToDevice(text, fileName, 'text/plain', `${base.label} · .cube`);
       pushToast(
         result.mode === 'download'
-          ? `已下载 ${fileName}（含当前微调，不含颗粒/暗角）`
+          ? `已下载 ${fileName}（含当前微调与高光滚降，不含颗粒/暗角/光晕/柔光）`
           : `${result.message} · ${fileName}`,
         'success',
       );
@@ -744,6 +800,7 @@ export function EditorScreen() {
         grain,
         vignette,
         seed: effectiveSeed,
+        texture,
         maxEdge: exportSize === 'original' ? undefined : Number(exportSize),
         originalCap: 4096,
         quality: 0.93,
@@ -764,6 +821,8 @@ export function EditorScreen() {
         grain,
         vignette,
         intensity,
+        texture: { ...texture },
+        seed: effectiveSeed,
         adjustments: { ...adjustments, grain: 0, vignette: 0 },
       };
       const fileName = makeEditFileName(source.fileName, base.label);
@@ -1087,7 +1146,7 @@ export function EditorScreen() {
         <div className="ed-tools">
           <button
             type="button"
-            className={`ed-tool ${Object.keys(ADJ_RANGE).some((k) => adjustments[k as keyof typeof ADJ_RANGE] !== 0) || Math.abs(grain - base.baseGrain) > 0.001 || Math.abs(vignette - base.baseVignette) > 0.001 ? 'has-dot' : ''}`}
+            className={`ed-tool ${Object.keys(ADJ_RANGE).some((k) => adjustments[k as keyof typeof ADJ_RANGE] !== 0) || Math.abs(grain - base.baseGrain) > 0.001 || Math.abs(vignette - base.baseVignette) > 0.001 || textureDirty ? 'has-dot' : ''}`}
             onClick={() => {
               void haptic('light');
               setAdjustOpen(true);
@@ -1212,8 +1271,76 @@ export function EditorScreen() {
                 aria-label="暗角"
               />
             </div>
+            <div className="ed-adjust-row">
+              <div className="ed-adjust-head">
+                <span>光晕</span>
+                <b>{Math.round(texture.halation * 100)}</b>
+              </div>
+              <input
+                type="range"
+                className="range ed-range on-dark"
+                min={0}
+                max={100}
+                step={1}
+                value={Math.round(texture.halation * 100)}
+                onChange={(e) => setTexture((prev) => ({ ...prev, halation: Number(e.target.value) / 100 }))}
+                style={rangeStyle(Math.round(texture.halation * 100), 0, 100)}
+                aria-label="光晕"
+              />
+            </div>
+            <div className="ed-adjust-row">
+              <div className="ed-adjust-head">
+                <span>柔光</span>
+                <b>{Math.round(texture.bloom * 100)}</b>
+              </div>
+              <input
+                type="range"
+                className="range ed-range on-dark"
+                min={0}
+                max={100}
+                step={1}
+                value={Math.round(texture.bloom * 100)}
+                onChange={(e) => setTexture((prev) => ({ ...prev, bloom: Number(e.target.value) / 100 }))}
+                style={rangeStyle(Math.round(texture.bloom * 100), 0, 100)}
+                aria-label="柔光"
+              />
+            </div>
+            <div className="ed-adjust-row">
+              <div className="ed-adjust-head">
+                <span>颗粒尺寸</span>
+                <b>{texture.grainSize.toFixed(2)}</b>
+              </div>
+              <input
+                type="range"
+                className="range ed-range on-dark"
+                min={1}
+                max={3}
+                step={0.05}
+                value={texture.grainSize}
+                onChange={(e) => setTexture((prev) => ({ ...prev, grainSize: Number(e.target.value) }))}
+                style={rangeStyle(texture.grainSize, 1, 3)}
+                aria-label="颗粒尺寸"
+              />
+            </div>
+            <div className="ed-adjust-row">
+              <div className="ed-adjust-head">
+                <span>色粒</span>
+                <b>{Math.round(texture.grainChroma * 100)}</b>
+              </div>
+              <input
+                type="range"
+                className="range ed-range on-dark"
+                min={0}
+                max={100}
+                step={1}
+                value={Math.round(texture.grainChroma * 100)}
+                onChange={(e) => setTexture((prev) => ({ ...prev, grainChroma: Number(e.target.value) / 100 }))}
+                style={rangeStyle(Math.round(texture.grainChroma * 100), 0, 100)}
+                aria-label="色粒"
+              />
+            </div>
             <p className="ed-adjust-note">
-              <Info size={12} /> 颗粒与暗角只在本 app 渲染时加入，不会写进 .cube；导出 .cube 包含曝光、对比、色温、褪色的当前微调。
+              <Info size={12} /> 高光滚降（shoulder）已烘焙进 LUT；颗粒、暗角、光晕与柔光等空间质感只在本 app 渲染时加入，不会写进 .cube；导出 .cube 包含当前曝光、对比、色温、褪色微调。
             </p>
           </div>
         </Sheet>
@@ -1490,7 +1617,7 @@ export function EditorScreen() {
               <div className="ed-export-note">
                 <Info size={13} />
                 <span>
-                  导出会按目标分辨率重新渲染颗粒与暗角。JPEG 不保留 EXIF / GPS；原片仍保留在图库中。{source.meta?.camera ? '' : ''}
+                  导出会按目标分辨率重新渲染颗粒、暗角、光晕与柔光。JPEG 不保留 EXIF / GPS；原片仍保留在图库中。{source.meta?.camera ? '' : ''}
                 </span>
               </div>
             </div>

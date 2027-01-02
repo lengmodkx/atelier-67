@@ -1,0 +1,290 @@
+{
+  "version": 1,
+  "description": "R6 legacy regression baseline captured from unmodified R1-R4 engine/recipes before Issue #6 changes. Hash algorithm: SHA-256 hex; recipe objects serialized with JSON.stringify; LUT bytes are 33^3 RGB Uint8Array data; RGBA outputs are renderRgbaBuffer covered by LEGACY_RENDER_CASES.",
+  "recipeIds": [
+    "sol-200",
+    "mist-67",
+    "amber-room",
+    "night-flight",
+    "silver-400",
+    "cyan-ridge",
+    "vermilion",
+    "peach-soda",
+    "darkroom",
+    "daylight-67",
+    "dusk-line",
+    "porcelain"
+  ],
+  "recipes": [
+    {
+      "id": "sol-200",
+      "recipeSha256": "67a8e30ed8df0765ea77f35ae8bb85a02c89b4e609a9c9c14a20fbe8cf904a79",
+      "lutSha256": "74ba009af4412e3e8dc8654852f3b5dab7817cc8a3e9b0e53379fc2448447bdf"
+    },
+    {
+      "id": "mist-67",
+      "recipeSha256": "8dc26b68057432647d71c07598b3cb17e643a68073ac82a303ee05f551f1278c",
+      "lutSha256": "3704d633291d2c6fdf4b83a88c9ecd8e1538f91f7740068e96c1444f5f3fa293"
+    },
+    {
+      "id": "amber-room",
+      "recipeSha256": "762e869a23c72d15bbe4cd5434b7bc5047e2a2f88700959ad00bffd405d2b741",
+      "lutSha256": "adc48525d4e3497ab54f0f8c2392ee84716bff641965cdbdd5e044d30615fe4e"
+    },
+    {
+      "id": "night-flight",
+      "recipeSha256": "282baab06e7177d43ca128d176d917d0bcfeba67085908f1da39537441d814f7",
+      "lutSha256": "e5e8fb020bfb94e96c19fa6900c1a98abbb34836c7c2525a687659eaef9570d3"
+    },
+    {
+      "id": "silver-400",
+      "recipeSha256": "ac46fa135300e979be5791fa6b0b0f7aecafd490d006be219e5a4cb2f3ca8a62",
+      "lutSha256": "d13abd1fe8367639c5c885ce2dd551e151b487e280ac85ea01ed8b79a8b3aaf6"
+    },
+    {
+      "id": "cyan-ridge",
+      "recipeSha256": "b0342b42f8805ef50e22654256adf0c690f4f801767632e1a6acd7c6e99a40d7",
+      "lutSha256": "105649c345d0fd72366b67f52000d8d8789bf49d40b5716a4c5460b0363b058b"
+    },
+    {
+      "id": "vermilion",
+      "recipeSha256": "5ae0c80c98ce86e52737c0fe9e0e895cb094199546ed2ad9425d6522cbfb281a",
+      "lutSha256": "917f2fc7176e478d607e83d34fdb4cd1c52eb51b2e3017496f387a763bc2d327"
+    },
+    {
+      "id": "peach-soda",
+      "recipeSha256": "284eb99eaa5e97806121aaae071bf8c44ac716070730e49b04b62db0f8e42680",
+      "lutSha256": "41691f1f0e81ae49812bd02889c1644086805d6500a9faa10ef2459a68c8213b"
+    },
+    {
+      "id": "darkroom",
+      "recipeSha256": "27685b1414beb3a696f8d150f9bd00b98e07da400c0fc52632c9b3f89fcf60d1",
+      "lutSha256": "a2e1b0296315fd90f8a604d2a1a753207d2bf17c3facd95990c4ba80472273d9"
+    },
+    {
+      "id": "daylight-67",
+      "recipeSha256": "dab0017f5f8dfb3f718f8a91a7742825bc408f5ca75c0968cd59f140bf09a89b",
+      "lutSha256": "b0a9a576500deb5adf87889b5cab95f86595eba714af03f9444416f43f6d95e3"
+    },
+    {
+      "id": "dusk-line",
+      "recipeSha256": "179e65c61727c3fc4348000826015a80cc5fe344ee393bed9dd86754bd3d3591",
+      "lutSha256": "dfcf250c1704fa6c683746014ebf5b44e99f95e789cc237ada681e8f61d11ab1"
+    },
+    {
+      "id": "porcelain",
+      "recipeSha256": "0f0deda52a7c59737adcda60b2ac3483c6c1b888ad0384cf471953cdc20deff1",
+      "lutSha256": "e50f84108fe7fd6385a2445372e58e0547314bd3f8eaa14cec8f8eb99f86b653"
+    }
+  ],
+  "renders": [
+    {
+      "name": "sol-200/mixed/grain-vig",
+      "recipeId": "sol-200",
+      "width": 64,
+      "height": 48,
+      "bufferSeed": 101,
+      "alphaMode": "mixed",
+      "seed": "legacy-a",
+      "intensity": 1,
+      "grain": 0.4,
+      "vignette": 0.35,
+      "outputSha256": "91b12be1402d2f0ce2adacac7eeedfc0f5981641ce1a54d7b634781d66e44ff5"
+    },
+    {
+      "name": "mist-67/opaque/grain",
+      "recipeId": "mist-67",
+      "width": 97,
+      "height": 61,
+      "bufferSeed": 202,
+      "alphaMode": "opaque",
+      "seed": 42,
+      "intensity": 0.5,
+      "grain": 0.6,
+      "vignette": 0,
+      "outputSha256": "0563de79ffc47213df170140efbef507253acc42877b4b4b94248adf9684cb21"
+    },
+    {
+      "name": "amber-room/mixed/intensity0",
+      "recipeId": "amber-room",
+      "width": 160,
+      "height": 90,
+      "bufferSeed": 303,
+      "alphaMode": "mixed",
+      "seed": "legacy-b",
+      "intensity": 0,
+      "grain": 0.5,
+      "vignette": 0.5,
+      "outputSha256": "176385aebf6d4f8c91db09e69146b0e07d06b6c45aae8f2e7decfb81f580bb59"
+    },
+    {
+      "name": "night-flight/opaque/vignette",
+      "recipeId": "night-flight",
+      "width": 33,
+      "height": 17,
+      "bufferSeed": 404,
+      "alphaMode": "opaque",
+      "seed": 7,
+      "intensity": 1,
+      "grain": 0,
+      "vignette": 0.4,
+      "outputSha256": "12a102f5ebf9fdd36025468d9aa01615ae43f0764f9a984694923a99de5fb92b"
+    },
+    {
+      "name": "silver-400/mixed/heavy",
+      "recipeId": "silver-400",
+      "width": 120,
+      "height": 80,
+      "bufferSeed": 505,
+      "alphaMode": "mixed",
+      "seed": "silver",
+      "intensity": 0.85,
+      "grain": 0.8,
+      "vignette": 0.6,
+      "outputSha256": "02773f7168a8b4eb6e67411f0c7a876fbe6011ec83670294eafa270ba30bf9ce"
+    },
+    {
+      "name": "cyan-ridge/opaque/medium",
+      "recipeId": "cyan-ridge",
+      "width": 80,
+      "height": 120,
+      "bufferSeed": 606,
+      "alphaMode": "opaque",
+      "seed": "ridge",
+      "intensity": 1,
+      "grain": 0.3,
+      "vignette": 0.3,
+      "outputSha256": "3bbf7c3178863a32dfa6822b5e4be5a0ec2ba6741bbaa08d554526ab89fae9ef"
+    },
+    {
+      "name": "vermilion/mixed/light",
+      "recipeId": "vermilion",
+      "width": 48,
+      "height": 48,
+      "bufferSeed": 707,
+      "alphaMode": "mixed",
+      "seed": 123,
+      "intensity": 0.7,
+      "grain": 0.2,
+      "vignette": 0.2,
+      "outputSha256": "b30b80f3d74bbd37d9e0013180b53cc482226acf5860a0a2171bb845448d5b83"
+    },
+    {
+      "name": "peach-soda/opaque/light",
+      "recipeId": "peach-soda",
+      "width": 64,
+      "height": 32,
+      "bufferSeed": 808,
+      "alphaMode": "opaque",
+      "seed": "peach",
+      "intensity": 1,
+      "grain": 0.1,
+      "vignette": 0.1,
+      "outputSha256": "dceda5391dd062f5633b1de3d6924e14d10763cccdeeb0ba6b931f41bd58a6c2"
+    },
+    {
+      "name": "darkroom/mixed/heavy",
+      "recipeId": "darkroom",
+      "width": 96,
+      "height": 64,
+      "bufferSeed": 909,
+      "alphaMode": "mixed",
+      "seed": "dark",
+      "intensity": 1,
+      "grain": 0.5,
+      "vignette": 0.5,
+      "outputSha256": "bd5b47493a8c17b4281678461cd0484cf1e7b2024209df50ff2ac68ebfa724de"
+    },
+    {
+      "name": "daylight-67/opaque/light",
+      "recipeId": "daylight-67",
+      "width": 72,
+      "height": 72,
+      "bufferSeed": 1010,
+      "alphaMode": "opaque",
+      "seed": "day",
+      "intensity": 1,
+      "grain": 0.25,
+      "vignette": 0.15,
+      "outputSha256": "bb8bd0b2605002d4042ef2c38a03fb635e077285e20620363102a719a175774f"
+    },
+    {
+      "name": "dusk-line/mixed/medium",
+      "recipeId": "dusk-line",
+      "width": 128,
+      "height": 72,
+      "bufferSeed": 1111,
+      "alphaMode": "mixed",
+      "seed": "dusk",
+      "intensity": 0.9,
+      "grain": 0.35,
+      "vignette": 0.25,
+      "outputSha256": "17321a745a87694d84555cd259fc63895194a28441706b8db90085f763fe042b"
+    },
+    {
+      "name": "porcelain/opaque/light",
+      "recipeId": "porcelain",
+      "width": 54,
+      "height": 36,
+      "bufferSeed": 1212,
+      "alphaMode": "opaque",
+      "seed": "porc",
+      "intensity": 1,
+      "grain": 0.2,
+      "vignette": 0.16,
+      "outputSha256": "a85dc4ec7b532b92c3e239a185a303b24c77c2f347c53510359c3cfb76966578"
+    },
+    {
+      "name": "sol-200/mixed/lut-only",
+      "recipeId": "sol-200",
+      "width": 65,
+      "height": 49,
+      "bufferSeed": 1313,
+      "alphaMode": "mixed",
+      "seed": 0,
+      "intensity": 1,
+      "grain": 0,
+      "vignette": 0,
+      "outputSha256": "a23dfe6379eeb096658814c1bd0686b5b184e03a26003067eea45bfc7713760a"
+    },
+    {
+      "name": "night-flight/opaque/extremes",
+      "recipeId": "night-flight",
+      "width": 16,
+      "height": 16,
+      "bufferSeed": 1414,
+      "alphaMode": "opaque",
+      "seed": "tiny",
+      "intensity": 0.33,
+      "grain": 1,
+      "vignette": 1,
+      "outputSha256": "c702bb01f0e98ee1359506ef629cea19a1bf3365a3c3b6f1df2535b557b78f22"
+    },
+    {
+      "name": "silver-400/mixed/lut-only",
+      "recipeId": "silver-400",
+      "width": 32,
+      "height": 24,
+      "bufferSeed": 1515,
+      "alphaMode": "mixed",
+      "seed": "mono",
+      "intensity": 1,
+      "grain": 0,
+      "vignette": 0,
+      "outputSha256": "65267a5166d2c20202f8ee1c2733036250f2454ab94a3c836fc776b2b945ef1c"
+    },
+    {
+      "name": "vermilion/mixed/extremes",
+      "recipeId": "vermilion",
+      "width": 100,
+      "height": 70,
+      "bufferSeed": 1616,
+      "alphaMode": "mixed",
+      "seed": "edge",
+      "intensity": 0.5,
+      "grain": 0.9,
+      "vignette": 0.9,
+      "outputSha256": "b25d79030e7641458f2b569a7f553b10be718a3b0a40ee5059f013f42d376d49"
+    }
+  ]
+}

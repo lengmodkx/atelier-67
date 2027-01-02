@@ -239,7 +239,7 @@ const liveInfo = await cdp.evaluate(`(() => {
     pill: document.querySelector('.cap-live-meta')?.innerText?.replace(/\\n/g, ' ') ?? '',
   };
 })()`);
-log('Direct camera renders live phone-camera viewfinder (13 looks, honest label)', liveInfo.w > 0 && liveInfo.h > 0 && liveInfo.looks === 13 && /手机摄像头/.test(liveInfo.pill), JSON.stringify(liveInfo));
+log('Direct camera renders live phone-camera viewfinder (15 looks, honest label)', liveInfo.w > 0 && liveInfo.h > 0 && liveInfo.looks === 15 && /手机摄像头/.test(liveInfo.pill), JSON.stringify(liveInfo));
 await cdp.evaluate(`document.querySelector('[aria-label="直出外观：夜航"]')?.click()`);
 await sleep(900);
 const previewInfo = await cdp.evaluate(`(() => {

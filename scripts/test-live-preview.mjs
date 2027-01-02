@@ -969,13 +969,15 @@ try {
       '直出外观：白昼',
       '直出外观：暮行',
       '直出外观：素瓷',
+      '直出外观：余晖印相',
+      '直出外观：霜白',
     ];
     log(
-      'Preserved selectors: meta, title, 13 exact looks',
+      'Preserved selectors: meta, title, 15 exact looks',
       state.meta.includes('手机摄像头') &&
         state.meta.includes('非 Sony 相机取景') &&
         state.title.includes('DIRECT · ') &&
-        state.looks.length === 13 &&
+        state.looks.length === 15 &&
         expectedLabels.every((label, index) => state.looks[index] === label),
       `looks=${state.looks.length} title=${state.title.replace(/\n/g, ' / ')}`,
     );
@@ -1386,7 +1388,7 @@ try {
       originalState.videoVisibility === 'visible' &&
       originalState.statusKind === 'original' &&
       originalState.statusText.includes('原片') &&
-      originalState.looks.length === 13;
+      originalState.looks.length === 15;
     const originalFrames = originalState.frames;
     await page.waitForTimeout(350);
     const originalFrames2 = (await debugStats(page)).renderedFrames;

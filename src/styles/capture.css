@@ -611,6 +611,17 @@
   color: #f3b6a2 !important;
   white-space: nowrap;
 }
+.cap-texture-hint {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 9.5px;
+  line-height: 1.35;
+  color: rgba(247, 242, 232, 0.62);
+}
+.cap-texture-hint::before {
+  content: '✦ ';
+  color: #f3b6a2;
+}
 
 .cap-looks {
   display: flex;

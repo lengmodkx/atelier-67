@@ -77,7 +77,7 @@ try {
   log('Live view labels phone camera (not Sony camera)', metaPill.includes('手机摄像头') && metaPill.includes('非 Sony 相机取景'), metaPill.replace(/\n/g, ' '));
   const lookCount = await page.locator('.cap-looks .cap-look').count();
   const lookNames = await page.locator('.cap-looks .cap-look').allInnerTexts();
-  log('13 direct looks (原片 + 12 创意外观)', lookCount === 13 && lookNames.includes('夜航'), `${lookCount} looks`);
+  log('15 direct looks (原片 + 14 创意外观)', lookCount === 15 && lookNames.includes('夜航') && lookNames.includes('余晖印相') && lookNames.includes('霜白'), `${lookCount} looks`);
   log('Shutter enabled while live', !(await page.locator('.cap-shutter').isDisabled()));
   await page.screenshot({ path: 'scripts/shots/v04-capture-live.png' });
 
@@ -111,7 +111,7 @@ try {
     const s = document.querySelector('.cap-shutter');
     return v && v.readyState >= 2 && v.videoWidth > 0 && s && !s.disabled;
   }, null, { timeout: 15000 });
-  log('Retake restarts the live viewfinder', (await page.locator('.cap-root .cap-video').count()) === 1 && (await page.locator('.cap-looks .cap-look').count()) === 13);
+  log('Retake restarts the live viewfinder', (await page.locator('.cap-root .cap-video').count()) === 1 && (await page.locator('.cap-looks .cap-look').count()) === 15);
   await page.getByRole('button', { name: '原片直出' }).click();
   await page.waitForTimeout(300);
   await page.locator('.cap-shutter').click();

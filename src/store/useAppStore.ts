@@ -12,7 +12,7 @@ import {
   findCameraByModel,
 } from '../data/sonyCameras';
 import { parseCube } from '../engine/cube';
-import { DEFAULT_ADJUSTMENTS } from '../engine/color';
+import { DEFAULT_ADJUSTMENTS, type LookTextureParams } from '../engine/color';
 import { renderPhotoToBlob } from '../engine/render';
 import type {
   CustomRecipe,
@@ -144,6 +144,7 @@ interface SaveCustomRecipeInput {
   vignette: number;
   intensity: number;
   baseLabel: string;
+  texture?: LookTextureParams;
 }
 
 export interface AddCaptureInput {
@@ -221,6 +222,7 @@ async function seedDemoEditIfNeeded(
       grain: recipe.look.grain ?? 0.3,
       vignette: recipe.look.vignette ?? 0.22,
       seed: 'demo:sol-200:s02',
+      texture: recipe.look.texture,
       maxWidth: 1100,
       quality: 0.82,
     });
@@ -234,6 +236,8 @@ async function seedDemoEditIfNeeded(
     grain: recipe.look.grain ?? 0.3,
     vignette: recipe.look.vignette ?? 0.22,
     intensity: recipe.look.intensity ?? 0.92,
+    texture: recipe.look.texture ? { ...recipe.look.texture } : undefined,
+    seed: 'demo:sol-200:s02',
     adjustments: { ...DEFAULT_ADJUSTMENTS },
   };
   const item: LibraryEdit = {
@@ -727,6 +731,7 @@ export const useAppStore = create<AppState>()(
           vignette: input.vignette,
           intensity: input.intensity,
           baseLabel: input.baseLabel,
+          ...(input.texture ? { texture: { ...input.texture } } : {}),
         };
         set({ customRecipes: [recipe, ...get().customRecipes] });
         return recipe;

@@ -1,4 +1,4 @@
-import type { ColorParams } from '../engine/color';
+import type { ColorParams, LookTextureParams } from '../engine/color';
 import type { Lut3D } from '../engine/cube';
 import { LUT_DEF_BY_ID } from './lutPacks';
 import { ensurePackLut, getLutText, resolveLut } from './lutRepository';
@@ -17,6 +17,8 @@ export interface LutRuntime {
   grain: number;
   vignette: number;
   intensity: number;
+  /** Spatial texture (custom recipe snapshot or look texture). */
+  texture?: LookTextureParams;
   customRecipeId?: string;
   source: 'pack' | 'import' | 'custom';
 }
@@ -44,6 +46,7 @@ export async function resolveLutRuntime(
       grain: custom.grain,
       vignette: custom.vignette,
       intensity: custom.intensity,
+      texture: custom.texture,
       customRecipeId: custom.id,
       source: 'custom',
     };
@@ -63,6 +66,7 @@ export async function resolveLutRuntime(
           grain: look.grain ?? 0,
           vignette: look.vignette ?? 0,
           intensity: look.intensity ?? 1,
+          texture: look.texture,
           source: inst.source,
         };
       }
@@ -94,6 +98,7 @@ export async function resolveLutRuntime(
       grain: def.look.grain ?? 0,
       vignette: def.look.vignette ?? 0,
       intensity: def.look.intensity ?? 1,
+      texture: def.look.texture,
       source: 'pack',
     };
   }

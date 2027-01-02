@@ -34,6 +34,7 @@ for (const recipe of RECIPES) {
     grain: recipe.look.grain ?? 0,
     vignette: recipe.look.vignette ?? 0,
     seed: `${recipe.id}:${sample.id}`,
+    texture: recipe.look.texture,
   });
   const outPath = resolve(OUT, `${recipe.id}.jpg`);
   await sharp(Buffer.from(out.buffer), { raw: { width: info.width, height: info.height, channels: 4 } })

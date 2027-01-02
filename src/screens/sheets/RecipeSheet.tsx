@@ -91,6 +91,7 @@ export function RecipeSheet({ recipeId, onClose }: { recipeId: string; onClose: 
             grain={recipe.look.grain ?? 0.28}
             vignette={recipe.look.vignette ?? 0.22}
             seed={`${recipe.id}:${cover.id}`}
+            texture={recipe.look.texture}
             maxWidth={900}
             eager
             objectPosition="center 30%"
@@ -124,7 +125,7 @@ export function RecipeSheet({ recipeId, onClose }: { recipeId: string; onClose: 
                       : '黑白'}
             </span>
           ))}
-          <span className="pill pill-vermilion-soft">LUT + 颗粒 + 暗角</span>
+          <span className="pill pill-vermilion-soft">LUT + 颗粒 + 暗角 + 光晕</span>
           <span className="pill pill-outline">机内 Creative Look 参考</span>
         </div>
 

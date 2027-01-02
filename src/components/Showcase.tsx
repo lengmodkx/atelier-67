@@ -143,7 +143,7 @@ export function Showcase() {
                   用这枚外观试色
                 </button>
                 <button type="button" className="cover-textlink" onClick={goRecipes}>
-                  看 12 枚外观 <ArrowRight size={14} />
+                  看 14 枚外观 <ArrowRight size={14} />
                 </button>
               </div>
             </figcaption>

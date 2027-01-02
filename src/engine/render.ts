@@ -1,4 +1,11 @@
-import { buildLookLut, composeLut, isNeutralAdjustments, type Adjustments, type ColorParams } from './color';
+import {
+  buildLookLut,
+  composeLut,
+  isNeutralAdjustments,
+  type Adjustments,
+  type ColorParams,
+  type LookTextureParams,
+} from './color';
 import { renderRgbaBuffer, renderRgbaBufferAsync, type EffectOptions } from './cpu';
 import { resampleLut, type Lut3D } from './cube';
 
@@ -104,6 +111,8 @@ export interface ExportOptions {
   grain: number;
   vignette: number;
   seed?: number | string;
+  /** Optional spatial texture (halation/bloom, grain size/chroma, vignette softness). */
+  texture?: LookTextureParams;
   /** Long edge cap for the exported file; undefined = original (capped at 4096) */
   maxEdge?: number;
   /** Hard cap for original-size export (defaults to 4096) */
@@ -145,6 +154,7 @@ export async function exportRenderedPhoto(opts: ExportOptions): Promise<ExportRe
       grain: opts.grain,
       vignette: opts.vignette,
       seed: opts.seed,
+      texture: opts.texture,
     },
     (p) => opts.onProgress?.(0.05 + p * 0.82),
   );
@@ -203,6 +213,7 @@ export async function renderPhotoToBlob(opts: {
   grain: number;
   vignette: number;
   seed?: number | string;
+  texture?: LookTextureParams;
   maxWidth: number;
   quality?: number;
 }): Promise<Blob> {
@@ -226,6 +237,7 @@ export async function renderPhotoToBlob(opts: {
     grain: opts.grain,
     vignette: opts.vignette,
     seed: opts.seed,
+    texture: opts.texture,
   });
   return canvasToBlob(imageDataToCanvas(out), 'image/jpeg', opts.quality ?? 0.86);
 }

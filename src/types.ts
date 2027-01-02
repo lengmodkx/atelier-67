@@ -1,4 +1,4 @@
-import type { ColorParams, Adjustments } from './engine/color';
+import type { ColorParams, Adjustments, LookTextureParams } from './engine/color';
 import type { CaptureSettingsRecord } from './camera/params';
 
 export type TabId = 'home' | 'color' | 'frame' | 'library' | 'camera';
@@ -166,6 +166,8 @@ export interface CustomRecipe {
   vignette: number;
   intensity: number;
   baseLabel: string;
+  /** Optional spatial texture snapshot (halation/bloom, grain size/chroma, vignette softness). */
+  texture?: LookTextureParams;
 }
 
 export interface EditSnapshot {
@@ -179,6 +181,10 @@ export interface EditSnapshot {
   grain: number;
   vignette: number;
   intensity: number;
+  /** Effective spatial texture override captured at export/shot time. */
+  texture?: LookTextureParams;
+  /** Deterministic grain seed captured at export/shot time. */
+  seed?: number | string;
   adjustments: Adjustments;
   /** captured & baked in the in-app direct camera (已直出) */
   direct?: boolean;

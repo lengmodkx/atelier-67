@@ -635,7 +635,7 @@
   flex-shrink: 0;
 }
 
-/* ---------- editor done: links ---------- */
+/* ---------- editor done: actions ---------- */
 .ed-done-links {
   display: flex;
   flex-wrap: wrap;

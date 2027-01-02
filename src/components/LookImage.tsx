@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ColorParams } from '../engine/color';
+import type { ColorParams, LookTextureParams } from '../engine/color';
 import type { Lut3D } from '../engine/cube';
 import { useLookPreview } from '../hooks/useLookPreview';
 
@@ -13,6 +13,7 @@ interface LookImageProps {
   grain: number;
   vignette: number;
   seed?: string;
+  texture?: LookTextureParams;
   maxWidth?: number;
   className?: string;
   imgClassName?: string;
@@ -35,6 +36,7 @@ export function LookImage({
   grain,
   vignette,
   seed,
+  texture,
   maxWidth = 760,
   className = '',
   imgClassName = '',
@@ -77,6 +79,7 @@ export function LookImage({
     grain,
     vignette,
     seed,
+    texture,
     maxWidth,
     enabled: eager || inView,
   });
