@@ -242,6 +242,18 @@ const liveInfo = await cdp.evaluate(`(() => {
 log('Direct camera renders live phone-camera viewfinder (13 looks, honest label)', liveInfo.w > 0 && liveInfo.h > 0 && liveInfo.looks === 13 && /手机摄像头/.test(liveInfo.pill), JSON.stringify(liveInfo));
 await cdp.evaluate(`document.querySelector('[aria-label="直出外观：夜航"]')?.click()`);
 await sleep(900);
+const previewInfo = await cdp.evaluate(`(() => {
+  const root = document.querySelector('.cap-root');
+  const c = document.querySelector('.cap-preview');
+  return {
+    mode: root?.getAttribute('data-preview-mode'),
+    frames: Number(root?.getAttribute('data-preview-frames') || 0),
+    size: root?.getAttribute('data-preview-size'),
+    visible: c ? getComputedStyle(c).visibility === 'visible' : false,
+    compareBtn: Boolean(document.querySelector('.cap-compare-btn')),
+  };
+})()`);
+log('R2 live filter preview renders on canvas with compare control', (previewInfo.mode === 'webgl' || previewInfo.mode === 'cpu') && previewInfo.frames > 0 && previewInfo.visible && previewInfo.compareBtn, JSON.stringify(previewInfo));
 // CDP's captureScreenshot cannot see WebView's <video> SurfaceView (the live
 // feed area comes out black), so the viewfinder evidence is a native screencap.
 nativeShot('25-capture-live-native');
