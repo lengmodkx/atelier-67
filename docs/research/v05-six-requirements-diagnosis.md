@@ -1,6 +1,7 @@
 # Atelier 67 v0.5 · 六项需求诊断与实施范围
 
 > **日期**：2027-01-02 ｜ **状态**：诊断完成，待逐项实现 ｜ **Timeline**：`tree-139f549b4b12b955`（R1–R6 六个独立需求，各自分析 / 实现 / 验收）
+> **GitHub Issues（2027-01-02 创建）**：总览 [#7](https://github.com/lengmodkx/atelier-67/issues/7) ｜ R1 [#1](https://github.com/lengmodkx/atelier-67/issues/1) · R2 [#2](https://github.com/lengmodkx/atelier-67/issues/2) · R3 [#3](https://github.com/lengmodkx/atelier-67/issues/3) · R4 [#4](https://github.com/lengmodkx/atelier-67/issues/4) · R5 [#5](https://github.com/lengmodkx/atelier-67/issues/5) · R6 [#6](https://github.com/lengmodkx/atelier-67/issues/6)（标签 `v0.5` / `requirement`，milestone `v0.5.0`）
 > **依据**：真机探测（Xiaomi 2407FRK8EC / Android 17 / API 37 / WebView 159.0.8154.107 / HyperOS / CSS 375×834）＋代码走查＋三份研究：[motion-photo-feasibility.md](motion-photo-feasibility.md)、[hassle-kam-cn-teardown.md](hassle-kam-cn-teardown.md)、[lumi400-look-study.md](lumi400-look-study.md)。
 > **原则**：六项分别作为一个需求逐项交付，不合并成一次大改；每项单独测试、单独装到真机确认，再做下一项；不复制第三方代码 / 素材 / 字体 / 音效 / 品牌，不编造能力。
 
