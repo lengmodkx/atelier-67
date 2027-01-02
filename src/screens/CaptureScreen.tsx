@@ -21,8 +21,10 @@ import {
 } from 'lucide-react';
 import {
   applyCaptureParams,
+  didHardwareParamsChange,
   extractCaptureExif,
   loadCaptureParams,
+  mergeHardwareParams,
   probeCaptureCapabilities,
   readCaptureSettings,
   resetCaptureParams,
@@ -35,6 +37,9 @@ import {
   type CaptureReadback,
   type CaptureSettingsRecord,
 } from '../camera/params';
+import { buildGoldenSpiralGeometry } from '../camera/guides';
+import { createShutterSoundController, type ShutterSoundController } from '../camera/shutterSound';
+import { requestSpiritLevelPermission, useSpiritLevel } from '../camera/useSpiritLevel';
 import { FEATURED_RECIPE, RECIPE_BY_ID, RECIPES } from '../data/recipes';
 import { DEFAULT_ADJUSTMENTS, buildLookLut, hasSpatialTexture } from '../engine/color';
 import type { Lut3D } from '../engine/cube';
@@ -91,6 +96,7 @@ interface CaptureResult {
   motion?: MotionClipMeta;
   motionUrl?: string;
   motionNotice?: string;
+  developReveal: boolean;
 }
 
 interface CaptureSnapshot {
@@ -119,6 +125,7 @@ interface ProcessContext {
   token?: number;
   motionClip?: MotionRecorderResult | null;
   motionRequested?: boolean;
+  developReveal: boolean;
 }
 
 interface DecodedSource {
@@ -550,9 +557,18 @@ export function CaptureScreen() {
   const motionDebugRef = useRef<MotionRecorderDebug>(IDLE_MOTION_DEBUG);
   const resultVideoRef = useRef<HTMLVideoElement>(null);
   const motionErrorToastRef = useRef(false);
+  const shutterSoundRef = useRef<ShutterSoundController | null>(null);
 
   const recipe: Recipe | undefined = lookId === ORIGINAL ? undefined : RECIPE_BY_ID[lookId];
   const lookName = recipe?.name ?? '原片';
+  const spirit = useSpiritLevel(phase === 'live' && params.levelEnabled && !result);
+
+  const getShutterSound = useCallback((): ShutterSoundController => {
+    if (!shutterSoundRef.current) {
+      shutterSoundRef.current = createShutterSoundController();
+    }
+    return shutterSoundRef.current;
+  }, []);
 
   const changePhase = useCallback((next: Phase) => {
     phaseRef.current = next;
@@ -745,6 +761,12 @@ export function CaptureScreen() {
       gateRef.current = { baselineFrames: 0, awaiting: false };
       previewReadyRef.current = false;
       previewStatsRef.current = IDLE_PREVIEW_STATS;
+      try {
+        shutterSoundRef.current?.dispose();
+      } catch {
+        /* noop */
+      }
+      shutterSoundRef.current = null;
     };
   }, []);
 
@@ -1073,12 +1095,13 @@ export function CaptureScreen() {
             const previous = acceptedParamsRef.current;
             const res = await applyCaptureParams(track, caps, previous, item.params);
             if (!mountedRef.current || streamGenRef.current !== item.generation) continue;
-            acceptedParamsRef.current = res.params;
+            acceptedParamsRef.current = mergeHardwareParams(acceptedParamsRef.current, res.params);
             updateReadback(res.readback);
             const hasPending = applyPendingRef.current !== null;
             if (!hasPending) {
-              updateParams(res.params);
-              saveCaptureParams(res.params);
+              const merged = mergeHardwareParams(paramsRef.current, res.params);
+              updateParams(merged);
+              saveCaptureParams(merged);
             }
             if (res.warning) {
               updateLastError(res.warning);
@@ -1245,6 +1268,12 @@ export function CaptureScreen() {
   const handleClose = useCallback(() => {
     cancelActiveMotion();
     stopStream();
+    try {
+      shutterSoundRef.current?.dispose();
+    } catch {
+      /* noop */
+    }
+    shutterSoundRef.current = null;
     if (mountedRef.current) closeCapture();
   }, [cancelActiveMotion, stopStream, closeCapture]);
 
@@ -1671,6 +1700,7 @@ export function CaptureScreen() {
         motion: resultMotion,
         motionUrl,
         motionNotice,
+        developReveal: context.developReveal,
       });
       changePhase('done');
     } catch (e) {
@@ -1703,6 +1733,14 @@ export function CaptureScreen() {
       }
       const videoW = video.videoWidth;
       const videoH = video.videoHeight;
+      if (snapshot.params.shutterSound) {
+        try {
+          getShutterSound().play();
+        } catch {
+          /* silent */
+        }
+      }
+      void haptic(snapshot.params.hapticStrength);
       changePhase('capturing');
 
       if (motionRequested) {
@@ -1844,6 +1882,7 @@ export function CaptureScreen() {
           token,
           motionClip,
           motionRequested,
+          developReveal: snapshot.params.developReveal,
         });
         return;
       }
@@ -1856,6 +1895,7 @@ export function CaptureScreen() {
         snapshot.params.aspect === '4:3' &&
         Math.abs(sourceRatio - targetRatio) / targetRatio <= 0.02;
       const preserveOriginal =
+        snapshot.params.aspect !== '65:24' &&
         Boolean(acceptedBlob) &&
         snapshot.facing === 'environment' &&
         within4x3Tolerance;
@@ -1898,6 +1938,7 @@ export function CaptureScreen() {
         token,
         motionClip,
         motionRequested,
+        developReveal: snapshot.params.developReveal,
       });
     } catch (e) {
       if (pendingDecoded) {
@@ -1996,7 +2037,13 @@ export function CaptureScreen() {
       motionEnabled: motionEnabledRef.current,
     };
     captureBusyRef.current = true;
-    void haptic('medium');
+    if (snapshotParams.shutterSound) {
+      try {
+        getShutterSound().prepareFromGesture();
+      } catch {
+        /* silent */
+      }
+    }
     if (snapshotParams.timer > 0) {
       startCountdown(snapshotParams.timer, snapshot);
     } else {
@@ -2021,6 +2068,7 @@ export function CaptureScreen() {
       metaExif: {},
       metaSource: origin === 'album' ? 'album-fallback' : 'capture-fallback',
       captureSettings: toSettingsRecord(paramsSnapshot, readbackSnapshot),
+      developReveal: paramsSnapshot.developReveal,
     };
     try {
       const blob = file;
@@ -2029,23 +2077,29 @@ export function CaptureScreen() {
       let rawBlob: Blob = blob;
       let rawW = dims.w;
       let rawH = dims.h;
+      const isPanorama = paramsSnapshot.aspect === '65:24';
+      const panoramaDecodeError = '无法解码所选照片，无法生成 65:24 宽幅画面';
       if (origin === 'album') {
         if (paramsSnapshot.aspect !== '4:3') {
           try {
             const decoded = await decodeBlobToSource(blob);
-            const prepared = await prepareRawCapture({
-              source: decoded.source,
-              srcW: decoded.width,
-              srcH: decoded.height,
-              aspect: paramsSnapshot.aspect,
-              facing: 'environment',
-              preserveOriginal: false,
-            });
-            decoded.close();
-            rawBlob = prepared.blob;
-            rawW = prepared.width;
-            rawH = prepared.height;
+            try {
+              const prepared = await prepareRawCapture({
+                source: decoded.source,
+                srcW: decoded.width,
+                srcH: decoded.height,
+                aspect: paramsSnapshot.aspect,
+                facing: 'environment',
+                preserveOriginal: false,
+              });
+              rawBlob = prepared.blob;
+              rawW = prepared.width;
+              rawH = prepared.height;
+            } finally {
+              decoded.close();
+            }
           } catch {
+            if (isPanorama) throw new Error(panoramaDecodeError);
             rawBlob = blob;
             rawW = dims.w;
             rawH = dims.h;
@@ -2054,19 +2108,23 @@ export function CaptureScreen() {
       } else {
         try {
           const decoded = await decodeBlobToSource(blob);
-          const prepared = await prepareRawCapture({
-            source: decoded.source,
-            srcW: decoded.width,
-            srcH: decoded.height,
-            aspect: paramsSnapshot.aspect,
-            facing: 'environment',
-            preserveOriginal: false,
-          });
-          decoded.close();
-          rawBlob = prepared.blob;
-          rawW = prepared.width;
-          rawH = prepared.height;
+          try {
+            const prepared = await prepareRawCapture({
+              source: decoded.source,
+              srcW: decoded.width,
+              srcH: decoded.height,
+              aspect: paramsSnapshot.aspect,
+              facing: 'environment',
+              preserveOriginal: false,
+            });
+            rawBlob = prepared.blob;
+            rawW = prepared.width;
+            rawH = prepared.height;
+          } finally {
+            decoded.close();
+          }
         } catch {
+          if (isPanorama) throw new Error(panoramaDecodeError);
           rawBlob = blob;
           rawW = dims.w;
           rawH = dims.h;
@@ -2119,6 +2177,11 @@ export function CaptureScreen() {
 
   const handleParamsChange = useCallback(
     (rawNext: CaptureParams) => {
+      if (rawNext.levelEnabled === true && paramsRef.current.levelEnabled !== true) {
+        // Must run synchronously inside the user's enable-level toggle gesture (iOS).
+        requestSpiritLevelPermission();
+      }
+      const previous = paramsRef.current;
       const caps = capabilitiesRef.current;
       let next = rawNext;
       let notice: string | null = null;
@@ -2136,7 +2199,12 @@ export function CaptureScreen() {
       }
       const track = streamRef.current?.getVideoTracks()[0];
       const generation = streamGenRef.current;
-      if (track && caps && phaseRef.current === 'live') {
+      if (
+        track &&
+        caps &&
+        phaseRef.current === 'live' &&
+        didHardwareParamsChange(previous, next)
+      ) {
         void runHardwareApplyRef.current(next, generation, true);
       }
     },
@@ -2171,9 +2239,10 @@ export function CaptureScreen() {
     void (async () => {
       const res = await resetCaptureParams(track, caps, previousAccepted);
       if (!mountedRef.current || streamGenRef.current !== generation) return;
-      acceptedParamsRef.current = res.params;
-      updateParams(res.params);
-      saveCaptureParams(res.params);
+      acceptedParamsRef.current = mergeHardwareParams(acceptedParamsRef.current, res.params);
+      const merged = mergeHardwareParams(paramsRef.current, res.params);
+      updateParams(merged);
+      saveCaptureParams(merged);
       updateReadback(res.readback);
       if (res.warning) {
         updateLastError(res.warning);
@@ -2260,6 +2329,7 @@ export function CaptureScreen() {
   const summaryParts: string[] = [params.aspect];
   if (params.timer > 0) summaryParts.push(`${params.timer}s`);
   if (params.grid === 'thirds') summaryParts.push('网格');
+  else if (params.grid === 'golden') summaryParts.push('黄金螺旋');
   if (params.stillQuality === 'standard') summaryParts.push('标准');
   if (hardwareActive) summaryParts.push('手动');
   const paramsSummary = summaryParts.join(' · ');
@@ -2281,6 +2351,21 @@ export function CaptureScreen() {
   }
   const showCropMask = params.aspect !== '4:3' && !result;
   const showGrid = params.grid === 'thirds' && !result;
+  const showGolden = params.grid === 'golden' && !result;
+  const goldenGeometry = showGolden
+    ? buildGoldenSpiralGeometry(Math.max(1, framedRect.w), Math.max(1, framedRect.h), 7)
+    : null;
+  const frameBoxStyle = {
+    left: framedRect.x,
+    top: framedRect.y,
+    width: framedRect.w,
+    height: framedRect.h,
+  };
+  const videoFrameStyle =
+    params.aspect !== '4:3'
+      ? { ...frameBoxStyle, right: 'auto', bottom: 'auto' }
+      : undefined;
+  const levelAngleText = `${spirit.roll.toFixed(1)}°`;
 
   return (
     <div
@@ -2299,6 +2384,8 @@ export function CaptureScreen() {
           <video
             ref={videoRef}
             className={`cap-video ${facing === 'user' ? 'is-mirror' : ''}`}
+            style={videoFrameStyle}
+            data-framed={params.aspect !== '4:3' ? 'true' : 'false'}
             playsInline
             muted
             autoPlay
@@ -2307,6 +2394,8 @@ export function CaptureScreen() {
           <canvas
             ref={previewCanvasRef}
             className={`cap-preview ${facing === 'user' ? 'is-mirror' : ''} ${showPreview ? '' : 'is-hidden'}`}
+            style={videoFrameStyle}
+            data-framed={params.aspect !== '4:3' ? 'true' : 'false'}
             aria-hidden="true"
           />
           <div className="cap-shade" aria-hidden="true" />
@@ -2340,6 +2429,68 @@ export function CaptureScreen() {
               <span className="cap-grid-line is-v" style={{ left: '66.6667%' }} />
               <span className="cap-grid-line is-h" style={{ top: '33.3333%' }} />
               <span className="cap-grid-line is-h" style={{ top: '66.6667%' }} />
+            </div>
+          ) : null}
+          {showGolden && goldenGeometry ? (
+            <div
+              className="cap-grid is-golden"
+              aria-hidden="true"
+              data-guide="golden"
+              data-subdivisions={String(goldenGeometry.subdivisions)}
+              style={{
+                left: `${framedRect.x}px`,
+                top: `${framedRect.y}px`,
+                width: `${framedRect.w}px`,
+                height: `${framedRect.h}px`,
+              }}
+            >
+              <svg
+                className="cap-golden-svg"
+                viewBox={`0 0 ${Math.max(1, framedRect.w)} ${Math.max(1, framedRect.h)}`}
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <rect
+                  className="cap-golden-frame"
+                  x={goldenGeometry.frame.x}
+                  y={goldenGeometry.frame.y}
+                  width={goldenGeometry.frame.w}
+                  height={goldenGeometry.frame.h}
+                />
+                {goldenGeometry.boundaries.map((line, index) => (
+                  <line
+                    key={`b-${index}`}
+                    className="cap-golden-divider"
+                    x1={line.x1}
+                    y1={line.y1}
+                    x2={line.x2}
+                    y2={line.y2}
+                  />
+                ))}
+                {goldenGeometry.arcs.map((arc, index) => (
+                  <path key={`a-${index}`} className="cap-golden-arc" d={arc.d} />
+                ))}
+              </svg>
+            </div>
+          ) : null}
+          {spirit.visible ? (
+            <div
+              className={`cap-level ${spirit.aligned ? 'is-aligned' : ''}`}
+              aria-hidden="true"
+              data-level-aligned={spirit.aligned ? 'true' : 'false'}
+              data-level-roll={spirit.roll.toFixed(1)}
+              style={{
+                left: `${framedRect.x}px`,
+                top: `${framedRect.y}px`,
+                width: `${framedRect.w}px`,
+                height: `${framedRect.h}px`,
+              }}
+            >
+              <span className="cap-level-pill mono">
+                <span className="cap-level-mark" aria-hidden="true" />
+                <span className="cap-level-value">{levelAngleText}</span>
+              </span>
             </div>
           ) : null}
 
@@ -2680,7 +2831,7 @@ export function CaptureScreen() {
           </header>
 
           <div className="cap-result-scroll hide-scrollbar">
-            <div className="cap-result-img-wrap">
+            <div className={`cap-result-img-wrap ${result.developReveal ? 'is-develop-reveal' : ''}`}>
               <img src={result.previewUrl} alt={result.title} draggable={false} />
               {result.motion ? (
                 <video

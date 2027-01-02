@@ -259,12 +259,14 @@ await sleep(500);
 const paramsSheetOk = await cdp.evaluate(`(() => {
   const s = document.querySelector('.cap-params-sheet');
   const groups = s ? s.querySelectorAll('.cap-param-group').length : 0;
+  const txt = s?.innerText || '';
+  const hasR5 = txt.includes('65:24') && txt.includes('黄金螺旋') && txt.includes('水平仪') && txt.includes('快门声音') && txt.includes('显影过渡') && txt.includes('快门触感');
   const closeBtn = s?.querySelector('button[aria-label="关闭"]');
   if (closeBtn) closeBtn.click();
-  return { open: Boolean(s), groups };
+  return { open: Boolean(s), groups, hasR5 };
 })()`);
 await sleep(400);
-log('R3 camera parameters sheet opens and closes cleanly', paramsSheetOk.open && paramsSheetOk.groups === 5, JSON.stringify(paramsSheetOk));
+log('R3/R5 camera parameters sheet exposes hardware, 65:24, golden spiral & ritual controls', paramsSheetOk.open && paramsSheetOk.groups === 5 && paramsSheetOk.hasR5, JSON.stringify(paramsSheetOk));
 const motionToggleOk = await cdp.evaluate(`(() => {
   const b = document.querySelector('button[aria-label="动态照片"]');
   if (!b) return { present: false };

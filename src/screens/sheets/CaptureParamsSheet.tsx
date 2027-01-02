@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { Sheet } from '../../components/Sheet';
+import { haptic } from '../../native/bridge';
 import {
   formatExposureTime,
   type CaptureAspect,
@@ -10,6 +12,7 @@ import {
   type CaptureReadback,
   type CaptureStillQuality,
   type CaptureTimer,
+  type HapticStrength,
 } from '../../camera/params';
 
 interface CaptureParamsSheetProps {
@@ -22,7 +25,13 @@ interface CaptureParamsSheetProps {
   onClose: () => void;
 }
 
-const ASPECT_OPTIONS: CaptureAspect[] = ['4:3', '1:1', '4:5', '16:9'];
+const ASPECT_OPTIONS: { value: CaptureAspect; label: string }[] = [
+  { value: '4:3', label: '4:3' },
+  { value: '1:1', label: '1:1' },
+  { value: '4:5', label: '4:5' },
+  { value: '16:9', label: '16:9' },
+  { value: '65:24', label: '宽幅 65:24' },
+];
 const TIMER_OPTIONS: { value: CaptureTimer; label: string }[] = [
   { value: 0, label: '关闭' },
   { value: 3, label: '3s' },
@@ -32,10 +41,16 @@ const TIMER_OPTIONS: { value: CaptureTimer; label: string }[] = [
 const GRID_OPTIONS: { value: CaptureGrid; label: string }[] = [
   { value: 'off', label: '关闭' },
   { value: 'thirds', label: '三分线' },
+  { value: 'golden', label: '黄金螺旋' },
 ];
 const QUALITY_OPTIONS: { value: CaptureStillQuality; label: string }[] = [
   { value: 'high', label: '高画质' },
   { value: 'standard', label: '标准' },
+];
+const HAPTIC_OPTIONS: { value: HapticStrength; label: string }[] = [
+  { value: 'light', label: '轻' },
+  { value: 'medium', label: '中' },
+  { value: 'heavy', label: '重' },
 ];
 
 function formatSigned(value: number): string {
@@ -139,8 +154,14 @@ export function CaptureParamsSheet({
     caps && (caps.torch || caps.fillLightMode.some((m) => m === 'auto' || m === 'flash')),
   );
 
+  const latestParamsRef = useRef(params);
+  latestParamsRef.current = params;
+
   const setParam = (patch: Partial<CaptureParams>) => {
-    onChange({ ...params, ...patch });
+    void haptic('light');
+    const next = { ...latestParamsRef.current, ...patch };
+    latestParamsRef.current = next;
+    onChange(next);
   };
 
   const changeEv = (value: number) => {
@@ -188,7 +209,14 @@ export function CaptureParamsSheet({
       onClose={onClose}
       className="cap-params-sheet"
       footer={
-        <button type="button" className="btn btn-cream-outline cap-param-reset" onClick={onReset}>
+        <button
+          type="button"
+          className="btn btn-cream-outline cap-param-reset"
+          onClick={() => {
+            void haptic('light');
+            onReset();
+          }}
+        >
           恢复自动
         </button>
       }
@@ -380,16 +408,16 @@ export function CaptureParamsSheet({
           <div className="cap-param-segment-row">
             <span className="cap-param-label">画幅</span>
             <div className="cap-param-segment" role="group" aria-label="画幅">
-              {ASPECT_OPTIONS.map((aspect) => (
+              {ASPECT_OPTIONS.map((option) => (
                 <button
-                  key={aspect}
+                  key={option.value}
                   type="button"
-                  className={`cap-param-seg ${params.aspect === aspect ? 'is-active' : ''}`}
-                  aria-pressed={params.aspect === aspect}
-                  aria-label={`画幅 ${aspect}`}
-                  onClick={() => setParam({ aspect })}
+                  className={`cap-param-seg ${params.aspect === option.value ? 'is-active' : ''}`}
+                  aria-pressed={params.aspect === option.value}
+                  aria-label={`画幅 ${option.label}`}
+                  onClick={() => setParam({ aspect: option.value })}
                 >
-                  {aspect}
+                  {option.label}
                 </button>
               ))}
             </div>
@@ -439,6 +467,68 @@ export function CaptureParamsSheet({
                   aria-pressed={params.stillQuality === option.value}
                   aria-label={`画质 ${option.label}`}
                   onClick={() => setParam({ stillQuality: option.value })}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="cap-param-toggle-row">
+            <div>
+              <b>水平仪</b>
+              <span>取景叠加屏幕水平参考，不写入成片</span>
+            </div>
+            <button
+              type="button"
+              className={`cap-param-toggle ${params.levelEnabled ? 'is-on' : ''}`}
+              aria-label="水平仪"
+              aria-pressed={params.levelEnabled}
+              onClick={() => setParam({ levelEnabled: !params.levelEnabled })}
+            >
+              {params.levelEnabled ? '开' : '关'}
+            </button>
+          </div>
+          <div className="cap-param-toggle-row">
+            <div>
+              <b>快门声音</b>
+              <span>本机合成的短促机械快门声</span>
+            </div>
+            <button
+              type="button"
+              className={`cap-param-toggle ${params.shutterSound ? 'is-on' : ''}`}
+              aria-label="快门声音"
+              aria-pressed={params.shutterSound}
+              onClick={() => setParam({ shutterSound: !params.shutterSound })}
+            >
+              {params.shutterSound ? '开' : '关'}
+            </button>
+          </div>
+          <div className="cap-param-toggle-row">
+            <div>
+              <b>显影过渡</b>
+              <span>成片结果出现时的暗房显影过渡</span>
+            </div>
+            <button
+              type="button"
+              className={`cap-param-toggle ${params.developReveal ? 'is-on' : ''}`}
+              aria-label="显影过渡"
+              aria-pressed={params.developReveal}
+              onClick={() => setParam({ developReveal: !params.developReveal })}
+            >
+              {params.developReveal ? '开' : '关'}
+            </button>
+          </div>
+          <div className="cap-param-segment-row">
+            <span className="cap-param-label">快门触感</span>
+            <div className="cap-param-segment" role="group" aria-label="快门触感">
+              {HAPTIC_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={`cap-param-seg ${params.hapticStrength === option.value ? 'is-active' : ''}`}
+                  aria-pressed={params.hapticStrength === option.value}
+                  aria-label={`快门触感 ${option.label}`}
+                  onClick={() => setParam({ hapticStrength: option.value })}
                 >
                   {option.label}
                 </button>

@@ -104,8 +104,20 @@ export function startMotionRecording(options: MotionRecorderOptions): MotionReco
 
   const srcW = video.videoWidth;
   const srcH = video.videoHeight;
-  const { width: outW, height: outH } = targetDimensions(options.aspect, srcW, srcH);
-  const targetRatio = outW / outH;
+  let outW: number;
+  let outH: number;
+  let targetRatio: number;
+  if (options.aspect === '65:24') {
+    // Fixed even panorama output while cropping the source with the exact 65:24 ratio.
+    outW = 1280;
+    outH = 472;
+    targetRatio = 65 / 24;
+  } else {
+    const dims = targetDimensions(options.aspect, srcW, srcH);
+    outW = dims.width;
+    outH = dims.height;
+    targetRatio = outW / outH;
+  }
   let cropW = srcW;
   let cropH = srcH;
   if (srcW / srcH > targetRatio + 1e-6) {

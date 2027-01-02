@@ -1034,7 +1034,7 @@ export function FrameScreen() {
           </div>
 
           <p className="fr-note">
-            <Info size={12} /> 边框会合成进导出图并保存为 {config.format === 'png' ? 'PNG' : 'JPEG'}，不写回相机，也不改动原片；原片的 EXIF / GPS 不会被写入边框图。带 67 印章与片边码的模板为 Atelier 67 原创设计，不使用 Sony、Leica、Hasselblad 等品牌标识。
+            <Info size={12} /> 边框会合成进导出图并保存为 {config.format === 'png' ? 'PNG' : 'JPEG'}，不写回相机，也不改动原片；原片的 EXIF / GPS 不会被写入边框图。带 67 印章与片边码的模板为 Atelier 67 原创设计，不使用第三方品牌标识。
           </p>
         </section>
 

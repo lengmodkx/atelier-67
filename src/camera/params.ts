@@ -1,17 +1,22 @@
 import exifr from 'exifr';
 import type { PhotoMeta } from '../types';
 
-export type CaptureAspect = '4:3' | '1:1' | '4:5' | '16:9';
+export type CaptureAspect = '4:3' | '1:1' | '4:5' | '16:9' | '65:24';
 export type CaptureTimer = 0 | 3 | 5 | 10;
-export type CaptureGrid = 'off' | 'thirds';
+export type CaptureGrid = 'off' | 'thirds' | 'golden';
 export type CaptureStillQuality = 'high' | 'standard';
 export type CaptureFillLight = 'off' | 'auto' | 'flash';
+export type HapticStrength = 'light' | 'medium' | 'heavy';
 
 export interface CaptureParams {
   aspect: CaptureAspect;
   timer: CaptureTimer;
   grid: CaptureGrid;
   stillQuality: CaptureStillQuality;
+  levelEnabled: boolean;
+  shutterSound: boolean;
+  developReveal: boolean;
+  hapticStrength: HapticStrength;
   exposureCompensation: number | null;
   iso: number | null;
   exposureTime: number | null; // MediaStreamTrack units: 100 µs
@@ -82,6 +87,7 @@ export const CAPTURE_ASPECT_RATIOS: Record<CaptureAspect, number> = {
   '1:1': 1,
   '4:5': 4 / 5,
   '16:9': 16 / 9,
+  '65:24': 65 / 24,
 };
 
 export const DEFAULT_CAPTURE_PARAMS: CaptureParams = {
@@ -89,6 +95,10 @@ export const DEFAULT_CAPTURE_PARAMS: CaptureParams = {
   timer: 0,
   grid: 'off',
   stillQuality: 'high',
+  levelEnabled: true,
+  shutterSound: false,
+  developReveal: true,
+  hapticStrength: 'medium',
   exposureCompensation: null,
   iso: null,
   exposureTime: null,
@@ -98,11 +108,25 @@ export const DEFAULT_CAPTURE_PARAMS: CaptureParams = {
   fillLightMode: 'off',
 };
 
-const ASPECTS: CaptureAspect[] = ['4:3', '1:1', '4:5', '16:9'];
+const ASPECTS: CaptureAspect[] = ['4:3', '1:1', '4:5', '16:9', '65:24'];
 const TIMERS: CaptureTimer[] = [0, 3, 5, 10];
-const GRIDS: CaptureGrid[] = ['off', 'thirds'];
+const GRIDS: CaptureGrid[] = ['off', 'thirds', 'golden'];
 const QUALITIES: CaptureStillQuality[] = ['high', 'standard'];
 const FILL_LIGHTS: CaptureFillLight[] = ['off', 'auto', 'flash'];
+const HAPTIC_STRENGTHS: HapticStrength[] = ['light', 'medium', 'heavy'];
+
+export const CAPTURE_HARDWARE_PARAM_KEYS = [
+  'exposureCompensation',
+  'iso',
+  'exposureTime',
+  'colorTemperature',
+  'focusDistance',
+  'torch',
+  'fillLightMode',
+] as const;
+
+export type CaptureHardwareKey = (typeof CAPTURE_HARDWARE_PARAM_KEYS)[number];
+export type CaptureHardwareParams = Pick<CaptureParams, CaptureHardwareKey>;
 
 const EMPTY_READBACK: CaptureReadback = {
   exposureCompensation: null,
@@ -176,6 +200,7 @@ function toFillLights(value: unknown): CaptureFillLight[] {
 export function resolveOrientedAspectRatio(aspect: CaptureAspect, srcW: number, srcH: number): number {
   if (aspect === '1:1') return 1;
   if (aspect === '4:5') return 4 / 5;
+  if (aspect === '65:24') return 65 / 24;
   const ratio = CAPTURE_ASPECT_RATIOS[aspect];
   if (typeof srcW !== 'number' || typeof srcH !== 'number' || !(srcW > 0) || !(srcH > 0)) {
     return ratio;
@@ -196,11 +221,23 @@ function sanitizeTimer(value: unknown): CaptureTimer {
 }
 
 function sanitizeGrid(value: unknown): CaptureGrid {
-  return value === 'thirds' || value === 'off' ? value : DEFAULT_CAPTURE_PARAMS.grid;
+  return typeof value === 'string' && (GRIDS as string[]).includes(value)
+    ? (value as CaptureGrid)
+    : DEFAULT_CAPTURE_PARAMS.grid;
 }
 
 function sanitizeQuality(value: unknown): CaptureStillQuality {
   return value === 'high' || value === 'standard' ? value : DEFAULT_CAPTURE_PARAMS.stillQuality;
+}
+
+function sanitizeBoolean(value: unknown, fallback: boolean): boolean {
+  return typeof value === 'boolean' ? value : fallback;
+}
+
+function sanitizeHapticStrength(value: unknown): HapticStrength {
+  return typeof value === 'string' && (HAPTIC_STRENGTHS as string[]).includes(value)
+    ? (value as HapticStrength)
+    : DEFAULT_CAPTURE_PARAMS.hapticStrength;
 }
 
 function sanitizeFillLight(value: unknown): CaptureFillLight {
@@ -231,6 +268,10 @@ export function loadCaptureParams(): CaptureParams {
     timer: sanitizeTimer(record.timer),
     grid: sanitizeGrid(record.grid),
     stillQuality: sanitizeQuality(record.stillQuality),
+    levelEnabled: sanitizeBoolean(record.levelEnabled, DEFAULT_CAPTURE_PARAMS.levelEnabled),
+    shutterSound: sanitizeBoolean(record.shutterSound, DEFAULT_CAPTURE_PARAMS.shutterSound),
+    developReveal: sanitizeBoolean(record.developReveal, DEFAULT_CAPTURE_PARAMS.developReveal),
+    hapticStrength: sanitizeHapticStrength(record.hapticStrength),
     exposureCompensation: readNullable('exposureCompensation'),
     iso: readNullable('iso'),
     exposureTime: readNullable('exposureTime'),
@@ -250,6 +291,10 @@ export function saveCaptureParams(params: CaptureParams): void {
       timer: sanitizeTimer(params.timer),
       grid: sanitizeGrid(params.grid),
       stillQuality: sanitizeQuality(params.stillQuality),
+      levelEnabled: sanitizeBoolean(params.levelEnabled, DEFAULT_CAPTURE_PARAMS.levelEnabled),
+      shutterSound: sanitizeBoolean(params.shutterSound, DEFAULT_CAPTURE_PARAMS.shutterSound),
+      developReveal: sanitizeBoolean(params.developReveal, DEFAULT_CAPTURE_PARAMS.developReveal),
+      hapticStrength: sanitizeHapticStrength(params.hapticStrength),
       exposureCompensation: validNumber(params.exposureCompensation),
       iso: validNumber(params.iso),
       exposureTime: validNumber(params.exposureTime),
@@ -488,6 +533,26 @@ export function sanitizeCaptureParams(capabilities: CaptureCapabilities, params:
     next.stillQuality = quality;
     change('stillQuality');
   }
+  const levelEnabled = sanitizeBoolean(params.levelEnabled, DEFAULT_CAPTURE_PARAMS.levelEnabled);
+  if (typeof params.levelEnabled !== 'boolean' || levelEnabled !== params.levelEnabled) {
+    next.levelEnabled = levelEnabled;
+    change('levelEnabled');
+  }
+  const shutterSound = sanitizeBoolean(params.shutterSound, DEFAULT_CAPTURE_PARAMS.shutterSound);
+  if (typeof params.shutterSound !== 'boolean' || shutterSound !== params.shutterSound) {
+    next.shutterSound = shutterSound;
+    change('shutterSound');
+  }
+  const developReveal = sanitizeBoolean(params.developReveal, DEFAULT_CAPTURE_PARAMS.developReveal);
+  if (typeof params.developReveal !== 'boolean' || developReveal !== params.developReveal) {
+    next.developReveal = developReveal;
+    change('developReveal');
+  }
+  const hapticStrength = sanitizeHapticStrength(params.hapticStrength);
+  if (hapticStrength !== params.hapticStrength) {
+    next.hapticStrength = hapticStrength;
+    change('hapticStrength');
+  }
 
   const ev = normalizeRangeValue(
     validNumber(params.exposureCompensation),
@@ -571,6 +636,34 @@ export function sanitizeCaptureParams(capabilities: CaptureCapabilities, params:
     changed,
     notice: unsupported ? '当前设备不支持已选的部分手动参数，已恢复自动' : null,
   };
+}
+
+/**
+ * Merge only hardware-facing capture fields from an async hardware apply/reset
+ * response into the latest params snapshot. UI-only preferences (aspect, timer,
+ * grid, level, sound, reveal, haptics, quality) must never be rolled back by a
+ * late hardware response.
+ */
+export function mergeHardwareParams(
+  current: CaptureParams,
+  hardware: Partial<CaptureHardwareParams> | CaptureParams,
+): CaptureParams {
+  const next: CaptureParams = { ...current };
+  for (const key of CAPTURE_HARDWARE_PARAM_KEYS) {
+    if (key in hardware) {
+      (next as unknown as Record<string, unknown>)[key] = (
+        hardware as unknown as Record<string, unknown>
+      )[key];
+    }
+  }
+  return next;
+}
+
+export function didHardwareParamsChange(previous: CaptureParams, next: CaptureParams): boolean {
+  for (const key of CAPTURE_HARDWARE_PARAM_KEYS) {
+    if (previous[key] !== next[key]) return true;
+  }
+  return false;
 }
 
 /* ---------------- constraint building & apply ---------------- */

@@ -250,7 +250,7 @@ function FrameGuide({ onGo }: { onGo: () => void }) {
         <div>
           <div className="guide-hero-title">调色之后的印样桌：把相机参数留在照片边上。</div>
           <p>
-            Frame Studio 参考了 GearFrame 的“机身 / 参数排版”与光影边框的参数水印、留白与自定义思路，但模板、命名与画面全部为 Atelier 67 原创，不使用 Sony、Leica、Hasselblad 等品牌标识或机身素材。
+            Frame Studio 参考了 GearFrame 的“机身 / 参数排版”与光影边框的参数水印、留白与自定义思路，但模板、命名与画面全部为 Atelier 67 原创，不使用第三方品牌标识或机身素材。
           </p>
         </div>
       </div>
@@ -569,7 +569,7 @@ function CreditsGuide() {
         <div>
           <Check size={14} />
           <span>
-            <b>边框模板：</b>银盐白边、暗房黑框、胶片齿孔、画廊留白、参数铭牌、即刻相纸与片边码均为原创设计；参考了 GearFrame 与光影边框的公开产品思路，不复制其界面、素材或模板，不使用 Sony / Leica / Hasselblad 等品牌标识。
+            <b>边框模板：</b>银盐白边、暗房黑框、胶片齿孔、画廊留白、参数铭牌、即刻相纸与片边码均为原创设计；参考了 GearFrame 与光影边框的公开产品思路，不复制其界面、素材或模板，不使用第三方品牌标识。
           </span>
         </div>
         <div>
