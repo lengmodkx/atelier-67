@@ -283,6 +283,25 @@
 
 **真机尚未覆盖**：其它 OEM / Android 7–16 / 低端机；真实亮场成像质量（本次画面暗）；前置拍照、系统相机 App 回退、长时取景发热与耗电；横屏（App 竖屏锁定）；iOS。模拟器 AVD 仍为虚拟后置摄像头（静态彩条测试卡），CDP 截图抓不到 `<video>`，取景证据用原生截屏。**上述结果仅代表 1 台 Xiaomi Android 17 真机 + 1 个 Android 16 模拟器 + 桌面 Chromium。**
 
+### 2.12 v0.5 六项需求验收（Issues #1–#6，2027-01-02）
+
+针对 [Issue #7](https://github.com/lengmodkx/atelier-67/issues/7) 跟踪的六项需求，按依赖顺序（`#2 → #3 → #4 → #1 → #6 → #5`）逐项实现、Web 自动化验收并在 **Xiaomi 2407FRK8EC（Android 17 / API 37 / WebView 159 / HyperOS）** 真机上完成分项与最终集成验证。零新增 npm 依赖，保留 5-Tab 架构与无固件中心边界。
+
+| Issue | 需求 | 自动化验收（Web / Node） | Xiaomi 2407FRK8EC 真机实测 |
+| --- | --- | --- | --- |
+| **#2 (R2)** | 实时滤镜取景 + 按住对比原片 | `scripts/test-live-preview.mjs` **52/52**（WebGL2 1089×33 2D-strip 33³ LUT 与 `cpu.ts` 三线性对齐、CPU 回退、off 降级、自适应降分辨、前置镜像与按住对比） | WebGL2 `360×480` 稳定 **30.1 FPS**（摄像头 `1200×1600`）；切外观像素差 `47.20`；按住对比不误触发快门；JS Heap 13 MB；0 报错 |
+| **#3 (R3)** | 相机参数面板 + 12MP 高清拍照 + 白名单 EXIF | `scripts/test-camera-params.mjs` **65/65**（能力探测、约束应用与读数回读、画幅/倒计时/网格/画质持久化、手电筒不持久化、白名单 EXIF 且 `gps: false`、交付 JPEG 去元数据） | 探测 EV `-4..+4` / ISO `72..12800` / 快门 `0.53..300000` / WB `2850..7000K` / 对焦 `0.1..10` / 手电筒 / 补光 / `ImageCapture 4096×3072`；**12/12** 通过（含 Xiaomi WebView 159 `exposureMode: 'none'` 与 Camera2 离散 WB 预设兼容、`恢复自动`流重启、12MP 直拍 1359ms、真实 EXIF `Xiaomi 2407FRK8EC / 5.84mm (等效 23mm) / f/1.6 / 1/50s / ISO 1804`、`手机直拍 EXIF`、0 GPS） |
+| **#4 (R4)** | 边框工作室首屏参数摘要与诚实来源标注 | `scripts/test-frame-params.mjs` **69/69** + `scripts/test-frame.mjs` **16/16**（7 种来源判定、零值假参数过滤、`复框 · 只装框，不再调色`、6 模板越界与日期/地点修复） | 12MP 直拍进入边框后首屏可见 `.fr-param-summary`（`y=403..722 / 834`），徽标 `手机直拍 EXIF`，8 项参数准确且缺失字段显示 `未记录`，6 模板 0 溢出、0 报错 |
+| **#1 (R1)** | App 内动态照片录制 + JPEG Motion Photo 解析 | `scripts/test-motion-photo.mjs` **54/54**（纯 TS 三层 JPEG Motion Photo / MicroVideo 解析器、720p+ 偶数尺寸 WebGL2 烘焙 2.5s `MediaRecorder`、`motion:<id>` IDB 引用计数级联清理、视频原生导出与分享回退） | 连续 5 次 720×960 WebGL2 烘焙 H.264 MP4（`video/mp4;codecs=avc1.42E01E,mp4a.40.2`，2502–2508ms，JS Heap 稳定 `32→32 MB`）；结果页与 PhotoSheet 播放 `readyState=4`；`Media.saveVideo` 写入 MediaStore（487 KB，`video/mp4`）；0 报错 |
+| **#6 (R6)** | 2 枚原创外观（余晖印相 / 霜白）+ 胶片质感引擎 | `scripts/test-r6-looks.mjs` **75/75**（12 枚既有配方与基线 `scripts/fixtures/r6-legacy-baseline.json` 逐字节一致；高光肩部、颗粒尺寸/色粒、暗角柔化、3-pass 可分离框模糊光晕/柔光，2048×1536 开启光晕仅增 **+27.4ms / ×1.16**） | 15 枚直出外观 + 新缩略图（420×630）加载完整；余晖印相 WebGL2 实时预览 **30.1 FPS**；12MP 余晖印相直出 1638ms；调色台质感滑杆（光晕/柔光/颗粒尺寸/色粒）0 溢出、0 报错 |
+| **#5 (R5)** | 黄金螺旋、水平仪、65:24 宽幅、快门声、触感与显影过渡 | `scripts/test-r5-hassle-inspired.mjs` **61/61**（黄金螺旋 SVG 几何与零像素污染、水平仪数学与倾斜/水平/超时代退、65:24 实拍与 1280×472 动态录制、WebAudio 快门声与 3 档触感、显影动画与 `prefers-reduced-motion`、84 文件合规扫描 0 第三方禁用词） | 真机硬件陀螺仪触发水平仪（`liveSensorVisible=true`）；黄金螺旋 7 段弧线 + 65:24 取景裁切（实测比例 `2.708`）；12MP 余晖印相 65:24 成片 `2048×756`（1694ms）带入边框显示 `手机直拍 EXIF`；65:24 动态照片录制 `1280×472` WebGL2 H.264 MP4（2503ms）；参数面板同帧多点切换不丢失；0 报错 |
+
+**全量回归与构建汇总（2027-01-02）**：
+- `npm run typecheck`、`npm run build`（Vite 7.3.8；主 JS 781.27 KB / gzip 250.94 KB；CSS 218.61 KB / gzip 38.17 KB；PWA 预缓存 87 项 / 9,775.22 KiB）通过。
+- **全部 20 套 Web Playwright 测试脚本 0 失败通过**（8 套结构化测试共 **430/430** 项断言通过 + 12 套既有脚本 `test-editor` / `test-editor2` / `test-camera` / `test-library` / `test-local` / `test-delete` / `test-cascade` / `test-reload` / `test-sheets` / `test-market` / `test-more` / `test-final` 全部 exit 0）；`python scripts/check-links.py` 0 缺失。
+- **Android Debug APK**：`npm run cap:sync` + `scripts/build-android.ps1` 构建成功（`release/Atelier67-v0.4.1-debug.apk`，22.51 MB，SHA-256 `82a1cdd2edd1d1ad480fb1ce0a5b256310fb03d13216e2f66c34601fba0f090c`），已在 **Xiaomi 2407FRK8EC** 真机完成上述 6 项分项验证与最终 R1–R6 集成冒烟验证，测试媒体已清理。
+- **本轮未覆盖 / 诚实边界**：本轮未重启运行 Android 16 AVD 模拟器 E2E（已同步更新 `scripts/test-android.mjs` 以覆盖 R1–R6 断言）；真机实测仍仅覆盖 **1 台 Xiaomi 2407FRK8EC（Android 17 / WebView 159）**；其它 Android OEM / 低端机 / iOS（WKWebView、DeviceOrientation 权限弹窗、MediaRecorder 编解码）尚未实机验证；动态照片仍明确标注为「App 内动图 + MP4 导出」，非 iOS Live Photo 或小米/Google 原生 Motion Photo 容器封装。
+
 ---
 
 ## 3. QA 过程中发现并修复的问题
@@ -354,7 +373,13 @@ node scripts/test-market.mjs        # LUT 市场、单枚/全部安装、SD ZIP�
 node scripts/test-camera.mjs        # 全系选择器（α7 V / FX30）、连接、读取照片、无固件、真机边界
 node scripts/test-more.mjs          # Pro、删除 LUT、重置数据
 node scripts/test-local.mjs         # 本地照片导入 + 刷新持久化
-node scripts/test-capture.mjs       # v0.4.1：直出相机（虚拟摄像头）+ 回退（含相册标签）+ 本地照片 → 调色 / 边框（38 项）
+node scripts/test-capture.mjs       # v0.4.1+：直出相机（虚拟摄像头）+ 回退（含相册标签）+ 本地照片 → 调色 / 边框（38 项）
+node scripts/test-live-preview.mjs  # v0.5 R2：WebGL2/CPU 实时滤镜取景、像素一致、按住对比、前置镜像（52 项）
+node scripts/test-camera-params.mjs # v0.5 R3：相机参数面板、硬件约束与读数回读、12MP 拍照、白名单 EXIF（65 项）
+node scripts/test-frame-params.mjs  # v0.5 R4：边框参数摘要、7 类诚实来源标注、零值过滤与 6 模板边界（69 项）
+node scripts/test-motion-photo.mjs  # v0.5 R1：动态照片 720p+ 录制、JPEG Motion Photo 解析器、引用计数清理（54 项）
+node scripts/test-r6-looks.mjs      # v0.5 R6：余晖印相/霜白外观、高光肩部/色粒/光晕柔光与 12 枚既有基线回归（75 项）
+node scripts/test-r5-hassle-inspired.mjs # v0.5 R5：黄金螺旋、水平仪、65:24 宽幅、快门声/触感/显影过渡与合规扫描（61 项）
 node scripts/test-reload.mjs        # LUT / 自定义外观刷新持久化
 node scripts/test-delete.mjs        # 1080 导出 + 删除作品
 node scripts/test-cascade.mjs       # 删除原片级联
