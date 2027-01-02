@@ -188,6 +188,16 @@ export type SourceRef =
   | { kind: 'sample'; sampleId: string }
   | { kind: 'library'; itemId: string };
 
+export interface MotionClipMeta {
+  blobKey: string;
+  mime: string;
+  durationMs: number;
+  mode: 'capture' | 'motion-photo';
+  hasAudio?: boolean;
+  width?: number;
+  height?: number;
+}
+
 export interface LibraryPhoto {
   id: string;
   kind: 'photo';
@@ -202,6 +212,7 @@ export interface LibraryPhoto {
   width: number;
   height: number;
   meta?: PhotoMeta;
+  motion?: MotionClipMeta;
 }
 
 export interface LibraryEdit {
@@ -217,6 +228,7 @@ export interface LibraryEdit {
   height: number;
   meta?: PhotoMeta;
   exportedAt?: number;
+  motion?: MotionClipMeta;
 }
 
 export type LibraryItem = LibraryPhoto | LibraryEdit;

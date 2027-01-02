@@ -722,6 +722,70 @@
   color: var(--cream);
 }
 
+.cap-motion-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 2px;
+}
+.cap-motion-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(247, 242, 232, 0.1);
+  color: rgba(247, 242, 232, 0.84);
+  box-shadow: inset 0 0 0 1px rgba(247, 242, 232, 0.2);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.cap-motion-toggle em {
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 400;
+  color: rgba(247, 242, 232, 0.56);
+}
+.cap-motion-toggle.is-on {
+  background: rgba(226, 74, 42, 0.88);
+  color: #fff7f2;
+  box-shadow: inset 0 0 0 1px rgba(255, 247, 242, 0.36);
+}
+.cap-motion-toggle.is-on em {
+  color: rgba(255, 247, 242, 0.8);
+}
+.cap-motion-toggle:disabled {
+  opacity: 0.55;
+}
+.cap-motion-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9px;
+  color: rgba(247, 242, 232, 0.46);
+}
+.cap-root.is-recording .cap-look,
+.cap-root.is-recording .cap-side,
+.cap-root.is-recording .cap-intensity,
+.cap-root.is-recording .cap-compare-btn,
+.cap-root.is-recording .cap-motion-toggle {
+  opacity: 0.46;
+}
+.cap-look:disabled,
+.cap-side:disabled,
+.cap-compare-btn:disabled {
+  pointer-events: none;
+}
+
 .cap-controls {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -924,6 +988,76 @@
   font-weight: 600;
 }
 .cap-countdown-cancel:active {
+  transform: scale(0.96);
+}
+
+.cap-motion-progress {
+  position: absolute;
+  top: 104px;
+  left: 14px;
+  right: 14px;
+  z-index: 21;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.cap-motion-progress-card {
+  pointer-events: auto;
+  width: min(100%, 330px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 12px;
+  border-radius: 16px;
+  background: rgba(8, 7, 6, 0.78);
+  color: var(--cream);
+  box-shadow: inset 0 0 0 1px rgba(247, 242, 232, 0.22), 0 14px 34px rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(14px);
+}
+.cap-motion-progress-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+}
+.cap-motion-progress-head b {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.cap-motion-progress-bar {
+  height: 4px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(247, 242, 232, 0.16);
+}
+.cap-motion-progress-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #e24a2a, #ffb49f);
+  transition: width 120ms linear;
+}
+.cap-motion-progress-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 9px;
+  color: rgba(247, 242, 232, 0.56);
+}
+.cap-motion-cancel {
+  pointer-events: auto;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgba(247, 242, 232, 0.12);
+  color: var(--cream);
+  box-shadow: inset 0 0 0 1px rgba(247, 242, 232, 0.22);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cap-motion-cancel:active {
   transform: scale(0.96);
 }
 
@@ -1175,6 +1309,7 @@
   position: absolute;
   top: 10px;
   left: 10px;
+  z-index: 2;
   height: 24px;
   display: inline-flex;
   align-items: center;
@@ -1188,6 +1323,119 @@
   font-size: 8px;
   letter-spacing: 0.04em;
   text-transform: none;
+}
+.cap-result-motion-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: rgba(226, 74, 42, 0.86);
+  color: #fff7f2;
+  box-shadow: inset 0 0 0 1px rgba(255, 247, 242, 0.32);
+  backdrop-filter: blur(10px);
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+.cap-result-video {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  background: #0b0a09;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 160ms var(--ease);
+}
+.cap-result-video.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+.cap-result-motion {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(247, 242, 232, 0.055);
+  box-shadow: inset 0 0 0 1px rgba(247, 242, 232, 0.12);
+}
+.cap-result-motion-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.cap-result-motion-head .pill {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 7.5px;
+  flex-shrink: 0;
+}
+.cap-result-motion-meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 8px;
+  color: rgba(247, 242, 232, 0.5);
+}
+.cap-result-motion-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--cream);
+}
+.cap-result-motion-copy {
+  margin: 0;
+  font-size: 9.5px;
+  line-height: 1.6;
+  color: rgba(247, 242, 232, 0.52);
+  overflow-wrap: anywhere;
+}
+.cap-result-motion-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 2px;
+}
+.cap-result-motion-actions .btn {
+  height: 38px;
+  padding: 0 8px;
+  justify-content: center;
+  gap: 5px;
+  font-size: 11px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.cap-result-motion-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(226, 74, 42, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(226, 74, 42, 0.3);
+  color: #ffd0c4;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+.cap-result-motion-notice svg {
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 .cap-result-info {
   padding: 0 2px;

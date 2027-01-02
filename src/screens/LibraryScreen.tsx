@@ -190,6 +190,13 @@ export function LibraryScreen() {
         pushToast(`已导入 ${res.added} 张，点开照片可套用创意外观或加边框`, 'success');
         setLibraryTab('mine');
       }
+      if (res.warnings.length > 0) {
+        const warning =
+          res.warnings.length > 1
+            ? `${res.warnings[0]}（另有 ${res.warnings.length - 1} 项提示）`
+            : res.warnings[0];
+        pushToast(warning, 'default');
+      }
       if (res.errors.length > 0) {
         pushToast(res.errors[0], 'error');
       }
@@ -434,7 +441,7 @@ export function LibraryScreen() {
                         type="button"
                         className="lib-card"
                         onClick={() => openMineItem(item)}
-                        aria-label={`${item.title}，${item.kind === 'edit' ? '已调色作品' : '原片'}`}
+                        aria-label={`${item.title}，${item.kind === 'edit' ? '已调色作品' : '原片'}${item.motion ? '，动态照片' : ''}`}
                       >
                         <div className="lib-card-img" style={{ aspectRatio: `${item.width} / ${item.height}` }}>
                           {src ? (
@@ -445,6 +452,11 @@ export function LibraryScreen() {
                               <span>预览准备中</span>
                             </div>
                           )}
+                          {item.motion ? (
+                            <span className="lib-motion-badge" aria-hidden="true">
+                              动态
+                            </span>
+                          ) : null}
                         </div>
                         <div className="lib-card-body">
                           <div className="lib-card-title">{item.title}</div>

@@ -170,6 +170,70 @@ export interface DeliveryResult {
   message: string;
 }
 
+function sanitizeDeliveryFileName(name: string): string {
+  return (
+    name
+      .replace(/[\\/:*?"<>|]+/g, '-')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 120) || 'Atelier67'
+  );
+}
+
+function videoExtension(blob: Blob, fileName: string): '.mp4' | '.webm' {
+  const type = (blob.type || '').toLowerCase();
+  if (type.includes('webm') || type.includes('matroska')) return '.webm';
+  if (
+    type.includes('mp4') ||
+    type.includes('avc1') ||
+    type.includes('hev1') ||
+    type.includes('hvc1') ||
+    type.includes('av01')
+  ) {
+    return '.mp4';
+  }
+  const match = fileName.match(/\.(webm|mp4)$/i);
+  return match?.[1]?.toLowerCase() === 'webm' ? '.webm' : '.mp4';
+}
+
+function motionVideoFileName(blob: Blob, fileName: string): string {
+  const ext = videoExtension(blob, fileName);
+  let base = sanitizeDeliveryFileName(fileName.replace(/\.[a-z0-9]+$/i, ''));
+  if (!/_Live_/i.test(base)) {
+    base = `${base}_Live_${Date.now()}`;
+  }
+  base = sanitizeDeliveryFileName(base);
+  return `${base.slice(0, 120)}${ext}`;
+}
+
+async function ensureAndroidAlbumIdentifier(): Promise<string | undefined> {
+  let albumIdentifier: string | undefined;
+  try {
+    const { albums } = await Media.getAlbums();
+    albumIdentifier = albums.find((a) => a.name === 'Atelier 67')?.identifier;
+  } catch {
+    albumIdentifier = undefined;
+  }
+  // Only create the album when it does not exist yet. Calling createAlbum on
+  // every save rejects with "Album already exists" (caught, but noisy) and
+  // Capacitor logs every native rejection to console.error.
+  if (!albumIdentifier) {
+    try {
+      await Media.createAlbum({ name: 'Atelier 67' });
+    } catch {
+      /* album may have been created concurrently */
+    }
+    try {
+      const { albums } = await Media.getAlbums();
+      albumIdentifier = albums.find((a) => a.name === 'Atelier 67')?.identifier;
+    } catch {
+      albumIdentifier = undefined;
+    }
+  }
+  return albumIdentifier;
+}
+
 async function shareNativeBlob(blob: Blob, filename: string, title?: string): Promise<void> {
   const base64 = await blobToBase64(blob);
   const written = await Filesystem.writeFile({
@@ -196,29 +260,7 @@ export async function saveImageToDevice(blob: Blob, filename: string, title?: st
     const dataUrl = await blobToDataUrl(blob);
     const platform = Capacitor.getPlatform();
     if (platform === 'android') {
-      let albumIdentifier: string | undefined;
-      try {
-        const { albums } = await Media.getAlbums();
-        albumIdentifier = albums.find((a) => a.name === 'Atelier 67')?.identifier;
-      } catch {
-        albumIdentifier = undefined;
-      }
-      // Only create the album when it does not exist yet. Calling createAlbum on
-      // every save rejects with "Album already exists" (caught, but noisy) and
-      // Capacitor logs every native rejection to console.error.
-      if (!albumIdentifier) {
-        try {
-          await Media.createAlbum({ name: 'Atelier 67' });
-        } catch {
-          /* album may have been created concurrently */
-        }
-        try {
-          const { albums } = await Media.getAlbums();
-          albumIdentifier = albums.find((a) => a.name === 'Atelier 67')?.identifier;
-        } catch {
-          albumIdentifier = undefined;
-        }
-      }
+      const albumIdentifier = await ensureAndroidAlbumIdentifier();
       await Media.savePhoto({
         path: dataUrl,
         albumIdentifier,
@@ -236,6 +278,78 @@ export async function saveImageToDevice(blob: Blob, filename: string, title?: st
       return { mode: 'share', message: '已打开系统分享面板' };
     } catch {
       throw new Error(err instanceof Error ? err.message : '无法保存到相册，请检查相册权限');
+    }
+  }
+}
+
+/**
+ * Save a short video separately from its still. On Android it writes a unique
+ * cache file, reuses/creates the app album, calls Media.saveVideo, and falls
+ * back to the system share sheet. The temp cache file is always removed.
+ */
+export async function saveVideoToDevice(
+  blob: Blob,
+  fileName: string,
+  title?: string,
+): Promise<DeliveryResult> {
+  const finalName = motionVideoFileName(blob, fileName);
+  if (!isNativeApp()) {
+    downloadBlob(blob, finalName);
+    return { mode: 'download', message: '已下载动态视频' };
+  }
+
+  const platform = Capacitor.getPlatform();
+  if (platform !== 'android') {
+    try {
+      const dataUrl = await blobToDataUrl(blob);
+      await Media.saveVideo({ path: dataUrl });
+      return { mode: 'album', message: '已保存到相册 · Atelier 67' };
+    } catch (err) {
+      try {
+        await shareNativeBlob(blob, finalName, title);
+        return { mode: 'share', message: '已打开系统分享面板' };
+      } catch {
+        throw new Error(err instanceof Error ? err.message : '无法保存动态视频，请检查相册权限');
+      }
+    }
+  }
+
+  const dataUrl = await blobToDataUrl(blob);
+  const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+  const unique = `${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`;
+  const cachePath = `exports/${unique}_${finalName}`;
+  try {
+    const written = await Filesystem.writeFile({
+      path: cachePath,
+      data: base64,
+      directory: Directory.Cache,
+      recursive: true,
+    });
+    try {
+      const albumIdentifier = await ensureAndroidAlbumIdentifier();
+      await Media.saveVideo({
+        path: written.uri,
+        albumIdentifier,
+        fileName: finalName.replace(/\.[a-z0-9]+$/i, ''),
+      });
+      return { mode: 'album', message: '已保存到相册 · Atelier 67' };
+    } catch (err) {
+      try {
+        await Share.share({
+          title: title ?? finalName,
+          files: [written.uri],
+          dialogTitle: '分享动态视频',
+        });
+        return { mode: 'share', message: '已打开系统分享面板' };
+      } catch {
+        throw new Error(err instanceof Error ? err.message : '无法保存动态视频，请检查相册权限');
+      }
+    }
+  } finally {
+    try {
+      await Filesystem.deleteFile({ path: cachePath, directory: Directory.Cache });
+    } catch {
+      /* temp cache file is best-effort */
     }
   }
 }

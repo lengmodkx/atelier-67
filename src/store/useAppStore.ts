@@ -24,6 +24,7 @@ import type {
   LibraryEdit,
   LibraryItem,
   LibraryPhoto,
+  MotionClipMeta,
   PhotoMeta,
   SourceRef,
   Transport,
@@ -31,6 +32,50 @@ import type {
 import { idbClear, idbGet, idbPut, idbDel } from './idb';
 
 export const APP_STORAGE_KEY = 'atelier67-app-v1';
+
+const motionPendingLoads = new Map<string, Promise<string | undefined>>();
+const motionKeyEpochs = new Map<string, number>();
+let motionGlobalEpoch = 0;
+
+function motionKeyReferenced(library: LibraryItem[], blobKey: string): boolean {
+  return library.some((item) => item.motion?.blobKey === blobKey);
+}
+
+function invalidateMotionKey(blobKey: string): void {
+  motionKeyEpochs.set(blobKey, (motionKeyEpochs.get(blobKey) ?? 0) + 1);
+}
+
+function assertMotionPair(
+  motionBlob?: Blob,
+  motionMeta?: Omit<MotionClipMeta, 'blobKey'>,
+): void {
+  if (Boolean(motionBlob) !== Boolean(motionMeta)) {
+    throw new Error('动态片段与元数据必须同时提供');
+  }
+}
+
+async function saveMotionClip(
+  id: string,
+  motionBlob: Blob,
+  motionMeta: Omit<MotionClipMeta, 'blobKey'>,
+): Promise<MotionClipMeta | undefined> {
+  const blobKey = `motion:${id}`;
+  try {
+    await idbPut(blobKey, motionBlob);
+    return {
+      ...motionMeta,
+      blobKey,
+      mime: motionMeta.mime || motionBlob.type || 'video/mp4',
+    };
+  } catch {
+    try {
+      await idbDel(blobKey);
+    } catch {
+      /* noop */
+    }
+    return undefined;
+  }
+}
 
 const INITIAL_DEVICE: DeviceState = deviceFromCamera(SONY_CAMERA_BY_ID[DEFAULT_CAMERA_ID]);
 
@@ -72,7 +117,7 @@ export function importedSampleIds(library: LibraryItem[]): Set<string> {
   return ids;
 }
 
-interface AddEditInput {
+export interface AddEditInput {
   sourceRef: SourceRef;
   edit: EditSnapshot;
   previewBlob: Blob;
@@ -81,6 +126,8 @@ interface AddEditInput {
   fileName: string;
   title: string;
   meta?: PhotoMeta;
+  motionBlob?: Blob;
+  motionMeta?: Omit<MotionClipMeta, 'blobKey'>;
 }
 
 interface InstallImportedLutInput {
@@ -99,13 +146,22 @@ interface SaveCustomRecipeInput {
   baseLabel: string;
 }
 
-interface AddCaptureInput {
+export interface AddCaptureInput {
   blob: Blob;
   width: number;
   height: number;
   meta: PhotoMeta;
   title: string;
   fileName: string;
+  motionBlob?: Blob;
+  motionMeta?: Omit<MotionClipMeta, 'blobKey'>;
+}
+
+export interface ImportLocalFilesResult {
+  added: number;
+  errors: string[];
+  warnings: string[];
+  ids: string[];
 }
 
 interface AppState {
@@ -128,10 +184,11 @@ interface AppState {
   saveFramePreset: (name: string, config: FrameConfig) => FramePreset;
   removeFramePreset: (id: string) => void;
   importSamples: (sampleIds: string[]) => number;
-  importLocalFiles: (files: File[]) => Promise<{ added: number; errors: string[]; ids: string[] }>;
+  importLocalFiles: (files: File[]) => Promise<ImportLocalFilesResult>;
   addCapturePhoto: (input: AddCaptureInput) => Promise<LibraryPhoto>;
   removeLibraryItem: (id: string) => Promise<void>;
   addEditFromExport: (input: AddEditInput) => Promise<LibraryEdit>;
+  ensureMotionUrl: (blobKey: string) => Promise<string | undefined>;
   installPack: (packId: string) => Promise<number>;
   installPackLut: (packId: string, lutId: string) => Promise<boolean>;
   unlockPro: () => void;
@@ -248,6 +305,17 @@ export const useAppStore = create<AppState>()(
       },
 
       resetDemo: async () => {
+        motionGlobalEpoch += 1;
+        motionPendingLoads.clear();
+        const liveUrls = new Set(Object.values(get().blobUrls));
+        for (const url of liveUrls) {
+          try {
+            URL.revokeObjectURL(url);
+          } catch {
+            /* noop */
+          }
+        }
+        set({ blobUrls: {} });
         try {
           await idbClear();
         } catch {
@@ -317,6 +385,7 @@ export const useAppStore = create<AppState>()(
 
       importLocalFiles: async (files) => {
         const errors: string[] = [];
+        const warnings: string[] = [];
         const ids: string[] = [];
         let added = 0;
         const state = get();
@@ -334,6 +403,26 @@ export const useAppStore = create<AppState>()(
             // Reuse the object URL created during inspection for the original.
             blobUrls[photoKey] = info.src;
             blobUrls[previewKey] = URL.createObjectURL(info.previewBlob);
+            let motion: MotionClipMeta | undefined;
+            if (info.motionBlob && info.motionMeta) {
+              const motionKey = `motion:${id}`;
+              try {
+                await idbPut(motionKey, info.motionBlob);
+                motion = {
+                  ...info.motionMeta,
+                  blobKey: motionKey,
+                  mime: info.motionMeta.mime || info.motionBlob.type || 'video/mp4',
+                };
+              } catch {
+                try {
+                  await idbDel(motionKey);
+                } catch {
+                  /* noop */
+                }
+                warnings.push('动态视频保存失败，已保留静帧');
+              }
+            }
+            if (info.warning) warnings.push(info.warning);
             const item: LibraryPhoto = {
               id,
               kind: 'photo',
@@ -346,6 +435,7 @@ export const useAppStore = create<AppState>()(
               width: info.width,
               height: info.height,
               meta: info.meta,
+              ...(motion ? { motion } : {}),
             };
             library = [item, ...library];
             ids.push(id);
@@ -355,16 +445,21 @@ export const useAppStore = create<AppState>()(
           }
         }
         if (added > 0) set({ library, blobUrls });
-        return { added, errors, ids };
+        return { added, errors, warnings, ids };
       },
 
       addCapturePhoto: async (input) => {
+        assertMotionPair(input.motionBlob, input.motionMeta);
         const id = `capture-${Date.now()}-${Math.floor(Math.random() * 999)}`;
         const photoKey = `photo:${id}`;
         const previewKey = `preview:${id}`;
         await idbPut(photoKey, input.blob);
         await idbPut(previewKey, input.blob);
         const url = URL.createObjectURL(input.blob);
+        const motion =
+          input.motionBlob && input.motionMeta
+            ? await saveMotionClip(id, input.motionBlob, input.motionMeta)
+            : undefined;
         const item: LibraryPhoto = {
           id,
           kind: 'photo',
@@ -377,6 +472,7 @@ export const useAppStore = create<AppState>()(
           width: input.width,
           height: input.height,
           meta: input.meta,
+          ...(motion ? { motion } : {}),
         };
         set({
           library: [item, ...get().library],
@@ -390,51 +486,84 @@ export const useAppStore = create<AppState>()(
         const target = state.library.find((i) => i.id === id);
         if (!target) return;
         const toRemove = new Set<string>([id]);
-        if (target.kind === 'photo') {
+        const queue: string[] = [id];
+        while (queue.length > 0) {
+          const current = queue.shift()!;
           for (const it of state.library) {
-            if (it.kind === 'edit' && it.sourceRef.kind === 'library' && it.sourceRef.itemId === id) {
+            if (
+              it.kind === 'edit' &&
+              it.sourceRef.kind === 'library' &&
+              it.sourceRef.itemId === current &&
+              !toRemove.has(it.id)
+            ) {
               toRemove.add(it.id);
+              queue.push(it.id);
             }
           }
         }
-        const keysToDelete: string[] = [];
-        const blobUrls = { ...state.blobUrls };
-        for (const rid of toRemove) {
-          const it = state.library.find((x) => x.id === rid);
-          if (!it) continue;
+        const removed = state.library.filter((it) => toRemove.has(it.id));
+        const surviving = state.library.filter((it) => !toRemove.has(it.id));
+        const survivingMotionKeys = new Set<string>();
+        for (const it of surviving) {
+          if (it.motion?.blobKey) survivingMotionKeys.add(it.motion.blobKey);
+        }
+        const keysToDelete = new Set<string>();
+        const motionKeysToDelete = new Set<string>();
+        for (const it of removed) {
           if (it.kind === 'edit') {
-            if (it.previewKey) keysToDelete.push(it.previewKey);
+            if (it.previewKey) keysToDelete.add(it.previewKey);
           } else {
-            if (it.blobKey) keysToDelete.push(it.blobKey);
-            if (it.previewKey) keysToDelete.push(it.previewKey);
+            if (it.blobKey) keysToDelete.add(it.blobKey);
+            if (it.previewKey) keysToDelete.add(it.previewKey);
+          }
+          if (it.motion?.blobKey && !survivingMotionKeys.has(it.motion.blobKey)) {
+            keysToDelete.add(it.motion.blobKey);
+            motionKeysToDelete.add(it.motion.blobKey);
           }
         }
+        for (const key of motionKeysToDelete) invalidateMotionKey(key);
+        // Unpublish first: any in-flight lazy load checks the current library
+        // after its await and will abort instead of recreating a URL.
+        set({ library: surviving });
         for (const key of keysToDelete) {
           try {
             await idbDel(key);
           } catch {
             /* noop */
           }
-          if (blobUrls[key]) {
-            try {
-              URL.revokeObjectURL(blobUrls[key]);
-            } catch {
-              /* noop */
-            }
-            delete blobUrls[key];
+        }
+        const currentUrls = get().blobUrls;
+        const nextUrls = { ...currentUrls };
+        const revokedCandidates = new Set<string>();
+        for (const key of keysToDelete) {
+          const url = nextUrls[key];
+          if (url) {
+            revokedCandidates.add(url);
+            delete nextUrls[key];
           }
         }
-        set({
-          library: state.library.filter((i) => !toRemove.has(i.id)),
-          blobUrls,
-        });
+        const remainingUrls = new Set(Object.values(nextUrls));
+        for (const url of revokedCandidates) {
+          if (remainingUrls.has(url)) continue;
+          try {
+            URL.revokeObjectURL(url);
+          } catch {
+            /* noop */
+          }
+        }
+        set({ blobUrls: nextUrls });
       },
 
       addEditFromExport: async (input) => {
+        assertMotionPair(input.motionBlob, input.motionMeta);
         const id = `edit-${Date.now()}-${Math.floor(Math.random() * 999)}`;
         const previewKey = `preview:${id}`;
         await idbPut(previewKey, input.previewBlob);
         const previewUrl = URL.createObjectURL(input.previewBlob);
+        const motion =
+          input.motionBlob && input.motionMeta
+            ? await saveMotionClip(id, input.motionBlob, input.motionMeta)
+            : undefined;
         const now = Date.now();
         const item: LibraryEdit = {
           id,
@@ -449,12 +578,56 @@ export const useAppStore = create<AppState>()(
           width: input.width,
           height: input.height,
           meta: input.meta,
+          ...(motion ? { motion } : {}),
         };
         set({
           library: [item, ...get().library],
           blobUrls: { ...get().blobUrls, [previewKey]: previewUrl },
         });
         return item;
+      },
+
+      ensureMotionUrl: (blobKey) => {
+        if (!blobKey) return Promise.resolve(undefined);
+        const existing = get().blobUrls[blobKey];
+        if (existing) return Promise.resolve(existing);
+        const pending = motionPendingLoads.get(blobKey);
+        if (pending) return pending;
+        const globalEpoch = motionGlobalEpoch;
+        const keyEpoch = motionKeyEpochs.get(blobKey) ?? 0;
+        let task!: Promise<string | undefined>;
+        task = (async () => {
+          try {
+            const blob = await idbGet<Blob>(blobKey);
+            if (!blob) return undefined;
+            const stale = () =>
+              globalEpoch !== motionGlobalEpoch ||
+              (motionKeyEpochs.get(blobKey) ?? 0) !== keyEpoch ||
+              !motionKeyReferenced(get().library, blobKey);
+            if (stale()) return undefined;
+            const already = get().blobUrls[blobKey];
+            if (already) return already;
+            const url = URL.createObjectURL(blob);
+            if (stale()) {
+              try {
+                URL.revokeObjectURL(url);
+              } catch {
+                /* noop */
+              }
+              return undefined;
+            }
+            set((state) => ({ blobUrls: { ...state.blobUrls, [blobKey]: url } }));
+            return url;
+          } catch {
+            return undefined;
+          } finally {
+            if (motionPendingLoads.get(blobKey) === task) {
+              motionPendingLoads.delete(blobKey);
+            }
+          }
+        })();
+        motionPendingLoads.set(blobKey, task);
+        return task;
       },
 
       installPack: async (packId) => {

@@ -1,4 +1,11 @@
-import type { LibraryEdit, LibraryItem, LibraryPhoto, PhotoMeta, SourceRef } from '../types';
+import type {
+  LibraryEdit,
+  LibraryItem,
+  LibraryPhoto,
+  MotionClipMeta,
+  PhotoMeta,
+  SourceRef,
+} from '../types';
 import { SAMPLE_BY_ID, sampleUrl } from './samples';
 
 export function sampleSrcById(sampleId: string): string | undefined {
@@ -81,6 +88,37 @@ export function resolveEditOriginal(
   blobUrls: Record<string, string>,
 ): ResolvedSource | null {
   return resolveSourceRef(edit.sourceRef, library, blobUrls);
+}
+
+export interface ResolvedMotionClip {
+  motion: MotionClipMeta;
+  origin: 'own' | 'source';
+}
+
+/**
+ * Resolve the motion clip shown in PhotoSheet. An edit owns its clip when it
+ * baked one; otherwise follow sourceRef through edits (cycle-safe) to find
+ * the original photo's clip and label it as not adjusted.
+ */
+export function resolveItemMotion(
+  item: LibraryItem,
+  library: LibraryItem[],
+): ResolvedMotionClip | null {
+  if (item.motion) return { motion: item.motion, origin: 'own' };
+  if (item.kind !== 'edit') return null;
+  const visited = new Set<string>([item.id]);
+  let ref: SourceRef = item.sourceRef;
+  for (;;) {
+    if (ref.kind === 'sample') return null;
+    const nextId = ref.itemId;
+    if (visited.has(nextId)) return null;
+    visited.add(nextId);
+    const next = library.find((candidate) => candidate.id === nextId);
+    if (!next) return null;
+    if (next.motion) return { motion: next.motion, origin: 'source' };
+    if (next.kind === 'photo') return null;
+    ref = next.sourceRef;
+  }
 }
 
 export function formatShutter(seconds: number | undefined): string {

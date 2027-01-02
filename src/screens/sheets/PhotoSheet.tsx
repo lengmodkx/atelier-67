@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   CalendarDays,
@@ -7,10 +7,14 @@ import {
   Frame as FrameIcon,
   Image as ImageIcon,
   MapPin,
+  Pause,
   Pencil,
+  Play,
+  RotateCcw,
   Share2,
   Trash2,
   TriangleAlert,
+  Video,
 } from 'lucide-react';
 import { Sheet } from '../../components/Sheet';
 import {
@@ -18,10 +22,18 @@ import {
   formatPhotoDate,
   resolveEditOriginal,
   resolveItemDisplaySrc,
+  resolveItemMotion,
   resolvePhotoOriginalSrc,
 } from '../../data/library';
 import { friendlyCameraName } from '../../data/cameraNames';
-import { fetchBlob, haptic, saveImageToDevice, shareBlobFile } from '../../native/bridge';
+import {
+  fetchBlob,
+  haptic,
+  saveImageToDevice,
+  saveVideoToDevice,
+  shareBlobFile,
+} from '../../native/bridge';
+import { idbGet } from '../../store/idb';
 import { useAppStore } from '../../store/useAppStore';
 import { useUiStore } from '../../store/useUiStore';
 import type { LibraryItem } from '../../types';
@@ -32,14 +44,62 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
   const lastRecipeId = useAppStore((s) => s.lastRecipeId);
   const touchLastRecipe = useAppStore((s) => s.touchLastRecipe);
   const removeLibraryItem = useAppStore((s) => s.removeLibraryItem);
+  const ensureMotionUrl = useAppStore((s) => s.ensureMotionUrl);
   const openEditor = useUiStore((s) => s.openEditor);
   const openFrame = useUiStore((s) => s.openFrame);
   const pushToast = useUiStore((s) => s.pushToast);
 
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [motionUrl, setMotionUrl] = useState<string | null>(null);
+  const [motionLoading, setMotionLoading] = useState(false);
+  const [motionPlaying, setMotionPlaying] = useState(false);
+  const [motionStarted, setMotionStarted] = useState(false);
+  const [motionError, setMotionError] = useState(false);
+  const [motionBusy, setMotionBusy] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const motionErrorToastRef = useRef(false);
 
   const item = library.find((i) => i.id === itemId);
+  const resolvedMotion = item ? resolveItemMotion(item, library) : null;
+  const motionKey = resolvedMotion?.motion.blobKey ?? '';
+
+  useEffect(() => {
+    setMotionUrl(null);
+    setMotionPlaying(false);
+    setMotionStarted(false);
+    setMotionError(false);
+    setMotionLoading(false);
+    motionErrorToastRef.current = false;
+    try {
+      videoRef.current?.pause();
+    } catch {
+      /* noop */
+    }
+    if (!motionKey) return;
+    let alive = true;
+    setMotionLoading(true);
+    ensureMotionUrl(motionKey)
+      .then((url) => {
+        if (!alive) return;
+        setMotionUrl(url ?? null);
+        setMotionLoading(false);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setMotionUrl(null);
+        setMotionLoading(false);
+      });
+    return () => {
+      alive = false;
+      try {
+        videoRef.current?.pause();
+      } catch {
+        /* noop */
+      }
+    };
+  }, [motionKey, ensureMotionUrl]);
+
   if (!item) {
     return (
       <Sheet title="照片已不在图库" onClose={onClose}>
@@ -131,6 +191,81 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
     }
   };
 
+  const notifyMotionError = () => {
+    setMotionError(true);
+    setMotionPlaying(false);
+    if (!motionErrorToastRef.current) {
+      motionErrorToastRef.current = true;
+      pushToast('当前浏览器无法解码该动态视频，仅显示静帧', 'default');
+    }
+  };
+
+  const playMotion = async (fromStart = false) => {
+    const video = videoRef.current;
+    if (!resolvedMotion || !motionUrl || !video) {
+      if (resolvedMotion) notifyMotionError();
+      return;
+    }
+    try {
+      if (fromStart) video.currentTime = 0;
+      await video.play();
+      setMotionPlaying(true);
+      setMotionStarted(true);
+      setMotionError(false);
+    } catch {
+      notifyMotionError();
+    }
+  };
+
+  const pauseMotion = () => {
+    try {
+      videoRef.current?.pause();
+    } catch {
+      /* noop */
+    }
+    setMotionPlaying(false);
+  };
+
+  const replayMotion = async () => {
+    const video = videoRef.current;
+    if (video) {
+      try {
+        video.currentTime = 0;
+      } catch {
+        /* noop */
+      }
+    }
+    await playMotion(true);
+  };
+
+  const saveDynamic = async () => {
+    if (!resolvedMotion || motionBusy) return;
+    setMotionBusy(true);
+    try {
+      const blob = await idbGet<Blob>(resolvedMotion.motion.blobKey);
+      if (!blob) throw new Error('动态视频文件不可用，请重新拍摄或导入');
+      const ext = /webm/i.test(resolvedMotion.motion.mime) ? '.webm' : '.mp4';
+      const base = item.fileName.replace(/\.[a-z0-9]+$/i, '');
+      const result = await saveVideoToDevice(
+        blob,
+        `${base}_Live_${Date.now()}${ext}`,
+        item.title,
+      );
+      pushToast(
+        result.mode === 'album'
+          ? '动态视频已保存到相册 · Atelier 67'
+          : result.mode === 'download'
+            ? '已下载动态视频'
+            : result.message,
+        'success',
+      );
+    } catch (e) {
+      pushToast(e instanceof Error ? e.message : '保存动态失败，请重试', 'error');
+    } finally {
+      setMotionBusy(false);
+    }
+  };
+
   const exportLabel = isEdit ? '分享预览' : '导出原图';
 
   return (
@@ -188,6 +323,25 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
               <span>图片加载中…</span>
             </div>
           )}
+          {resolvedMotion ? (
+            <video
+              ref={videoRef}
+              className={`ps-motion-video ${motionStarted && !motionError ? 'is-visible' : ''}`}
+              src={motionUrl ?? undefined}
+              playsInline
+              muted
+              loop
+              preload="metadata"
+              aria-label="动态视频预览"
+              onPlay={() => {
+                setMotionPlaying(true);
+                setMotionStarted(true);
+              }}
+              onPause={() => setMotionPlaying(false)}
+              onEnded={() => setMotionPlaying(false)}
+              onError={notifyMotionError}
+            />
+          ) : null}
           {isEdit ? (
             <div className="ps-photo-badge">
               <span className="pill pill-accent pill-mono">
@@ -198,6 +352,13 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
             <div className="ps-photo-badge">
               <span className="pill pill-mono">
                 <Check size={10} /> {isAlbumCapture ? '手机相册' : '手机直拍'}
+              </span>
+            </div>
+          ) : null}
+          {resolvedMotion ? (
+            <div className="ps-photo-motion-badge">
+              <span className="pill pill-mono">
+                <Video size={10} /> 动态
               </span>
             </div>
           ) : null}
@@ -214,6 +375,79 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
             {item.width}×{item.height}
           </span>
         </div>
+
+        {resolvedMotion ? (
+          <section className="ps-motion-card" aria-label="动态照片">
+            <div className="ps-motion-head">
+              <div className="ps-motion-title">
+                <span className="pill pill-vermilion-soft pill-mono">
+                  <Video size={10} /> 动态
+                </span>
+                <b>App 内动态照片（静帧 + 短动态视频）</b>
+              </div>
+              <span className="ps-motion-meta mono">
+                {`${(Math.max(0, resolvedMotion.motion.durationMs) / 1000).toFixed(1)}s · ${(resolvedMotion.motion.mime || '').split(';')[0]}${resolvedMotion.motion.width && resolvedMotion.motion.height ? ` · ${resolvedMotion.motion.width}×${resolvedMotion.motion.height}` : ''}`}
+              </span>
+            </div>
+            {resolvedMotion.origin === 'source' ? (
+              <p className="ps-motion-source-note">原照片动态视频，未应用本次调整</p>
+            ) : null}
+            {motionLoading ? <p className="ps-motion-status">正在准备动态视频…</p> : null}
+            {!motionLoading && !motionUrl ? (
+              <p className="ps-motion-status is-error">动态视频文件暂不可用，仅保留静帧。</p>
+            ) : null}
+            {motionError ? (
+              <p className="ps-motion-status is-error">当前浏览器无法解码该动态视频，仅显示静帧</p>
+            ) : null}
+            <div className="ps-motion-controls">
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => void playMotion(false)}
+                disabled={!motionUrl || motionPlaying || motionError}
+              >
+                <Play size={13} /> 播放动态
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={pauseMotion}
+                disabled={!motionPlaying}
+              >
+                <Pause size={13} /> 暂停
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => void replayMotion()}
+                disabled={!motionUrl || !motionStarted || motionError}
+              >
+                <RotateCcw size={13} /> 重播
+              </button>
+            </div>
+            <div className="ps-motion-save">
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => void exportImage()}
+                disabled={busy}
+              >
+                <Download size={13} /> 保存静帧
+              </button>
+              <button
+                type="button"
+                className="btn btn-ink btn-sm"
+                onClick={() => void saveDynamic()}
+                disabled={motionBusy || motionLoading}
+              >
+                <Download size={13} /> {motionBusy ? '正在保存…' : '保存动态'}
+              </button>
+            </div>
+            <p className="ps-motion-note">
+              静帧与动态视频分开保存在本机；不是系统 Live Photo / 动态照片，不保证系统相册识别为动态照片。
+            </p>
+          </section>
+        ) : null}
 
         <button type="button" className="ps-frame-entry" onClick={startFrame}>
           <span className="ps-fe-icon">

@@ -1,7 +1,8 @@
 import exifr from 'exifr';
 import { blobToPreview, loadImage } from '../engine/render';
 import { formatAperture, formatFocal, formatShutter } from './library';
-import type { PhotoMeta } from '../types';
+import { parseMotionPhoto } from './motionPhoto';
+import type { MotionClipMeta, PhotoMeta } from '../types';
 
 const ACCEPTED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
 const ACCEPTED_EXT = /\.(jpe?g|png|webp|avif)$/i;
@@ -16,6 +17,140 @@ export interface InspectedLocalFile {
   meta: PhotoMeta;
   title: string;
   fileName: string;
+  motionBlob?: Blob;
+  motionMeta?: Omit<MotionClipMeta, 'blobKey'>;
+  warning?: string;
+}
+
+const MOTION_DECODE_WARNING = '当前浏览器无法解码该动态视频，仅显示静帧';
+const MOTION_STILL_ONLY_WARNING = '这张动态照片只拿到静帧，动态片段不可用';
+
+interface MotionClipProbe {
+  decoded: boolean;
+  durationMs: number;
+  width?: number;
+  height?: number;
+}
+
+async function probeMotionClip(blob: Blob): Promise<MotionClipProbe> {
+  if (typeof document === 'undefined') {
+    return { decoded: false, durationMs: 0 };
+  }
+  return new Promise<MotionClipProbe>((resolve) => {
+    let url = '';
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+
+    const cleanup = () => {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      video.removeEventListener('loadeddata', onReady);
+      video.removeEventListener('canplay', onReady);
+      video.removeEventListener('error', onError);
+      try {
+        video.pause();
+      } catch {
+        /* noop */
+      }
+      try {
+        video.removeAttribute('src');
+        video.load();
+      } catch {
+        /* noop */
+      }
+      if (url) {
+        try {
+          URL.revokeObjectURL(url);
+        } catch {
+          /* noop */
+        }
+        url = '';
+      }
+    };
+
+    const finish = (result: MotionClipProbe) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(result);
+    };
+
+    const onReady = () => {
+      if (settled) return;
+      const duration = video.duration;
+      const durationMs =
+        Number.isFinite(duration) && duration > 0 ? Math.round(duration * 1000) : 0;
+      const width = Number.isFinite(video.videoWidth) && video.videoWidth > 0
+        ? Math.round(video.videoWidth)
+        : undefined;
+      const height = Number.isFinite(video.videoHeight) && video.videoHeight > 0
+        ? Math.round(video.videoHeight)
+        : undefined;
+      finish({ decoded: true, durationMs, width, height });
+    };
+
+    const onError = () => {
+      finish({ decoded: false, durationMs: 0 });
+    };
+
+    video.addEventListener('loadeddata', onReady);
+    video.addEventListener('canplay', onReady);
+    video.addEventListener('error', onError);
+    timer = setTimeout(() => finish({ decoded: false, durationMs: 0 }), 2500);
+    try {
+      url = URL.createObjectURL(blob);
+      video.src = url;
+    } catch {
+      finish({ decoded: false, durationMs: 0 });
+    }
+  });
+}
+
+function isJpegInput(file: File): boolean {
+  if (file.type === 'image/jpeg' || file.type === 'image/jpg') return true;
+  if (!file.type) return /\.jpe?g$/i.test(file.name);
+  return false;
+}
+
+async function inspectMotionPhoto(file: File): Promise<{
+  motionBlob?: Blob;
+  motionMeta?: Omit<MotionClipMeta, 'blobKey'>;
+  warning?: string;
+}> {
+  if (!isJpegInput(file)) return {};
+  let parsed;
+  try {
+    parsed = await parseMotionPhoto(file);
+  } catch {
+    parsed = { detected: false };
+  }
+  if (!parsed.detected || !parsed.videoBlob) {
+    return parsed.reason ? { warning: MOTION_STILL_ONLY_WARNING } : {};
+  }
+
+  const mime = parsed.mime || parsed.videoBlob.type || 'video/mp4';
+  const videoBlob = parsed.videoBlob.type === mime
+    ? parsed.videoBlob
+    : new Blob([parsed.videoBlob], { type: mime });
+  const probe = await probeMotionClip(videoBlob);
+  const motionMeta: Omit<MotionClipMeta, 'blobKey'> = {
+    mime,
+    durationMs: probe.durationMs,
+    mode: 'motion-photo',
+    ...(probe.width ? { width: probe.width } : {}),
+    ...(probe.height ? { height: probe.height } : {}),
+  };
+  return {
+    motionBlob: videoBlob,
+    motionMeta,
+    ...(probe.decoded ? {} : { warning: MOTION_DECODE_WARNING }),
+  };
 }
 
 function cleanModel(model?: string): string | undefined {
@@ -116,6 +251,8 @@ export async function inspectLocalFile(file: File): Promise<InspectedLocalFile> 
     ? `Atelier67_Local_${when.getFullYear()}${pad(when.getMonth() + 1)}${pad(when.getDate())}_${pad(when.getHours())}${pad(when.getMinutes())}${ext}`
     : originalName;
 
+  const motion = await inspectMotionPhoto(file);
+
   return {
     file,
     src,
@@ -125,5 +262,6 @@ export async function inspectLocalFile(file: File): Promise<InspectedLocalFile> 
     meta,
     title,
     fileName,
+    ...motion,
   };
 }

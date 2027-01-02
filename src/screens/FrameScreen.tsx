@@ -271,6 +271,13 @@ export function FrameScreen() {
         setSelectedKey(`lib:${res.ids[0]}`);
         pushToast(`已导入 ${res.added} 张，已选中第一张；可直接调参数或导出`, 'success');
       }
+      if (res.warnings.length > 0) {
+        const warning =
+          res.warnings.length > 1
+            ? `${res.warnings[0]}（另有 ${res.warnings.length - 1} 项提示）`
+            : res.warnings[0];
+        pushToast(warning, 'default');
+      }
       if (res.errors.length > 0) pushToast(res.errors[0], 'error');
     } catch (e) {
       pushToast(e instanceof Error ? e.message : '导入失败，请重试', 'error');

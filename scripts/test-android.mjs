@@ -265,6 +265,17 @@ const paramsSheetOk = await cdp.evaluate(`(() => {
 })()`);
 await sleep(400);
 log('R3 camera parameters sheet opens and closes cleanly', paramsSheetOk.open && paramsSheetOk.groups === 5, JSON.stringify(paramsSheetOk));
+const motionToggleOk = await cdp.evaluate(`(() => {
+  const b = document.querySelector('button[aria-label="动态照片"]');
+  if (!b) return { present: false };
+  const initial = b.getAttribute('aria-pressed');
+  b.click();
+  const afterOn = b.getAttribute('aria-pressed');
+  b.click();
+  const afterOff = b.getAttribute('aria-pressed');
+  return { present: true, initial, afterOn, afterOff };
+})()`);
+log('R1 motion photo toggle switches cleanly and defaults off', motionToggleOk.present && motionToggleOk.initial === 'false' && motionToggleOk.afterOn === 'true' && motionToggleOk.afterOff === 'false', JSON.stringify(motionToggleOk));
 // CDP's captureScreenshot cannot see WebView's <video> SurfaceView (the live
 // feed area comes out black), so the viewfinder evidence is a native screencap.
 nativeShot('25-capture-live-native');

@@ -5,15 +5,19 @@ import {
   CameraOff,
   Check,
   ChevronLeft,
+  Download,
   Eye,
   Frame as FrameIcon,
   ImagePlus,
   Info,
   LoaderCircle,
+  Pause,
+  Play,
   RefreshCw,
   SlidersHorizontal,
   Sparkles,
   SwitchCamera,
+  Video,
 } from 'lucide-react';
 import {
   applyCaptureParams,
@@ -40,11 +44,18 @@ import {
   type LivePreviewEffects,
   type LivePreviewStats,
 } from '../engine/livePreview';
+import {
+  startMotionRecording,
+  type MotionRecorderDebug,
+  type MotionRecorderResult,
+  type MotionRecorderSession,
+} from '../engine/motionRecorder';
 import { canvasToBlob, loadImage, renderPhotoToBlob } from '../engine/render';
-import { haptic, saveImageToDevice } from '../native/bridge';
+import { haptic, saveImageToDevice, saveVideoToDevice } from '../native/bridge';
+import { idbGet } from '../store/idb';
 import { useAppStore } from '../store/useAppStore';
 import { useUiStore } from '../store/useUiStore';
-import type { EditSnapshot, PhotoMeta, Recipe } from '../types';
+import type { EditSnapshot, MotionClipMeta, PhotoMeta, Recipe } from '../types';
 import { CaptureParamsSheet } from './sheets/CaptureParamsSheet';
 
 declare global {
@@ -56,6 +67,7 @@ declare global {
       readback: CaptureReadback;
       lastError: string | null;
     };
+    readonly __atelierMotionDebug?: MotionRecorderDebug;
   }
 }
 
@@ -76,6 +88,9 @@ interface CaptureResult {
   height: number;
   deliveryMsg: string;
   snapshot?: EditSnapshot;
+  motion?: MotionClipMeta;
+  motionUrl?: string;
+  motionNotice?: string;
 }
 
 interface CaptureSnapshot {
@@ -91,6 +106,7 @@ interface CaptureSnapshot {
   token: number;
   capabilities: CaptureCapabilities | null;
   captureSettings: CaptureSettingsRecord;
+  motionEnabled: boolean;
 }
 
 interface ProcessContext {
@@ -101,6 +117,8 @@ interface ProcessContext {
   metaSource: 'device-exif' | 'capture-fallback' | 'album-fallback';
   captureSettings: CaptureSettingsRecord;
   token?: number;
+  motionClip?: MotionRecorderResult | null;
+  motionRequested?: boolean;
 }
 
 interface DecodedSource {
@@ -143,6 +161,15 @@ const EMPTY_CAPTURE_READBACK: CaptureReadback = {
   whiteBalanceMode: null,
   focusMode: null,
   torch: null,
+};
+const IDLE_MOTION_DEBUG: MotionRecorderDebug = {
+  mime: null,
+  width: 0,
+  height: 0,
+  dimensions: { width: 0, height: 0 },
+  durationMs: 0,
+  renderedFrames: 0,
+  rendererMode: 'off',
 };
 
 const previewLutCache = new Map<string, Lut3D>();
@@ -437,6 +464,7 @@ export function CaptureScreen() {
   const touchLastRecipe = useAppStore((s) => s.touchLastRecipe);
   const addCapturePhoto = useAppStore((s) => s.addCapturePhoto);
   const addEditFromExport = useAppStore((s) => s.addEditFromExport);
+  const ensureMotionUrl = useAppStore((s) => s.ensureMotionUrl);
   const closeCapture = useUiStore((s) => s.closeCapture);
   const openFrame = useUiStore((s) => s.openFrame);
   const openEditor = useUiStore((s) => s.openEditor);
@@ -454,6 +482,11 @@ export function CaptureScreen() {
   const [compareHeld, setCompareHeld] = useState(false);
   const [previewReady, setPreviewReady] = useState(false);
   const [previewStats, setPreviewStats] = useState<LivePreviewStats>(IDLE_PREVIEW_STATS);
+  const [motionEnabled, setMotionEnabled] = useState(false);
+  const [motionRecording, setMotionRecording] = useState(false);
+  const [motionElapsed, setMotionElapsed] = useState(0);
+  const [resultVideoPlaying, setResultVideoPlaying] = useState(false);
+  const [motionSaving, setMotionSaving] = useState(false);
 
   const [params, setParamsState] = useState<CaptureParams>(() => loadCaptureParams());
   const [capabilities, setCapabilitiesState] = useState<CaptureCapabilities | null>(null);
@@ -512,6 +545,11 @@ export function CaptureScreen() {
     extraNotice?: string | null;
   } | null>(null);
   const applyLoopRef = useRef<Promise<void>>(Promise.resolve());
+  const motionEnabledRef = useRef(false);
+  const motionSessionRef = useRef<MotionRecorderSession | null>(null);
+  const motionDebugRef = useRef<MotionRecorderDebug>(IDLE_MOTION_DEBUG);
+  const resultVideoRef = useRef<HTMLVideoElement>(null);
+  const motionErrorToastRef = useRef(false);
 
   const recipe: Recipe | undefined = lookId === ORIGINAL ? undefined : RECIPE_BY_ID[lookId];
   const lookName = recipe?.name ?? '原片';
@@ -695,6 +733,15 @@ export function CaptureScreen() {
           /* noop */
         }
       }
+      const motionSession = motionSessionRef.current;
+      motionSessionRef.current = null;
+      if (motionSession) {
+        try {
+          motionSession.cancel();
+        } catch {
+          /* noop */
+        }
+      }
       gateRef.current = { baselineFrames: 0, awaiting: false };
       previewReadyRef.current = false;
       previewStatsRef.current = IDLE_PREVIEW_STATS;
@@ -809,6 +856,57 @@ export function CaptureScreen() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    const readMotionDebug = () => motionSessionRef.current?.getDebug() ?? motionDebugRef.current;
+    let defined = false;
+    try {
+      Object.defineProperty(window, '__atelierMotionDebug', {
+        configurable: true,
+        enumerable: false,
+        get: readMotionDebug,
+      });
+      defined = true;
+    } catch {
+      defined = false;
+    }
+    return () => {
+      if (!defined) return;
+      try {
+        const desc = Object.getOwnPropertyDescriptor(window, '__atelierMotionDebug');
+        if (desc && desc.get === readMotionDebug) {
+          Reflect.deleteProperty(window, '__atelierMotionDebug');
+        }
+      } catch {
+        /* noop */
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!motionRecording) {
+      setMotionElapsed(0);
+      return;
+    }
+    const started = performance.now();
+    setMotionElapsed(0);
+    const timer = window.setInterval(() => {
+      if (mountedRef.current) setMotionElapsed(Math.min(2500, performance.now() - started));
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [motionRecording]);
+
+  useEffect(() => {
+    motionErrorToastRef.current = false;
+    setResultVideoPlaying(false);
+    if (!result) {
+      try {
+        resultVideoRef.current?.pause();
+      } catch {
+        /* noop */
+      }
+    }
+  }, [result]);
 
   // Start / restart the live viewfinder.
   useEffect(() => {
@@ -1109,10 +1207,109 @@ export function CaptureScreen() {
     }
   }, [phase, lookId, hidePreviewReady]);
 
+  const toggleMotionEnabled = useCallback(() => {
+    if (phaseRef.current !== 'live' || countdownRef.current !== null || motionSessionRef.current) return;
+    const next = !motionEnabledRef.current;
+    motionEnabledRef.current = next;
+    setMotionEnabled(next);
+    void haptic('light');
+  }, []);
+
+  const cancelActiveMotion = useCallback(() => {
+    const session = motionSessionRef.current;
+    motionSessionRef.current = null;
+    if (session) {
+      motionDebugRef.current = session.getDebug();
+      try {
+        session.cancel();
+      } catch {
+        /* noop */
+      }
+    }
+    if (mountedRef.current) setMotionRecording(false);
+  }, []);
+
+  const handleCancelRecording = useCallback(() => {
+    captureTokenRef.current += 1;
+    captureBusyRef.current = false;
+    cancelActiveMotion();
+    cancelCountdown();
+    stopStream();
+    if (mountedRef.current) {
+      setProcessError(null);
+      changePhase('requesting');
+      setStreamKey((k) => k + 1);
+    }
+  }, [cancelActiveMotion, cancelCountdown, changePhase, stopStream]);
+
   const handleClose = useCallback(() => {
+    cancelActiveMotion();
     stopStream();
     if (mountedRef.current) closeCapture();
-  }, [stopStream, closeCapture]);
+  }, [cancelActiveMotion, stopStream, closeCapture]);
+
+  const notifyMotionDecodeError = useCallback(() => {
+    if (motionErrorToastRef.current) return;
+    motionErrorToastRef.current = true;
+    setResultVideoPlaying(false);
+    pushToast('当前浏览器无法解码该动态视频，仅显示静帧', 'default');
+  }, [pushToast]);
+
+  const toggleResultMotion = async () => {
+    const video = resultVideoRef.current;
+    if (!result?.motion || !result.motionUrl || !video) {
+      if (result?.motion) notifyMotionDecodeError();
+      return;
+    }
+    if (resultVideoPlaying) {
+      try {
+        video.pause();
+      } catch {
+        /* noop */
+      }
+      setResultVideoPlaying(false);
+      return;
+    }
+    try {
+      video.currentTime = 0;
+      await video.play();
+      if (mountedRef.current) setResultVideoPlaying(true);
+    } catch {
+      if (mountedRef.current) {
+        setResultVideoPlaying(false);
+        notifyMotionDecodeError();
+      }
+    }
+  };
+
+  const saveResultMotion = async () => {
+    const motion = result?.motion;
+    if (!motion || motionSaving) return;
+    setMotionSaving(true);
+    try {
+      const blob = await idbGet<Blob>(motion.blobKey);
+      if (!blob) throw new Error('动态视频文件不可用，请重新拍摄或导入');
+      const ext = /webm/i.test(motion.mime) ? '.webm' : '.mp4';
+      const baseName = result?.fileName.replace(/\.[a-z0-9]+$/i, '') || 'Atelier67_Motion';
+      const delivery = await saveVideoToDevice(
+        blob,
+        `${baseName}_Live_${Date.now()}${ext}`,
+        result?.title,
+      );
+      pushToast(
+        delivery.mode === 'album'
+          ? '动态视频已保存到相册 · Atelier 67'
+          : delivery.mode === 'download'
+            ? '已下载动态视频'
+            : delivery.message,
+        'success',
+      );
+    } catch (e) {
+      pushToast(e instanceof Error ? e.message : '保存动态视频失败', 'error');
+    } finally {
+      if (mountedRef.current) setMotionSaving(false);
+    }
+  };
 
   // Escape priority: countdown cancel -> close params sheet -> close capture screen.
   useEffect(() => {
@@ -1130,12 +1327,19 @@ export function CaptureScreen() {
         updateParamsOpen(false);
         return;
       }
-      if (phaseRef.current === 'capturing') return;
+      if (phaseRef.current === 'capturing') {
+        if (motionSessionRef.current) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          handleCancelRecording();
+        }
+        return;
+      }
       handleClose();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [cancelCountdown, handleClose, updateParamsOpen]);
+  }, [cancelCountdown, handleCancelRecording, handleClose, updateParamsOpen]);
 
   const selectLook = (id: string) => {
     void haptic('light');
@@ -1317,6 +1521,23 @@ export function CaptureScreen() {
     const intensityForShot = context.intensity;
     const lookNameForShot = context.lookName;
     const token = context.token;
+    const motionClip = context.motionClip ?? null;
+    const motionRequested = Boolean(context.motionRequested);
+    let motionNotice =
+      motionRequested && !motionClip ? '当前环境不支持动态录制，已保留静帧' : undefined;
+    const motionInput = motionClip
+      ? {
+          motionBlob: motionClip.blob,
+          motionMeta: {
+            mime: motionClip.mime,
+            durationMs: motionClip.durationMs,
+            mode: 'capture' as const,
+            hasAudio: false,
+            width: motionClip.width,
+            height: motionClip.height,
+          },
+        }
+      : {};
     try {
       const rawItem = await addCapturePhoto({
         blob: rawBlob,
@@ -1325,11 +1546,13 @@ export function CaptureScreen() {
         meta,
         title: `${fromAlbum ? '相册原片' : '直拍原片'} · ${timeLabel}`,
         fileName: `Atelier67_Direct_raw_${stamp}.jpg`,
+        ...(!recipeForShot && motionClip ? motionInput : {}),
       });
 
       let deliveryBlob: Blob;
       let editId: string | undefined;
       let snapshot: EditSnapshot | undefined;
+      let resultMotion: MotionClipMeta | undefined = recipeForShot ? undefined : rawItem.motion;
       let title = '直出原片';
       let fileName = `Atelier67_Direct_RAW_${stamp}.jpg`;
       let outW = w;
@@ -1374,8 +1597,10 @@ export function CaptureScreen() {
           fileName,
           title,
           meta,
+          ...(motionClip ? motionInput : {}),
         });
         editId = edit.id;
+        resultMotion = edit.motion;
         previewUrl = useAppStore.getState().blobUrls[edit.previewKey ?? ''] ?? previewUrl;
         touchLastRecipe(recipeForShot.id);
       } else {
@@ -1385,6 +1610,10 @@ export function CaptureScreen() {
         deliveryBlob = delivery.blob;
         outW = delivery.width;
         outH = delivery.height;
+      }
+
+      if (motionClip && !resultMotion) {
+        motionNotice = '动态视频保存失败，已保留静帧';
       }
 
       if (!mountedRef.current) return;
@@ -1406,6 +1635,20 @@ export function CaptureScreen() {
 
       if (!mountedRef.current) return;
       if (token !== undefined && captureTokenRef.current !== token) return;
+      let motionUrl: string | undefined;
+      if (resultMotion) {
+        try {
+          motionUrl = await ensureMotionUrl(resultMotion.blobKey);
+        } catch {
+          motionUrl = undefined;
+        }
+        if (!mountedRef.current) return;
+        if (token !== undefined && captureTokenRef.current !== token) return;
+        if (!motionUrl) {
+          motionNotice = motionNotice ?? '动态视频暂不可用，仅显示静帧';
+        }
+      }
+      if (motionNotice) pushToast(motionNotice, 'default');
       void haptic('heavy');
       setResult({
         rawId: rawItem.id,
@@ -1420,6 +1663,9 @@ export function CaptureScreen() {
         height: outH,
         deliveryMsg,
         snapshot,
+        motion: resultMotion,
+        motionUrl,
+        motionNotice,
       });
       changePhase('done');
     } catch (e) {
@@ -1437,11 +1683,14 @@ export function CaptureScreen() {
   const captureNow = async (snapshot: CaptureSnapshot) => {
     const token = snapshot.token;
     const generation = snapshot.generation;
+    const motionRequested = snapshot.motionEnabled;
     const isStale = () =>
       !mountedRef.current ||
       captureTokenRef.current !== token ||
       streamGenRef.current !== generation;
     let pendingDecoded: DecodedSource | null = null;
+    let motionSession: MotionRecorderSession | null = null;
+    let motionPromise: Promise<MotionRecorderResult | null> | null = null;
     try {
       const video = videoRef.current;
       if (!video || !video.videoWidth || !video.videoHeight) {
@@ -1450,6 +1699,61 @@ export function CaptureScreen() {
       const videoW = video.videoWidth;
       const videoH = video.videoHeight;
       changePhase('capturing');
+
+      if (motionRequested) {
+        const session = startMotionRecording({
+          video,
+          aspect: snapshot.params.aspect,
+          facing: snapshot.facing,
+          look: snapshot.recipe
+            ? {
+                lut: getRecipePreviewLut(snapshot.recipe),
+                intensity: snapshot.intensity,
+                grain: snapshot.recipe.look.grain ?? 0.28,
+                vignette: snapshot.recipe.look.vignette ?? 0.22,
+                seed: `motion:${snapshot.recipe.id}`,
+              }
+            : null,
+          durationMs: 2500,
+          sourceTrack: snapshot.track,
+        });
+        if (session) {
+          motionSession = session;
+          motionSessionRef.current = session;
+          motionDebugRef.current = session.getDebug();
+          setMotionRecording(true);
+          motionPromise = session.done.then((result) => {
+            if (motionSessionRef.current === session) motionSessionRef.current = null;
+            motionDebugRef.current = session.getDebug();
+            if (mountedRef.current) setMotionRecording(false);
+            return result;
+          });
+        } else {
+          motionDebugRef.current = { ...IDLE_MOTION_DEBUG };
+        }
+      }
+
+      const waitMotion = async (): Promise<MotionRecorderResult | null> => {
+        if (!motionPromise) return null;
+        try {
+          return await motionPromise;
+        } catch {
+          return null;
+        }
+      };
+      const abortMotion = () => {
+        if (!motionSession) return;
+        const session = motionSession;
+        motionSession = null;
+        if (motionSessionRef.current === session) motionSessionRef.current = null;
+        try {
+          session.cancel();
+        } catch {
+          /* noop */
+        }
+        motionDebugRef.current = session.getDebug();
+        if (mountedRef.current) setMotionRecording(false);
+      };
 
       let acceptedBlob: Blob | null = null;
       let acceptedSource: DecodedSource | null = null;
@@ -1463,17 +1767,22 @@ export function CaptureScreen() {
           snapshot.params.fillLightMode,
         );
         if (isStale()) {
+          abortMotion();
           return;
         }
         if (photoBlob) {
           const parsedExif = await extractCaptureExif(photoBlob);
-          if (isStale()) return;
+          if (isStale()) {
+            abortMotion();
+            return;
+          }
           try {
             const decoded = await decodeBlobToSource(photoBlob);
             pendingDecoded = decoded;
             if (isStale()) {
               decoded.close();
               pendingDecoded = null;
+              abortMotion();
               return;
             }
             const hasExif = Object.keys(parsedExif).length > 0;
@@ -1492,7 +1801,10 @@ export function CaptureScreen() {
           }
         }
       }
-      if (isStale()) return;
+      if (isStale()) {
+        abortMotion();
+        return;
+      }
 
       if (!acceptedSource) {
         const currentVideo = videoRef.current;
@@ -1507,7 +1819,15 @@ export function CaptureScreen() {
           facing: snapshot.facing,
           preserveOriginal: false,
         });
-        if (isStale()) return;
+        if (isStale()) {
+          abortMotion();
+          return;
+        }
+        const motionClip = await waitMotion();
+        if (isStale()) {
+          abortMotion();
+          return;
+        }
         stopStream({ preserveCapture: true });
         await processRaw(prepared.blob, prepared.width, prepared.height, 'camera', {
           recipe: snapshot.recipe,
@@ -1517,6 +1837,8 @@ export function CaptureScreen() {
           metaSource: 'capture-fallback',
           captureSettings: snapshot.captureSettings,
           token,
+          motionClip,
+          motionRequested,
         });
         return;
       }
@@ -1551,7 +1873,15 @@ export function CaptureScreen() {
       acceptedSource.close();
       if (pendingDecoded === acceptedSource) pendingDecoded = null;
       acceptedSource = null;
-      if (isStale()) return;
+      if (isStale()) {
+        abortMotion();
+        return;
+      }
+      const motionClip = await waitMotion();
+      if (isStale()) {
+        abortMotion();
+        return;
+      }
       stopStream({ preserveCapture: true });
       await processRaw(prepared.blob, prepared.width, prepared.height, 'camera', {
         recipe: snapshot.recipe,
@@ -1561,11 +1891,32 @@ export function CaptureScreen() {
         metaSource,
         captureSettings: snapshot.captureSettings,
         token,
+        motionClip,
+        motionRequested,
       });
     } catch (e) {
       if (pendingDecoded) {
         pendingDecoded.close();
         pendingDecoded = null;
+      }
+      if (motionSession) {
+        const session = motionSession;
+        motionSession = null;
+        if (motionSessionRef.current === session) motionSessionRef.current = null;
+        try {
+          session.cancel();
+        } catch {
+          /* noop */
+        }
+        motionDebugRef.current = session.getDebug();
+        if (mountedRef.current) setMotionRecording(false);
+        if (motionPromise) {
+          try {
+            await motionPromise;
+          } catch {
+            /* noop */
+          }
+        }
       }
       const stale = !mountedRef.current || captureTokenRef.current !== token;
       stopStream();
@@ -1573,6 +1924,16 @@ export function CaptureScreen() {
       setProcessError(e instanceof Error ? e.message : '拍照失败，请重试');
       changePhase('error');
     } finally {
+      if (motionSession && motionSessionRef.current === motionSession) {
+        try {
+          motionSession.cancel();
+        } catch {
+          /* noop */
+        }
+        motionSessionRef.current = null;
+        motionDebugRef.current = motionSession.getDebug();
+        if (mountedRef.current) setMotionRecording(false);
+      }
       captureBusyRef.current = false;
     }
   };
@@ -1627,6 +1988,7 @@ export function CaptureScreen() {
       token: captureTokenRef.current,
       capabilities: capabilitiesRef.current,
       captureSettings: toSettingsRecord(snapshotParams, readbackRef.current),
+      motionEnabled: motionEnabledRef.current,
     };
     captureBusyRef.current = true;
     void haptic('medium');
@@ -1717,6 +2079,7 @@ export function CaptureScreen() {
 
   const retake = () => {
     void haptic('light');
+    cancelActiveMotion();
     cancelCountdown();
     stopStream();
     captureBusyRef.current = false;
@@ -1917,7 +2280,7 @@ export function CaptureScreen() {
   return (
     <div
       ref={rootRef}
-      className={`cap-root ${result ? 'is-result' : ''} ${countdown !== null ? 'is-countdown' : ''}`}
+      className={`cap-root ${result ? 'is-result' : ''} ${countdown !== null ? 'is-countdown' : ''} ${motionRecording ? 'is-recording' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label="直出相机"
@@ -2086,14 +2449,44 @@ export function CaptureScreen() {
             </div>
           ) : null}
 
-          {phase === 'capturing' ? (
+          {phase === 'capturing' && motionRecording ? (
+            <div className="cap-motion-progress" role="status" aria-live="polite">
+              <div className="cap-motion-progress-card">
+                <div className="cap-motion-progress-head">
+                  <span className="cap-dot" aria-hidden="true" />
+                  <b>动态录制中 2.5s</b>
+                </div>
+                <div
+                  className="cap-motion-progress-bar"
+                  role="progressbar"
+                  aria-label="动态录制进度"
+                  aria-valuemin={0}
+                  aria-valuemax={2500}
+                  aria-valuenow={Math.round(motionElapsed)}
+                >
+                  <span style={{ width: `${Math.min(100, Math.max(0, (motionElapsed / 2500) * 100))}%` }} />
+                </div>
+                <div className="cap-motion-progress-foot">
+                  <span>静帧与短视频分开保存</span>
+                  <button
+                    type="button"
+                    className="cap-motion-cancel"
+                    onClick={handleCancelRecording}
+                    aria-label="取消录制"
+                  >
+                    取消录制
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : phase === 'capturing' ? (
             <div className="cap-center cap-processing" role="status">
               <LoaderCircle size={26} className="spin" />
               <p>{recipe ? `正在按「${recipe.name}」直出…` : '正在保存直拍原片…'}</p>
             </div>
           ) : null}
 
-          {phase === 'live' || phase === 'requesting' ? (
+          {phase === 'live' || phase === 'requesting' || motionRecording ? (
             <div className="cap-bottom-wrap">
               {phase === 'live' && recipe ? (
                 <div className="cap-compare-row">
@@ -2102,6 +2495,7 @@ export function CaptureScreen() {
                     className={`cap-compare-btn ${compareHeld ? 'is-held' : ''}`}
                     aria-label="按住对比原片"
                     aria-pressed={compareHeld}
+                    disabled={motionRecording}
                     onPointerDown={handleComparePointerDown}
                     onPointerUp={handleComparePointerRelease}
                     onPointerCancel={handleComparePointerRelease}
@@ -2127,11 +2521,28 @@ export function CaptureScreen() {
                   </span>
                 </div>
 
+                <div className="cap-motion-row">
+                  <button
+                    type="button"
+                    className={`cap-motion-toggle ${motionEnabled ? 'is-on' : ''}`}
+                    onClick={toggleMotionEnabled}
+                    aria-label="动态照片"
+                    aria-pressed={motionEnabled}
+                    disabled={phase !== 'live' || countdown !== null || motionRecording}
+                  >
+                    <Video size={14} strokeWidth={1.8} aria-hidden="true" />
+                    <span>动态</span>
+                    <em>2.5s · 无声</em>
+                  </button>
+                  <span className="cap-motion-hint">静帧 + 短视频，分开保存</span>
+                </div>
+
                 <div className="cap-looks hide-scrollbar" role="group" aria-label="选择直出创意外观">
                   <button
                     type="button"
                     className={`cap-look ${lookId === ORIGINAL ? 'is-active' : ''}`}
                     onClick={() => selectLook(ORIGINAL)}
+                    disabled={motionRecording}
                     aria-pressed={lookId === ORIGINAL}
                     aria-label="原片直出"
                   >
@@ -2148,6 +2559,7 @@ export function CaptureScreen() {
                         type="button"
                         className={`cap-look ${active ? 'is-active' : ''}`}
                         onClick={() => selectLook(r.id)}
+                        disabled={motionRecording}
                         aria-pressed={active}
                         aria-label={`直出外观：${r.name}`}
                       >
@@ -2177,6 +2589,7 @@ export function CaptureScreen() {
                       step={0.02}
                       value={intensity}
                       onChange={(e) => changeIntensity(Number(e.target.value))}
+                      disabled={motionRecording}
                       aria-label="直出外观强度"
                     />
                     <b className="mono">{Math.round(intensity * 100)}</b>
@@ -2184,7 +2597,13 @@ export function CaptureScreen() {
                 ) : null}
 
                 <div className="cap-controls">
-                  <button type="button" className="cap-side" onClick={() => pickInputRef.current?.click()} aria-label="从相册选一张">
+                  <button
+                    type="button"
+                    className="cap-side"
+                    onClick={() => pickInputRef.current?.click()}
+                    disabled={motionRecording}
+                    aria-label="从相册选一张"
+                  >
                     <ImagePlus size={19} strokeWidth={1.7} />
                     <span>相册</span>
                   </button>
@@ -2192,12 +2611,18 @@ export function CaptureScreen() {
                     type="button"
                     className="cap-shutter"
                     onClick={triggerShutter}
-                    disabled={phase !== 'live' || countdown !== null}
+                    disabled={phase !== 'live' || countdown !== null || motionRecording}
                     aria-label="拍照并直出"
                   >
                     <span className="cap-shutter-inner" />
                   </button>
-                  <button type="button" className="cap-side" onClick={() => rawInputRef.current?.click()} aria-label="用系统相机拍">
+                  <button
+                    type="button"
+                    className="cap-side"
+                    onClick={() => rawInputRef.current?.click()}
+                    disabled={motionRecording}
+                    aria-label="用系统相机拍"
+                  >
                     <Camera size={19} strokeWidth={1.7} />
                     <span>系统相机</span>
                   </button>
@@ -2216,6 +2641,7 @@ export function CaptureScreen() {
             accept="image/*"
             capture="environment"
             aria-label="用系统相机拍"
+            disabled={motionRecording}
             onChange={(e) => void handleFallbackFile(e.target.files?.[0], 'camera')}
           />
           <input
@@ -2224,6 +2650,7 @@ export function CaptureScreen() {
             type="file"
             accept="image/*"
             aria-label="从相册选一张"
+            disabled={motionRecording}
             onChange={(e) => void handleFallbackFile(e.target.files?.[0], 'album')}
           />
         </>
@@ -2245,9 +2672,29 @@ export function CaptureScreen() {
           <div className="cap-result-scroll hide-scrollbar">
             <div className="cap-result-img-wrap">
               <img src={result.previewUrl} alt={result.title} draggable={false} />
+              {result.motion ? (
+                <video
+                  ref={resultVideoRef}
+                  className={`cap-result-video ${resultVideoPlaying ? 'is-visible' : ''}`}
+                  src={result.motionUrl}
+                  playsInline
+                  muted
+                  loop
+                  preload="metadata"
+                  aria-label="动态视频预览"
+                  onError={notifyMotionDecodeError}
+                  onPlay={() => setResultVideoPlaying(true)}
+                  onPause={() => setResultVideoPlaying(false)}
+                />
+              ) : null}
               <span className="pill pill-cream-outline pill-mono cap-result-badge">
                 <Check size={10} /> {result.edited ? '创意外观已烘焙' : '原片'}
               </span>
+              {result.motion ? (
+                <span className="pill pill-mono cap-result-motion-badge">
+                  <Video size={10} /> 动态
+                </span>
+              ) : null}
             </div>
 
             <div className="cap-result-info">
@@ -2265,6 +2712,49 @@ export function CaptureScreen() {
                 <Info size={12} /> 已存入「我的图库」：原片保留为「{result.fromAlbum ? '相册原片' : '直拍原片'}」，直出成片可作为作品继续调整或加边框。原片只存本机图库；交付的成片不写 EXIF / GPS。
               </p>
             </div>
+
+            {result.motion ? (
+              <section className="cap-result-motion" aria-label="动态照片">
+                <div className="cap-result-motion-head">
+                  <span className="pill pill-accent pill-mono">
+                    <Video size={10} /> 动态
+                  </span>
+                  <span className="cap-result-motion-meta mono">
+                    {`${(Math.max(0, result.motion.durationMs) / 1000).toFixed(1)}s · ${(result.motion.mime || '').split(';')[0]}${result.motion.width && result.motion.height ? ` · ${result.motion.width}×${result.motion.height}` : ''}`}
+                  </span>
+                </div>
+                <p className="cap-result-motion-title">App 内动态照片（静帧 + 短动态视频）</p>
+                <p className="cap-result-motion-copy">
+                  静帧与动态视频分开保存在「我的图库」；不是系统 Live Photo，也不保证系统相册识别为动态照片。
+                </p>
+                <div className="cap-result-motion-actions">
+                  <button
+                    type="button"
+                    className="btn btn-cream-outline btn-sm"
+                    onClick={() => void toggleResultMotion()}
+                    disabled={!result.motionUrl}
+                  >
+                    {resultVideoPlaying ? <Pause size={14} /> : <Play size={14} />}
+                    {resultVideoPlaying ? '暂停' : '播放动态'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-cream-outline btn-sm"
+                    onClick={() => void saveResultMotion()}
+                    disabled={motionSaving}
+                  >
+                    <Download size={14} />
+                    {motionSaving ? '正在保存…' : '保存动态视频'}
+                  </button>
+                </div>
+              </section>
+            ) : null}
+
+            {result.motionNotice ? (
+              <div className="cap-result-motion-notice" role="status">
+                <Info size={13} /> {result.motionNotice}
+              </div>
+            ) : null}
 
             <div className="cap-result-actions">
               <button type="button" className="btn btn-cream cap-cta-primary" onClick={finishToFrame}>
