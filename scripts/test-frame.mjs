@@ -70,7 +70,15 @@ await page.locator('input[aria-label="焦距"]').fill('85mm');
 await page.locator('input[aria-label="边框标题"]').fill('光落在她肩上');
 const afterEdit = await canvasHash();
 log('Editing camera parameters & caption updates canvas', beforeEdit !== afterEdit, `${beforeEdit} → ${afterEdit}`);
-log('Manual edit badge appears', (await page.locator('.fr-source-badge.is-edited').count()) === 1, await page.locator('.fr-source-badge').innerText());
+const editBadge = await page.locator('.fr-camera-params .fr-source-badge').innerText();
+const summaryBadge = await page.locator('.fr-param-summary .fr-source-badge').innerText();
+log(
+  'Manual edit badge appears',
+  (await page.locator('.fr-camera-params .fr-source-badge.is-edited').count()) === 1 &&
+    (await page.locator('.fr-param-summary .fr-source-badge.is-edited').count()) === 1 &&
+    summaryBadge === editBadge,
+  `${editBadge} / summary ${summaryBadge}`,
+);
 
 // move sliders & paper & seal
 await page.locator('input[aria-label="外边距百分比"]').evaluate((el) => {

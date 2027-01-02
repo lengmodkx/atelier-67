@@ -11,8 +11,15 @@ import {
   Wand2,
 } from 'lucide-react';
 import { BrandSeal } from '../components/Brand';
+import { formatExposureTime } from '../camera/params';
+import type { CaptureSettingsRecord } from '../camera/params';
 import { FRAME_FORMATS, FRAME_PAPERS, FRAME_TEMPLATES, FRAME_TEMPLATE_BY_ID, makeFrameConfig } from '../data/frames';
-import { resolveEditOriginal, resolveItemDisplaySrc, resolvePhotoOriginalSrc } from '../data/library';
+import {
+  describePhotoMetaSource,
+  resolveEditOriginal,
+  resolveItemDisplaySrc,
+  resolvePhotoOriginalSrc,
+} from '../data/library';
 import { SAMPLES, sampleUrl } from '../data/samples';
 import {
   FRAME_META_FIELDS,
@@ -20,6 +27,7 @@ import {
   ensureFrameFonts,
   loadFrameImage,
   renderFrameToBlob,
+  resolveFrameMetaField,
 } from '../engine/frame';
 import { haptic, saveImageToDevice, shareBlobFile } from '../native/bridge';
 import { useAppStore } from '../store/useAppStore';
@@ -37,6 +45,8 @@ interface FrameSource {
   kind: 'edit' | 'photo' | 'sample';
   itemId?: string;
   sampleId?: string;
+  /** underlying library record used for provenance classification */
+  item?: LibraryItem;
   title: string;
   /** short source label shown in the picker meta */
   label: string;
@@ -59,6 +69,53 @@ const EMPTY_META: PhotoMeta = {
   date: '',
   location: '',
 };
+
+const CORE_META_KEYS: ReadonlyArray<keyof FrameMetaFields> = ['focal', 'aperture', 'shutter', 'iso'];
+
+interface MetaDraftState {
+  key: string;
+  meta: PhotoMeta;
+  edited: boolean;
+}
+
+function clonePhotoMeta(meta: PhotoMeta | undefined): PhotoMeta {
+  const base: PhotoMeta = { ...EMPTY_META, ...(meta ?? {}) };
+  if (meta?.captureSettings) {
+    return { ...base, captureSettings: { ...meta.captureSettings } };
+  }
+  return base;
+}
+
+function formatSignedSetting(value: number): string {
+  const rounded = Math.round(value * 100) / 100;
+  return `${rounded > 0 ? '+' : ''}${rounded}`;
+}
+
+function formatCaptureSettings(settings: CaptureSettingsRecord): string {
+  const parts: string[] = [`画幅 ${settings.aspect}`];
+  if (settings.stillQuality === 'high') parts.push('高画质');
+  else if (settings.stillQuality === 'standard') parts.push('标准画质');
+  if (settings.timer > 0) parts.push(`定时 ${settings.timer}s`);
+  if (typeof settings.ev === 'number' && Number.isFinite(settings.ev)) {
+    parts.push(`EV ${formatSignedSetting(settings.ev)}`);
+  }
+  if (typeof settings.iso === 'number' && Number.isFinite(settings.iso) && settings.iso > 0) {
+    parts.push(`ISO ${settings.iso}`);
+  }
+  if (typeof settings.shutter === 'number' && Number.isFinite(settings.shutter) && settings.shutter > 0) {
+    parts.push(`快门 ${formatExposureTime(settings.shutter)}`);
+  }
+  if (typeof settings.wb === 'number' && Number.isFinite(settings.wb) && settings.wb > 0) {
+    parts.push(`色温 ${settings.wb}K`);
+  }
+  if (typeof settings.focus === 'number' && Number.isFinite(settings.focus)) {
+    parts.push(`对焦 ${settings.focus}`);
+  }
+  if (settings.fillLight === 'flash') parts.push('补光 闪光灯');
+  else if (settings.fillLight === 'auto') parts.push('补光 自动');
+  if (settings.torch) parts.push('手电筒 开');
+  return `App 拍摄设置：${parts.join(' · ')}`;
+}
 
 function pickKey(sources: FrameSource[], init: { itemId?: string; sampleId?: string } | null): string | undefined {
   if (!init) return undefined;
@@ -103,6 +160,7 @@ function sourceFromItem(item: LibraryItem, library: LibraryItem[], blobUrls: Rec
     kind: item.kind === 'edit' ? 'edit' : 'photo',
     itemId: item.id,
     sampleId: item.kind === 'photo' ? item.sampleId : item.sourceRef.kind === 'sample' ? item.sourceRef.sampleId : undefined,
+    item,
     title: item.title,
     label,
     meta,
@@ -159,8 +217,6 @@ export function FrameScreen() {
   const [config, setConfig] = useState<FrameConfig>(() =>
     makeFrameConfig('silver-print', { caption: '', author: 'Atelier 67', format: 'jpeg' }),
   );
-  const [metaDraft, setMetaDraft] = useState<PhotoMeta>(() => ({ ...(sources[0]?.meta ?? EMPTY_META) }));
-  const [metaEdited, setMetaEdited] = useState(false);
   const [presetName, setPresetName] = useState('');
   const [busy, setBusy] = useState<'export' | 'share' | null>(null);
   const [previewState, setPreviewState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -170,12 +226,29 @@ export function FrameScreen() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
-  const metaInitForKey = useRef<string>('');
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const cameraParamsRef = useRef<HTMLDivElement>(null);
+  const captionKeyRef = useRef<string>('');
 
   const current = useMemo(() => {
     if (!sources.length) return undefined;
     return sources.find((s) => s.key === selectedKey) ?? sources.find((s) => s.kind === 'edit') ?? sources[0];
   }, [sources, selectedKey]);
+
+  // Draft metadata is keyed to the current photo. Whenever the selection changes,
+  // derive synchronously from that photo's own meta so preview/export never see
+  // the previous photo's edits (the effect below commits the new key).
+  const [metaState, setMetaState] = useState<MetaDraftState>(() => ({
+    key: '',
+    meta: clonePhotoMeta(undefined),
+    edited: false,
+  }));
+  const draftState: MetaDraftState =
+    current && metaState.key === current.key
+      ? metaState
+      : { key: current?.key ?? '', meta: clonePhotoMeta(current?.meta), edited: false };
+  const metaDraft = draftState.meta;
+  const metaEdited = draftState.edited;
 
   // Consume a one-shot init (from library or editor) once sources are available.
   useEffect(() => {
@@ -206,14 +279,17 @@ export function FrameScreen() {
     }
   };
 
-  // When the photo changes, reset caption + metadata to that photo's own values.
+  // When the photo changes, commit a fresh draft keyed to it and reset caption.
   useEffect(() => {
     if (!current) return;
-    if (metaInitForKey.current === current.key) return;
-    metaInitForKey.current = current.key;
-    setMetaDraft({ ...EMPTY_META, ...(current.meta ?? {}) });
-    setMetaEdited(false);
-    setConfig((prev) => ({ ...prev, caption: current.title }));
+    setMetaState((prev) => {
+      if (prev.key === current.key) return prev;
+      return { key: current.key, meta: clonePhotoMeta(current.meta), edited: false };
+    });
+    if (captionKeyRef.current !== current.key) {
+      captionKeyRef.current = current.key;
+      setConfig((prev) => ({ ...prev, caption: current.title }));
+    }
   }, [current]);
 
   // Load preview image.
@@ -287,21 +363,34 @@ export function FrameScreen() {
     setConfig((prev) => ({ ...prev, metaFields: { ...prev.metaFields, [key]: !prev.metaFields[key] } }));
   };
 
-  const setMetaText = (key: Exclude<keyof PhotoMeta, 'iso'>, value: string) => {
-    setMetaEdited(true);
-    setMetaDraft((prev) => ({ ...prev, [key]: value }));
+  const setMetaText = (key: Exclude<keyof FrameMetaFields, 'iso'>, value: string) => {
+    if (!current) return;
+    setMetaState((prev) => {
+      const base: MetaDraftState =
+        prev.key === current.key
+          ? prev
+          : { key: current.key, meta: clonePhotoMeta(current.meta), edited: false };
+      return { key: current.key, meta: { ...base.meta, [key]: value } as PhotoMeta, edited: true };
+    });
   };
 
   const setMetaIso = (value: string) => {
-    setMetaEdited(true);
+    if (!current) return;
     const n = parseInt(value.replace(/[^\d]/g, ''), 10);
-    setMetaDraft((prev) => ({ ...prev, iso: Number.isFinite(n) ? n : 0 }));
+    const iso = Number.isFinite(n) ? n : 0;
+    setMetaState((prev) => {
+      const base: MetaDraftState =
+        prev.key === current.key
+          ? prev
+          : { key: current.key, meta: clonePhotoMeta(current.meta), edited: false };
+      return { key: current.key, meta: { ...base.meta, iso }, edited: true };
+    });
   };
 
   const resetMeta = () => {
+    if (!current) return;
     void haptic('light');
-    setMetaDraft({ ...EMPTY_META, ...(current?.meta ?? {}) });
-    setMetaEdited(false);
+    setMetaState({ key: current.key, meta: clonePhotoMeta(current.meta), edited: false });
     pushToast('已恢复原片参数', 'default');
   };
 
@@ -400,10 +489,44 @@ export function FrameScreen() {
   }
 
   const tpl = FRAME_TEMPLATE_BY_ID[config.templateId];
-  const sourceBadge = metaEdited ? '已手动修改' : current.isDemo ? '演示样片参数' : '原片 EXIF';
+  const sourceInfo = describePhotoMetaSource({
+    item: current.item,
+    library,
+    sampleId: current.sampleId,
+    isDemo: current.isDemo,
+    meta: metaDraft,
+    metaEdited,
+  });
+  const badgeClass = metaEdited ? 'is-edited' : sourceInfo.kind === 'demo' ? 'is-demo' : '';
+  const missingCoreField = FRAME_META_FIELDS.find(
+    (f) => CORE_META_KEYS.includes(f.key) && !resolveFrameMetaField(metaDraft, f.key).present,
+  );
+  const hasMissingCore = Boolean(missingCoreField);
+  const scrollToMetaEditor = () => {
+    void haptic('light');
+    const scroller =
+      scrollRef.current ?? document.querySelector<HTMLElement>('.screen-scroll');
+    const container =
+      cameraParamsRef.current ?? document.querySelector<HTMLElement>('.fr-camera-params');
+    if (scroller && container) {
+      const reduced =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const scrollerRect = scroller.getBoundingClientRect();
+      const targetRect = container.getBoundingClientRect();
+      const top = scroller.scrollTop + (targetRect.top - scrollerRect.top) - 8;
+      scroller.scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
+    }
+    const targetKey = missingCoreField?.key ?? 'camera';
+    const label = FRAME_META_FIELDS.find((f) => f.key === targetKey)?.label ?? '相机';
+    const input =
+      container?.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`) ??
+      container?.querySelector<HTMLInputElement>('input[aria-label="相机"]');
+    input?.focus({ preventScroll: true });
+  };
   return (
     <div className="screen frame-screen">
-      <div className="screen-scroll hide-scrollbar">
+      <div className="screen-scroll hide-scrollbar" ref={scrollRef}>
         <header className="page fr-head">
           <div className="fr-head-row">
             <div>
@@ -413,7 +536,7 @@ export function FrameScreen() {
                 加一个边框。
               </h1>
               <p className="page-lede">
-                选照片、挑边框，把相机与拍摄参数留在照片边上；参数来自原片 EXIF 或演示样片，可自行修改。
+                复框 · 只装框，不再调色。选照片、挑边框，把相机与拍摄参数留在照片边上；参数来自原片 EXIF、手机直拍 EXIF 或演示样片，可自行修改。
               </p>
             </div>
             <div className="fr-head-actions">
@@ -445,6 +568,7 @@ export function FrameScreen() {
               {current.title} · {current.label}
             </span>
           </div>
+          <p className="fr-source-note">复框 · 只装框，不再调色</p>
           <div className="fr-source-strip hide-scrollbar">
             <button
               type="button"
@@ -498,6 +622,42 @@ export function FrameScreen() {
           />
         </section>
 
+        <section className="page fr-param-summary" aria-label="照片参数摘要">
+          <div className="fr-param-head">
+            <h2>照片参数</h2>
+            <span className={`fr-source-badge ${badgeClass}`}>{sourceInfo.frameBadge}</span>
+          </div>
+          <p className="fr-param-hint">{sourceInfo.frameHint}</p>
+          <div className="fr-param-grid">
+            {FRAME_META_FIELDS.map((f) => {
+              const resolved = resolveFrameMetaField(metaDraft, f.key);
+              return (
+                <div key={f.key} className="fr-param-item" data-field={f.key}>
+                  <span className="fr-param-label">{f.label}</span>
+                  <b className={`fr-param-value ${resolved.present ? '' : 'is-missing'}`}>
+                    {resolved.present ? resolved.value : '未记录'}
+                  </b>
+                </div>
+              );
+            })}
+          </div>
+          {metaDraft.captureSettings ? (
+            <p className="fr-capture-settings">{formatCaptureSettings(metaDraft.captureSettings)}</p>
+          ) : null}
+          <div className="fr-param-actions">
+            {hasMissingCore ? (
+              <p className="fr-param-missing">部分参数未记录，可点击补全</p>
+            ) : null}
+            <button
+              type="button"
+              className="btn btn-outline btn-sm fr-param-edit-btn"
+              onClick={scrollToMetaEditor}
+            >
+              {hasMissingCore ? '补全参数' : '编辑参数'}
+            </button>
+          </div>
+        </section>
+
         <section className="page fr-stage-wrap" aria-label="边框预览">
           <div className={`fr-stage ${config.templateId === 'film-rebate' ? 'is-film' : ''}`}>
             {previewState === 'error' ? (
@@ -509,7 +669,7 @@ export function FrameScreen() {
                 ref={canvasRef}
                 className={`fr-canvas ${previewState === 'ready' ? 'is-ready' : ''}`}
                 role="img"
-                aria-label={`边框预览：${tpl.name}，${current.title}，相机 ${metaDraft.camera || '未填写'}`}
+                aria-label={`边框预览：${tpl.name}，${current.title}，相机 ${resolveFrameMetaField(metaDraft, 'camera').value || '未填写'}`}
               />
             )}
             {previewState === 'loading' ? (
@@ -711,16 +871,12 @@ export function FrameScreen() {
           </div>
 
           {/* ---- camera parameters ---- */}
-          <div className="fr-group">
+          <div className="fr-group fr-camera-params" ref={cameraParamsRef}>
             <div className="fr-sec-head">
               <h2>相机参数</h2>
-              <span className={`fr-source-badge ${metaEdited ? 'is-edited' : current.isDemo ? 'is-demo' : ''}`}>{sourceBadge}</span>
+              <span className={`fr-source-badge ${badgeClass}`}>{sourceInfo.frameBadge}</span>
             </div>
-            <p className="fr-group-hint">
-              {current.isDemo
-                ? '当前照片是演示样片：相机与拍摄参数为演示数据，并非原图 EXIF。可自由修改，只影响边框文字，不改原片与图库。'
-                : '参数读取自本地原片 EXIF；缺失字段可手填。只影响边框文字，不改原片与图库。'}
-            </p>
+            <p className="fr-group-hint">{sourceInfo.frameHint}</p>
             <div className="fr-field-chips" role="group" aria-label="边框显示哪些参数">
               {FRAME_META_FIELDS.map((f) => {
                 const on = config.metaFields[f.key];
@@ -762,7 +918,9 @@ export function FrameScreen() {
                       type="text"
                       value={metaDraft[f.key] ?? ''}
                       placeholder={f.placeholder}
-                      onChange={(e) => setMetaText(f.key as Exclude<keyof PhotoMeta, 'iso'>, e.target.value)}
+                      onChange={(e) =>
+                        setMetaText(f.key as Exclude<keyof FrameMetaFields, 'iso'>, e.target.value)
+                      }
                       aria-label={f.label}
                     />
                   </label>

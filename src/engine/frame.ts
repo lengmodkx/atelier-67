@@ -71,22 +71,105 @@ export function formatFrameDate(iso: string | undefined): string {
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** One-line EXIF-ish metadata summary, respecting enabled fields. */
-export function frameMetaLine(meta: PhotoMeta | undefined, fields: FrameMetaFields): string {
-  if (!meta) return '';
-  const parts: string[] = [];
-  const cam = friendlyCameraName(meta.camera);
-  if (fields.camera && cam) parts.push(cam);
-  if (fields.lens && meta.lens) parts.push(meta.lens);
-  if (fields.focal && meta.focal) parts.push(meta.focal);
-  if (fields.aperture && meta.aperture) parts.push(meta.aperture);
-  if (fields.shutter && meta.shutter) parts.push(meta.shutter);
-  if (fields.iso && meta.iso) parts.push(`ISO ${meta.iso}`);
-  if (fields.date) {
-    const d = formatFrameDate(meta.date);
-    if (d) parts.push(d);
+export interface FrameMetaFieldResolution {
+  present: boolean;
+  value: string;
+}
+
+function trimmedMetaString(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function isDashToken(value: string): boolean {
+  return value === '—' || value === '-';
+}
+
+/** True for tokens such as `0`, `0mm`, `f/0`, `f/0.0`, `0s`, `0.0s`. */
+function isZeroPhotographicToken(value: string): boolean {
+  const nums = value.match(/\d+(?:\.\d+)?/g);
+  if (!nums || nums.length === 0) return false;
+  return nums.every((n) => Number(n) === 0);
+}
+
+/**
+ * Shared field validity/formatting helper for Frame Studio summary and canvas
+ * renderers, keyed by FrameMetaFields. Zero-valued photographic tokens and
+ * blank/dash placeholders count as missing; valid values containing zero
+ * (50mm, f/1.0, 1/1000s, ISO 100) remain valid.
+ */
+export function resolveFrameMetaField(
+  meta: PhotoMeta | undefined,
+  key: keyof FrameMetaFields,
+): FrameMetaFieldResolution {
+  if (!meta) return { present: false, value: '' };
+  switch (key) {
+    case 'camera': {
+      const raw = trimmedMetaString(meta.camera);
+      if (!raw || isDashToken(raw)) return { present: false, value: '' };
+      const value = friendlyCameraName(raw).trim();
+      if (!value || isDashToken(value)) return { present: false, value: '' };
+      return { present: true, value };
+    }
+    case 'lens': {
+      const raw = trimmedMetaString(meta.lens);
+      if (!raw || isDashToken(raw)) return { present: false, value: '' };
+      return { present: true, value: raw };
+    }
+    case 'focal':
+    case 'aperture':
+    case 'shutter': {
+      const raw = trimmedMetaString(meta[key]);
+      if (!raw || isDashToken(raw) || isZeroPhotographicToken(raw)) {
+        return { present: false, value: '' };
+      }
+      return { present: true, value: raw };
+    }
+    case 'iso': {
+      const iso = meta.iso;
+      if (typeof iso !== 'number' || !Number.isFinite(iso) || iso <= 0) {
+        return { present: false, value: '' };
+      }
+      return { present: true, value: String(iso) };
+    }
+    case 'date': {
+      const raw = trimmedMetaString(meta.date);
+      if (!raw || isDashToken(raw)) return { present: false, value: '' };
+      const formatted = trimmedMetaString(formatFrameDate(raw));
+      if (!formatted || isDashToken(formatted)) return { present: false, value: '' };
+      return { present: true, value: formatted };
+    }
+    case 'location': {
+      const raw = trimmedMetaString(meta.location);
+      if (!raw || isDashToken(raw)) return { present: false, value: '' };
+      return { present: true, value: raw };
+    }
   }
-  if (fields.location && meta.location) parts.push(meta.location);
+}
+
+/** One-line EXIF-ish metadata summary, respecting enabled fields. */
+export function frameMetaLine(
+  meta: PhotoMeta | undefined,
+  fields: FrameMetaFields,
+  showMeta = true,
+): string {
+  if (!meta || !showMeta) return '';
+  const parts: string[] = [];
+  const order: Array<keyof FrameMetaFields> = [
+    'camera',
+    'lens',
+    'focal',
+    'aperture',
+    'shutter',
+    'iso',
+    'date',
+    'location',
+  ];
+  for (const key of order) {
+    if (!fields[key]) continue;
+    const resolved = resolveFrameMetaField(meta, key);
+    if (!resolved.present) continue;
+    parts.push(key === 'iso' ? `ISO ${resolved.value}` : resolved.value);
+  }
   return parts.join('  ·  ');
 }
 
@@ -287,6 +370,10 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, 
   const maxLines = opts.maxLines ?? 1;
   const lhRatio = opts.lineHeight ?? 1.24;
   const minSize = opts.minSize ?? opts.startSize * 0.6;
+  const effectiveMin =
+    opts.maxHeight != null
+      ? Math.max(4, Math.min(minSize, opts.maxHeight / lhRatio))
+      : minSize;
   let size = opts.startSize;
   for (;;) {
     const font = `${opts.weight} ${size}px ${opts.family}`;
@@ -295,20 +382,43 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, 
     const lineH = size * lhRatio;
     let height = lines.length * lineH;
     let fits = lines.length <= maxLines && (opts.maxHeight == null || height <= opts.maxHeight + 0.5);
-    if (!fits && size <= minSize) {
-      const byHeight = opts.maxHeight ? Math.max(1, Math.floor((opts.maxHeight + 0.5) / lineH)) : maxLines;
+    if (!fits && size <= effectiveMin) {
+      const byHeight = opts.maxHeight
+        ? Math.max(1, Math.floor((opts.maxHeight + 0.5) / lineH))
+        : maxLines;
       const keep = Math.max(1, Math.min(maxLines, byHeight));
-      if (lines.length > keep) {
-        lines = lines.slice(0, keep);
-        let last = lines[keep - 1];
-        while (last.length > 1 && ctx.measureText(`${last}…`).width > maxWidth) last = last.slice(0, -1);
-        lines[keep - 1] = `${last}…`;
+      lines = lines.slice(0, keep);
+      // Guarantee every painted line fits the available width.
+      for (let i = 0; i < lines.length; i++) {
+        let line = lines[i];
+        if (ctx.measureText(line).width <= maxWidth) continue;
+        if (i === lines.length - 1 || keep > 1) {
+          while (line.length > 1 && ctx.measureText(`${line}…`).width > maxWidth) {
+            line = line.slice(0, -1);
+          }
+          if (ctx.measureText(`${line}…`).width <= maxWidth) {
+            line = `${line}…`;
+          } else if (line.length > 1) {
+            while (line.length > 1 && ctx.measureText(line).width > maxWidth) {
+              line = line.slice(0, -1);
+            }
+          } else {
+            line = '';
+          }
+        } else {
+          while (line.length > 1 && ctx.measureText(line).width > maxWidth) {
+            line = line.slice(0, -1);
+          }
+        }
+        lines[i] = line;
       }
+      lines = lines.filter((line) => line.length > 0);
+      if (lines.length === 0) lines = [''];
       height = lines.length * lineH;
       fits = true;
     }
     if (fits) return { size, lines, height, lineHeight: lineH, font };
-    size = Math.max(minSize, size * 0.93);
+    size = Math.max(effectiveMin, size * 0.93);
   }
 }
 
@@ -423,13 +533,13 @@ function drawEditorialBottom(
   const { W, bottomTop, bottomH, photoX, photoW } = L;
   const sealR = cfg.seal ? W * 0.0245 : 0;
   const reserve = sealR ? sealR * 2.85 : 0;
-  const contentW = photoW - reserve;
+  const contentW = Math.max(1, photoW - reserve);
   const center = cfg.align === 'center' || mode === 'gallery' || mode === 'instant';
   const align: CanvasTextAlign = center ? 'center' : 'left';
   const x = photoX;
   const padTop = bottomH * (mode === 'gallery' ? 0.13 : mode === 'instant' ? 0.14 : 0.16);
   const padBottom = bottomH * 0.16;
-  const availH = bottomH - padTop - padBottom;
+  const availH = Math.max(0, bottomH - padTop - padBottom);
   const captionText = (cfg.caption.trim() || title || '未命名作品').replace(/\s+/g, ' ');
   const sizes =
     mode === 'gallery'
@@ -438,6 +548,14 @@ function drawEditorialBottom(
         ? { sm: 0.036, md: 0.044, lg: 0.052 }
         : { sm: 0.042, md: 0.054, lg: 0.066 };
   const capStart = W * sizes[cfg.titleSize];
+  const capRatio = mode === 'gallery' ? 1.24 : 1.26;
+  const capMinRatio = mode === 'gallery' ? 0.55 : mode === 'instant' ? 0.58 : 0.56;
+
+  const gGalCap = Math.min(W * 0.018, availH * 0.08);
+  const gA = Math.min(W * 0.015, availH * 0.08);
+  const gM = Math.min(W * 0.016, availH * 0.08);
+  const gSmall = Math.min(W * 0.012, availH * 0.08);
+  const ruleH = mode === 'gallery' ? Math.min(W * 0.024, availH * 0.12) : 0;
 
   // author
   const authorText = cfg.author.trim();
@@ -449,108 +567,152 @@ function drawEditorialBottom(
       startSize: W * 0.0145,
       minSize: W * 0.0105,
       maxLines: 1,
+      maxHeight: Math.max(4, availH * 0.24),
     });
   }
   // meta
   let metaFit: FittedText | null = null;
-  if (cfg.showMeta) {
-    const line = frameMetaLine(meta, cfg.metaFields);
-    if (line) {
-      metaFit = fitText(ctx, line, contentW, {
-        family: MONO,
-        weight: 500,
-        startSize: W * (mode === 'gallery' ? 0.0158 : 0.017),
-        minSize: W * 0.0105,
+  const metaLine = frameMetaLine(meta, cfg.metaFields, cfg.showMeta);
+  if (metaLine) {
+    metaFit = fitText(ctx, metaLine, contentW, {
+      family: MONO,
+      weight: 500,
+      startSize: W * (mode === 'gallery' ? 0.0158 : 0.017),
+      minSize: W * 0.0105,
+      maxLines: 2,
+      lineHeight: 1.58,
+      maxHeight: Math.max(4, availH * (mode === 'gallery' ? 0.42 : 0.4)),
+    });
+  }
+
+  type BlockType = 'caption' | 'author' | 'rule' | 'meta';
+  interface EditorialBlock {
+    type: BlockType;
+    height: number;
+    fit?: FittedText;
+  }
+  const gapBetween = (a: BlockType, b: BlockType): number => {
+    if (mode === 'gallery') {
+      if (a === 'caption' && (b === 'author' || b === 'rule' || b === 'meta')) return gGalCap;
+      if (a === 'author' && (b === 'rule' || b === 'meta')) return gSmall;
+      return 0;
+    }
+    if (mode === 'instant') {
+      if (a === 'caption' && (b === 'author' || b === 'meta')) return gA;
+      if (a === 'author' && b === 'meta') return gSmall;
+      return 0;
+    }
+    if (a === 'author' && b === 'caption') return gA;
+    if (a === 'caption' && b === 'meta') return gM;
+    if (a === 'author' && b === 'meta') return gA;
+    return 0;
+  };
+  const sequenceHeight = (blocks: EditorialBlock[]): number => {
+    let total = 0;
+    for (let i = 0; i < blocks.length; i++) {
+      total += blocks[i].height;
+      if (i > 0) total += gapBetween(blocks[i - 1].type, blocks[i].type);
+    }
+    return total;
+  };
+
+  const authorBlock: EditorialBlock | null = authorFit
+    ? { type: 'author', height: authorFit.height, fit: authorFit }
+    : null;
+  const metaBlock: EditorialBlock | null = metaFit
+    ? { type: 'meta', height: metaFit.height, fit: metaFit }
+    : null;
+  const ruleBlock: EditorialBlock | null =
+    mode === 'gallery' ? { type: 'rule', height: ruleH } : null;
+
+  const nonCaptionBlocks: EditorialBlock[] = [];
+  if (mode === 'gallery') {
+    if (authorBlock) nonCaptionBlocks.push(authorBlock);
+    if (ruleBlock) nonCaptionBlocks.push(ruleBlock);
+    if (metaBlock) nonCaptionBlocks.push(metaBlock);
+  } else {
+    if (authorBlock) nonCaptionBlocks.push(authorBlock);
+    if (metaBlock) nonCaptionBlocks.push(metaBlock);
+  }
+
+  let captionFit: FittedText | null = null;
+  let blocks = nonCaptionBlocks;
+  if (cfg.showCaption) {
+    const captionMarker: EditorialBlock = { type: 'caption', height: 0 };
+    let withCaption: EditorialBlock[];
+    if (mode === 'print' || mode === 'darkroom') {
+      withCaption = [];
+      if (authorBlock) withCaption.push(authorBlock);
+      withCaption.push(captionMarker);
+      if (metaBlock) withCaption.push(metaBlock);
+    } else {
+      withCaption = [captionMarker, ...nonCaptionBlocks];
+    }
+    const capBudget = availH - sequenceHeight(withCaption);
+    if (capBudget >= 5) {
+      captionFit = fitText(ctx, captionText, contentW, {
+        family: hasCjk(captionText) ? SERIF_CN : SERIF,
+        weight: hasCjk(captionText) ? 800 : 400,
+        startSize: capStart,
+        minSize: capStart * capMinRatio,
         maxLines: 2,
-        lineHeight: 1.58,
+        maxHeight: capBudget,
+        lineHeight: capRatio,
       });
+      blocks = withCaption.map((b) =>
+        b.type === 'caption'
+          ? { type: 'caption', height: captionFit!.height, fit: captionFit! }
+          : b,
+      );
     }
   }
-  const authorGap = authorFit ? W * 0.015 : 0;
-  const metaGap = metaFit ? W * 0.016 : 0;
-  const ruleH = mode === 'gallery' ? W * 0.024 : 0;
 
   let y = bottomTop + padTop;
-  const reserved = (authorFit ? authorFit.height + authorGap : 0) + (metaFit ? metaFit.height + metaGap : 0) + ruleH;
-
-  if (mode === 'gallery') {
-    // caption first, centered
-    if (cfg.showCaption) {
-      const capFit = fitText(ctx, captionText, contentW, {
-        family: hasCjk(captionText) ? SERIF_CN : SERIF,
-        weight: hasCjk(captionText) ? 800 : 400,
-        startSize: capStart,
-        minSize: capStart * 0.55,
-        maxLines: 2,
-        maxHeight: Math.max(W * 0.05, availH - reserved),
-        lineHeight: 1.24,
-      });
-      paintText(ctx, capFit, x, y, contentW, L.text, align);
-      y += capFit.height + W * 0.018;
+  for (let i = 0; i < blocks.length; i++) {
+    const block = blocks[i];
+    if (i > 0) y += gapBetween(blocks[i - 1].type, block.type);
+    if (block.type === 'rule') {
+      const ruleW = W * 0.1;
+      ctx.save();
+      ctx.fillStyle = L.faint;
+      const ruleX = center ? x + (contentW - ruleW) / 2 : x;
+      ctx.fillRect(ruleX, y, ruleW, Math.max(1, W * 0.0014));
+      ctx.restore();
+      y += block.height;
+    } else if (block.fit) {
+      paintText(
+        ctx,
+        block.fit,
+        x,
+        y,
+        contentW,
+        block.type === 'caption' ? L.text : L.muted,
+        align,
+      );
+      y += block.height;
     }
-    if (authorFit) {
-      paintText(ctx, authorFit, x, y, contentW, L.muted, align);
-      y += authorFit.height + W * 0.012;
-    }
-    // short rule
-    const ruleW = W * 0.1;
-    ctx.save();
-    ctx.fillStyle = L.faint;
-    const ruleX = center ? x + (contentW - ruleW) / 2 : x;
-    ctx.fillRect(ruleX, y, ruleW, Math.max(1, W * 0.0014));
-    ctx.restore();
-    y += ruleH;
-    if (metaFit) {
-      paintText(ctx, metaFit, x, y, contentW, L.muted, align);
-    }
-  } else if (mode === 'instant') {
-    if (cfg.showCaption) {
-      const capFit = fitText(ctx, captionText, contentW, {
-        family: hasCjk(captionText) ? SERIF_CN : SERIF,
-        weight: hasCjk(captionText) ? 800 : 400,
-        startSize: capStart,
-        minSize: capStart * 0.58,
-        maxLines: 2,
-        maxHeight: Math.max(W * 0.045, availH - reserved),
-        lineHeight: 1.26,
-      });
-      paintText(ctx, capFit, x, y, contentW, L.text, align);
-      y += capFit.height + W * 0.015;
-    }
-    if (authorFit) {
-      paintText(ctx, authorFit, x, y, contentW, L.muted, align);
-      y += authorFit.height + W * 0.012;
-    }
-    if (metaFit) paintText(ctx, metaFit, x, y, contentW, L.muted, align);
-  } else {
-    // silver print / darkroom mat: author → caption → meta
-    if (authorFit) {
-      paintText(ctx, authorFit, x, y, contentW, L.muted, align);
-      y += authorFit.height + authorGap;
-    }
-    if (cfg.showCaption) {
-      const capFit = fitText(ctx, captionText, contentW, {
-        family: hasCjk(captionText) ? SERIF_CN : SERIF,
-        weight: hasCjk(captionText) ? 800 : 400,
-        startSize: capStart,
-        minSize: capStart * 0.56,
-        maxLines: 2,
-        maxHeight: Math.max(W * 0.055, availH - reserved),
-        lineHeight: 1.26,
-      });
-      paintText(ctx, capFit, x, y, contentW, L.text, align);
-      y += capFit.height + metaGap;
-    }
-    if (metaFit) paintText(ctx, metaFit, x, y, contentW, L.muted, align);
   }
 
   // bottom-right microline (print colophon)
   if (mode === 'print' || mode === 'darkroom') {
     const micro = mode === 'darkroom' ? 'ATELIER 67 · DARKROOM PRINT' : 'ATELIER 67 · SILVER PRINT';
-    const mFit = fitText(ctx, micro, contentW, { family: MONO, weight: 500, startSize: W * 0.0115, minSize: W * 0.0085, maxLines: 1 });
+    const mFit = fitText(ctx, micro, contentW, {
+      family: MONO,
+      weight: 500,
+      startSize: W * 0.0115,
+      minSize: W * 0.0085,
+      maxLines: 1,
+    });
     const my = bottomTop + bottomH - padBottom * 0.72 - mFit.height;
-    if (!cfg.seal) paintText(ctx, mFit, x, my, contentW, hexToRgba(L.text, 0.4), cfg.align === 'center' ? 'center' : 'left');
-    else paintText(ctx, mFit, x, my, contentW, hexToRgba(L.text, 0.4), cfg.align === 'center' ? 'center' : 'left');
+    paintText(
+      ctx,
+      mFit,
+      x,
+      my,
+      contentW,
+      hexToRgba(L.text, 0.4),
+      cfg.align === 'center' ? 'center' : 'left',
+    );
   }
 
   if (cfg.seal) {
@@ -561,118 +723,318 @@ function drawEditorialBottom(
 function drawSpecPlate(ctx: CanvasRenderingContext2D, L: FrameLayout, cfg: FrameConfig, meta: PhotoMeta | undefined, title: string): void {
   const { W, bottomTop, bottomH, photoX, photoW } = L;
   const sealR = cfg.seal ? W * 0.0245 : 0;
-  const contentW = photoW - (sealR ? sealR * 2.9 : 0);
+  const contentW = Math.max(1, photoW - (sealR ? sealR * 2.9 : 0));
   const x = photoX;
-  let y = bottomTop + bottomH * 0.115;
+  const padTop = bottomH * 0.115;
+  const padBottom = bottomH * 0.08;
+  const availH = Math.max(0, bottomH - padTop - padBottom);
+  const align: CanvasTextAlign = cfg.align === 'center' ? 'center' : 'left';
   ctx.save();
   ctx.fillStyle = L.faint;
   ctx.fillRect(photoX, bottomTop + bottomH * 0.06, photoW, Math.max(1, W * 0.0013));
   ctx.restore();
 
   if (cfg.metaLayout === 'line') {
-    const line = cfg.showMeta ? frameMetaLine(meta, cfg.metaFields) : '';
+    const line = frameMetaLine(meta, cfg.metaFields, cfg.showMeta);
+    const captionText = (cfg.caption.trim() || title || '未命名作品').replace(/\s+/g, ' ');
+    const gap = Math.max(4, Math.min(W * 0.016, availH * 0.08));
     let mFit: FittedText | null = null;
     if (line) {
-      mFit = fitText(ctx, line, contentW, { family: MONO, weight: 500, startSize: W * 0.0168, minSize: W * 0.0105, maxLines: 2, lineHeight: 1.55 });
-    }
-    const captionText = (cfg.caption.trim() || title || '未命名作品').replace(/\s+/g, ' ');
-    const reserved = (mFit ? mFit.height + W * 0.016 : 0) + W * 0.03;
-    if (cfg.showCaption) {
-      const capFit = fitText(ctx, captionText, contentW, {
-        family: hasCjk(captionText) ? SERIF_CN : SERIF,
-        weight: hasCjk(captionText) ? 800 : 400,
-        startSize: W * 0.036,
-        minSize: W * 0.022,
+      mFit = fitText(ctx, line, contentW, {
+        family: MONO,
+        weight: 500,
+        startSize: W * 0.0168,
+        minSize: W * 0.0105,
         maxLines: 2,
-        maxHeight: Math.max(W * 0.04, bottomH - (y - bottomTop) - reserved),
-        lineHeight: 1.25,
+        lineHeight: 1.55,
+        maxHeight: Math.max(4, availH * (cfg.showCaption ? 0.48 : 0.9)),
       });
-      paintText(ctx, capFit, x, y, contentW, L.text, cfg.align === 'center' ? 'center' : 'left');
-      y += capFit.height + W * 0.016;
     }
-    if (mFit) paintText(ctx, mFit, x, y, contentW, L.muted, cfg.align === 'center' ? 'center' : 'left');
+    let capFit: FittedText | null = null;
+    if (cfg.showCaption) {
+      const capBudget = availH - (mFit ? mFit.height + gap : 0);
+      if (capBudget >= 5) {
+        capFit = fitText(ctx, captionText, contentW, {
+          family: hasCjk(captionText) ? SERIF_CN : SERIF,
+          weight: hasCjk(captionText) ? 800 : 400,
+          startSize: W * 0.036,
+          minSize: W * 0.022,
+          maxLines: 2,
+          maxHeight: capBudget,
+          lineHeight: 1.25,
+        });
+      }
+    }
+    let y = bottomTop + padTop;
+    if (capFit) {
+      paintText(ctx, capFit, x, y, contentW, L.text, align);
+      y += capFit.height;
+      if (mFit) y += gap;
+    }
+    if (mFit) paintText(ctx, mFit, x, y, contentW, L.muted, align);
     if (cfg.seal) drawSeal(ctx, photoX + photoW - sealR * 1.08, bottomTop + bottomH - sealR - W * 0.03, sealR, L.accent);
     return;
   }
 
   // ---- spec plate: camera + lens + 4-up exposure plate + caption ----
-  const cam = cfg.metaFields.camera ? friendlyCameraName(meta?.camera) : '';
-  const lens = cfg.metaFields.lens ? (meta?.lens ?? '') : '';
-  const dateText = cfg.metaFields.date ? formatFrameDate(meta?.date) : '';
-  const locText = cfg.metaFields.location ? (meta?.location ?? '') : '';
-  const showMeta = cfg.showMeta;
-  let rowY = y;
-  if (showMeta && cam) {
-    const camFit = fitText(ctx, cam, contentW * 0.68, { family: SERIF_CN, weight: 800, startSize: W * 0.04, minSize: W * 0.026, maxLines: 1 });
-    paintText(ctx, camFit, x, rowY, contentW * 0.68, L.text, 'left');
-    if (dateText) {
-      const dFit = fitText(ctx, dateText, contentW * 0.3, { family: MONO, weight: 500, startSize: W * 0.0145, minSize: W * 0.011, maxLines: 1 });
-      paintText(ctx, dFit, x, rowY + camFit.height - dFit.height - W * 0.004, contentW, L.muted, 'right');
-    }
-    rowY += camFit.height + W * 0.012;
-  }
-  if (showMeta && (lens || locText)) {
-    let lFit: FittedText | null = null;
-    if (lens) lFit = fitText(ctx, lens, contentW * 0.68, { family: SANS, weight: 500, startSize: W * 0.0205, minSize: W * 0.014, maxLines: 1 });
-    if (lFit) paintText(ctx, lFit, x, rowY, contentW * 0.68, L.muted, 'left');
-    if (locText) {
-      const locFit = fitText(ctx, locText, contentW * 0.3, { family: MONO, weight: 500, startSize: W * 0.0135, minSize: W * 0.0105, maxLines: 1 });
-      paintText(ctx, locFit, x, rowY + (lFit ? lFit.height - locFit.height : 0), contentW, L.muted, 'right');
-    }
-    rowY += (lFit?.height ?? 0) + W * 0.02;
-  }
-
-  if (showMeta) {
-    const specs: Array<{ label: string; value: string }> = [];
-    if (cfg.metaFields.focal && meta?.focal) specs.push({ label: '焦距', value: meta.focal });
-    if (cfg.metaFields.aperture && meta?.aperture) specs.push({ label: '光圈', value: meta.aperture });
-    if (cfg.metaFields.shutter && meta?.shutter) specs.push({ label: '快门', value: meta.shutter });
-    if (cfg.metaFields.iso && meta?.iso) specs.push({ label: 'ISO', value: String(meta.iso) });
-    if (specs.length) {
-      const colW = contentW / specs.length;
-      let gridH = 0;
-      specs.forEach((s, i) => {
-        const cx = x + i * colW;
-        if (i > 0) {
-          ctx.save();
-          ctx.fillStyle = L.faint;
-          ctx.fillRect(cx - Math.max(1, W * 0.0008), rowY, Math.max(1, W * 0.0012), W * 0.095);
-          ctx.restore();
-        }
-        const labelFit = fitText(ctx, s.label, colW - W * 0.025, { family: MONO, weight: 500, startSize: W * 0.0125, minSize: W * 0.0095, maxLines: 1 });
-        paintText(ctx, labelFit, cx + (i > 0 ? W * 0.018 : 0), rowY, colW - W * 0.02, L.muted, 'left');
-        const valFit = fitText(ctx, s.value, colW - W * 0.03, { family: SERIF, weight: 400, startSize: W * 0.058, minSize: W * 0.03, maxLines: 1 });
-        paintText(ctx, valFit, cx + (i > 0 ? W * 0.018 : 0), rowY + labelFit.height + W * 0.006, colW - W * 0.02, L.text, 'left');
-        gridH = Math.max(gridH, labelFit.height + W * 0.006 + valFit.height);
-      });
-      rowY += gridH + W * 0.018;
-    }
-  }
-
-  // caption + author at the bottom row
   const captionText = (cfg.caption.trim() || title || '未命名作品').replace(/\s+/g, ' ');
-  if (cfg.showCaption) {
-    const capY = bottomTop + bottomH - W * 0.03 - W * 0.03;
-    let cy = Math.max(rowY, capY);
-    const remain = bottomTop + bottomH - W * 0.024 - cy;
-    if (remain > W * 0.02) {
-      const capFit = fitText(ctx, captionText, contentW * 0.72, {
+  const resolveField = (key: keyof FrameMetaFields): FrameMetaFieldResolution => {
+    if (!cfg.showMeta || !cfg.metaFields[key]) return { present: false, value: '' };
+    return resolveFrameMetaField(meta, key);
+  };
+  const cam = resolveField('camera');
+  const date = resolveField('date');
+  const lens = resolveField('lens');
+  const loc = resolveField('location');
+  const specDefs: Array<{ key: keyof FrameMetaFields; label: string }> = [
+    { key: 'focal', label: '焦距' },
+    { key: 'aperture', label: '光圈' },
+    { key: 'shutter', label: '快门' },
+    { key: 'iso', label: 'ISO' },
+  ];
+  const specs: Array<{ label: string; value: string }> = [];
+  for (const def of specDefs) {
+    const resolved = resolveField(def.key);
+    if (resolved.present) specs.push({ label: def.label, value: resolved.value });
+  }
+  const authorText = cfg.author.trim();
+  const hasAuthor = cfg.showAuthor && Boolean(authorText);
+  const hasHeader = cam.present || date.present;
+  const hasLensRow = lens.present || loc.present;
+  const hasSpecs = specs.length > 0;
+  const hasCaptionRow = cfg.showCaption || hasAuthor;
+
+  const camSize = W * 0.04;
+  const dateSize = W * 0.0145;
+  const lensSize = W * 0.0205;
+  const locSize = W * 0.0135;
+  const labelSize = W * 0.0125;
+  const valueSize = W * 0.058;
+  const capSize = W * 0.022;
+  const authorSize = W * 0.0125;
+  const lh = 1.24;
+  const gapHeaderBase = W * 0.012;
+  const gapLensBase = W * 0.02;
+  const gapSpecsBase = W * 0.018;
+  const specGapBase = W * 0.006;
+
+  const headerBase = hasHeader
+    ? Math.max(cam.present ? camSize : 0, date.present ? dateSize : 0) * lh
+    : 0;
+  const lensBase = hasLensRow
+    ? Math.max(lens.present ? lensSize : 0, loc.present ? locSize : 0) * lh
+    : 0;
+  const labelBase = labelSize * lh;
+  const valueBase = valueSize * lh;
+  const specsBase = hasSpecs ? labelBase + specGapBase + valueBase : 0;
+  const captionBase = hasCaptionRow
+    ? Math.max(cfg.showCaption ? capSize : 0, hasAuthor ? authorSize : 0) * lh
+    : 0;
+
+  const blocks: Array<'header' | 'lens' | 'specs' | 'caption'> = [];
+  if (hasHeader) blocks.push('header');
+  if (hasLensRow) blocks.push('lens');
+  if (hasSpecs) blocks.push('specs');
+  if (hasCaptionRow) blocks.push('caption');
+  const baseHeight = (block: (typeof blocks)[number]): number =>
+    block === 'header'
+      ? headerBase
+      : block === 'lens'
+        ? lensBase
+        : block === 'specs'
+          ? specsBase
+          : captionBase;
+  const baseGapAfter = (block: (typeof blocks)[number]): number =>
+    block === 'header'
+      ? gapHeaderBase
+      : block === 'lens'
+        ? gapLensBase
+        : block === 'specs'
+          ? gapSpecsBase
+          : 0;
+  let totalBase = 0;
+  for (let i = 0; i < blocks.length; i++) {
+    totalBase += baseHeight(blocks[i]);
+    if (i < blocks.length - 1) totalBase += baseGapAfter(blocks[i]);
+  }
+  const scale = totalBase > availH && totalBase > 0 ? Math.max(0.05, availH / totalBase) : 1;
+  const headerBudget = Math.max(4, headerBase * scale);
+  const lensBudget = Math.max(4, lensBase * scale);
+  const labelBudget = Math.max(4, labelBase * scale);
+  const valueBudget = Math.max(4, valueBase * scale);
+  const specGap = specGapBase * scale;
+  const captionBudget = Math.max(4, captionBase * scale);
+  const gapAfter = (block: (typeof blocks)[number]): number => baseGapAfter(block) * scale;
+
+  let camFit: FittedText | null = null;
+  let dateFit: FittedText | null = null;
+  if (hasHeader) {
+    if (cam.present) {
+      camFit = fitText(ctx, cam.value, contentW * 0.68, {
+        family: SERIF_CN,
+        weight: 800,
+        startSize: camSize,
+        minSize: camSize * 0.65,
+        maxLines: 1,
+        maxHeight: headerBudget,
+      });
+    }
+    if (date.present) {
+      dateFit = fitText(ctx, date.value, contentW * 0.3, {
+        family: MONO,
+        weight: 500,
+        startSize: dateSize,
+        minSize: dateSize * 0.72,
+        maxLines: 1,
+        maxHeight: headerBudget,
+      });
+    }
+  }
+  let lensFit: FittedText | null = null;
+  let locFit: FittedText | null = null;
+  if (hasLensRow) {
+    if (lens.present) {
+      lensFit = fitText(ctx, lens.value, contentW * 0.68, {
+        family: SANS,
+        weight: 500,
+        startSize: lensSize,
+        minSize: lensSize * 0.68,
+        maxLines: 1,
+        maxHeight: lensBudget,
+      });
+    }
+    if (loc.present) {
+      locFit = fitText(ctx, loc.value, contentW * 0.3, {
+        family: MONO,
+        weight: 500,
+        startSize: locSize,
+        minSize: locSize * 0.78,
+        maxLines: 1,
+        maxHeight: lensBudget,
+      });
+    }
+  }
+  const colW = hasSpecs ? contentW / specs.length : 0;
+  const cellPad = hasSpecs ? Math.min(W * 0.018, colW * 0.12) : 0;
+  const cellFits = specs.map((spec, i) => {
+    const cx = x + i * colW;
+    const leftPad = i > 0 ? cellPad : 0;
+    const availableW = Math.max(1, colW - leftPad - cellPad);
+    const labelFit = fitText(ctx, spec.label, availableW, {
+      family: MONO,
+      weight: 500,
+      startSize: labelSize,
+      minSize: labelSize * 0.76,
+      maxLines: 1,
+      maxHeight: labelBudget,
+    });
+    const valFit = fitText(ctx, spec.value, availableW, {
+      family: SERIF,
+      weight: 400,
+      startSize: valueSize,
+      minSize: valueSize * 0.52,
+      maxLines: 1,
+      maxHeight: valueBudget,
+    });
+    return { cx, leftPad, availableW, labelFit, valFit };
+  });
+  const gridH = cellFits.reduce(
+    (max, cell) => Math.max(max, cell.labelFit.height + specGap + cell.valFit.height),
+    0,
+  );
+  let capFit: FittedText | null = null;
+  let authorFit: FittedText | null = null;
+  if (hasCaptionRow) {
+    if (cfg.showCaption) {
+      capFit = fitText(ctx, captionText, contentW * 0.72, {
         family: hasCjk(captionText) ? SERIF_CN : SERIF,
         weight: hasCjk(captionText) ? 700 : 400,
-        startSize: W * 0.022,
-        minSize: W * 0.014,
+        startSize: capSize,
+        minSize: capSize * 0.64,
         maxLines: 1,
-        maxHeight: remain,
+        maxHeight: captionBudget,
       });
-      paintText(ctx, capFit, x, cy + Math.max(0, remain - capFit.height) / 2, contentW * 0.72, L.text, 'left');
-      cy += capFit.height;
     }
-    if (cfg.showAuthor && cfg.author.trim()) {
-      const aFit = fitText(ctx, cfg.author.trim(), contentW * 0.24, { family: MONO, weight: 500, startSize: W * 0.0125, minSize: W * 0.0095, maxLines: 1 });
-      paintText(ctx, aFit, x + contentW * 0.74, bottomTop + bottomH - W * 0.026 - aFit.height, contentW * 0.26, L.muted, 'right');
-      cy += 0;
+    if (hasAuthor) {
+      authorFit = fitText(ctx, authorText, contentW * 0.24, {
+        family: MONO,
+        weight: 500,
+        startSize: authorSize,
+        minSize: authorSize * 0.76,
+        maxLines: 1,
+        maxHeight: captionBudget,
+      });
     }
   }
+
+  let y = bottomTop + padTop;
+  let prev: (typeof blocks)[number] | null = null;
+  const beginBlock = (block: (typeof blocks)[number]) => {
+    if (prev) y += gapAfter(prev);
+    prev = block;
+  };
+
+  if (hasHeader) {
+    beginBlock('header');
+    const rowH = Math.max(camFit?.height ?? 0, dateFit?.height ?? 0);
+    if (camFit) paintText(ctx, camFit, x, y, contentW * 0.68, L.text, 'left');
+    if (dateFit) {
+      paintText(ctx, dateFit, x, y + Math.max(0, rowH - dateFit.height), contentW, L.muted, 'right');
+    }
+    y += rowH;
+  }
+
+  if (hasLensRow) {
+    beginBlock('lens');
+    const rowH = Math.max(lensFit?.height ?? 0, locFit?.height ?? 0);
+    if (lensFit) paintText(ctx, lensFit, x, y, contentW * 0.68, L.muted, 'left');
+    if (locFit) {
+      paintText(ctx, locFit, x, y + Math.max(0, rowH - locFit.height), contentW, L.muted, 'right');
+    }
+    y += rowH;
+  }
+
+  if (hasSpecs) {
+    beginBlock('specs');
+    cellFits.forEach((cell, i) => {
+      if (i > 0) {
+        ctx.save();
+        ctx.fillStyle = L.faint;
+        ctx.fillRect(cell.cx - Math.max(1, W * 0.0008), y, Math.max(1, W * 0.0012), gridH);
+        ctx.restore();
+      }
+      paintText(ctx, cell.labelFit, cell.cx + cell.leftPad, y, cell.availableW, L.muted, 'left');
+      paintText(
+        ctx,
+        cell.valFit,
+        cell.cx + cell.leftPad,
+        y + cell.labelFit.height + specGap,
+        cell.availableW,
+        L.text,
+        'left',
+      );
+    });
+    y += gridH;
+  }
+
+  if (hasCaptionRow) {
+    beginBlock('caption');
+    const rowH = Math.max(capFit?.height ?? 0, authorFit?.height ?? 0);
+    if (capFit) paintText(ctx, capFit, x, y, contentW * 0.72, L.text, 'left');
+    if (authorFit) {
+      paintText(
+        ctx,
+        authorFit,
+        x + contentW * 0.74,
+        y + Math.max(0, rowH - authorFit.height),
+        contentW * 0.26,
+        L.muted,
+        'right',
+      );
+    }
+    y += rowH;
+  }
+
   if (cfg.seal) drawSeal(ctx, photoX + photoW - sealR * 1.08, bottomTop + bottomH - sealR - W * 0.028, sealR, L.accent);
 }
 
@@ -710,7 +1072,7 @@ function drawFilmBottom(ctx: CanvasRenderingContext2D, L: FrameLayout, cfg: Fram
   let y = bottomTop + padTop;
   const availH = bottomH - padTop - (cfg.filmEdge ? W * 0.044 : W * 0.02) - W * 0.012;
   const captionText = (cfg.caption.trim() || title || '未命名作品').replace(/\s+/g, ' ');
-  const metaLine = cfg.showMeta ? frameMetaLine(meta, cfg.metaFields) : '';
+  const metaLine = frameMetaLine(meta, cfg.metaFields, cfg.showMeta);
   let mFit: FittedText | null = null;
   if (metaLine) {
     mFit = fitText(ctx, metaLine, contentW, { family: MONO, weight: 500, startSize: W * 0.0155, minSize: W * 0.0105, maxLines: 1 });

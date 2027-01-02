@@ -315,6 +315,11 @@ if (captureOk) {
   await sleep(1600);
   const directFrameMeta = await cdp.evaluate(`document.querySelector('.fr-source-wrap .fr-sec-meta')?.textContent?.trim() ?? null`);
   log('Direct work carries into Frame Studio', Boolean(directFrameMeta && /直出 · 夜航/.test(directFrameMeta) && /直出作品/.test(directFrameMeta)), directFrameMeta ?? '');
+  const frSummary = await cdp.evaluate(`(() => {
+    const s = document.querySelector('.fr-param-summary');
+    return { present: Boolean(s), badge: s?.querySelector('.fr-source-badge')?.textContent?.trim() ?? '', count: s?.querySelectorAll('.fr-param-item').length ?? 0 };
+  })()`);
+  log('R4 Frame Studio displays parameter summary with honest provenance badge', frSummary.present && frSummary.count === 8 && /^(App 拍摄记录|手机直拍 EXIF)$/.test(frSummary.badge), JSON.stringify(frSummary));
 } else {
   await cdp.evaluate(`document.querySelector('.cap-top-btn')?.click()`);
   await sleep(800);

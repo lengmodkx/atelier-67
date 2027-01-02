@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Sheet } from '../../components/Sheet';
 import {
+  describePhotoMetaSource,
   formatPhotoDate,
   resolveEditOriginal,
   resolveItemDisplaySrc,
@@ -50,26 +51,16 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
   const displaySrc = resolveItemDisplaySrc(item, blobUrls);
   const meta = item.meta;
   const isEdit = item.kind === 'edit';
-  const isDemo =
-    item.kind === 'edit'
-      ? item.sourceRef.kind === 'sample' || Boolean(resolveEditOriginal(item, library, blobUrls)?.sampleId)
-      : Boolean(item.sampleId);
-  const editOriginal = item.kind === 'edit' ? resolveEditOriginal(item, library, blobUrls) : undefined;
-  const editSourceItem = editOriginal?.libraryPhotoId
-    ? library.find((i) => i.id === editOriginal.libraryPhotoId)
-    : undefined;
+  const sourceInfo = describePhotoMetaSource({ item, library, meta });
+  const isDemo = sourceInfo.kind === 'demo';
+  const isLocal = sourceInfo.kind === 'local';
+  const isCapture =
+    sourceInfo.kind === 'device-exif' ||
+    sourceInfo.kind === 'capture-fallback' ||
+    sourceInfo.kind === 'album-fallback';
+  const isAlbumCapture = sourceInfo.kind === 'album-fallback';
+  const isDeviceExifCapture = sourceInfo.kind === 'device-exif';
   const isDirect = item.kind === 'edit' && Boolean(item.edit.direct);
-  const captureMeta =
-    item.kind === 'photo'
-      ? item.source === 'capture'
-        ? item.meta
-        : undefined
-      : editSourceItem?.kind === 'photo' && editSourceItem.source === 'capture'
-        ? editSourceItem.meta
-        : undefined;
-  const isCapture = Boolean(captureMeta);
-  const isAlbumCapture = captureMeta?.camera === '手机相册';
-  const isDeviceExifCapture = captureMeta?.metaSource === 'device-exif';
   const editOriginalInLibrary = item.kind === 'edit' && item.sourceRef.kind === 'library';
   const editedCount =
     item.kind === 'photo'
@@ -230,7 +221,7 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
           </span>
           <span className="ps-fe-copy">
             <b>给这张照片加边框</b>
-            <em>相机参数 · 留白 / 纸张 / 印章 · 自定义模板</em>
+            <em>复框 · 只装框，不再调色 · 相机参数 · 留白 / 纸张 / 印章 · 自定义模板</em>
           </span>
           <ArrowUpRight size={15} />
         </button>
@@ -278,17 +269,7 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
           <div className="ps-meta-block">
             <div className="ps-meta-head">
               <span className="ps-meta-title">拍摄参数</span>
-              <span className="mono ps-meta-note">
-                {isDemo
-                  ? '演示拍摄参数'
-                  : isCapture
-                    ? isAlbumCapture
-                      ? '相册直出记录'
-                      : isDeviceExifCapture
-                        ? '手机直拍 EXIF'
-                        : '手机直拍记录'
-                    : '读取自原文件'}
-              </span>
+              <span className="mono ps-meta-note">{sourceInfo.photoSheetNote}</span>
             </div>
             <div className="exif-grid">
               <div>
@@ -326,9 +307,14 @@ export function PhotoSheet({ itemId, onClose }: { itemId: string; onClose: () =>
                 样片来自 Unsplash（Unsplash License），相机 / 镜头 / 拍摄参数为 Atelier 67 演示数据，并非原图 EXIF。完整摄影师署名见「设置 → 关于与样片版权」。
               </p>
             ) : null}
-            {item.kind === 'photo' && item.source === 'local' ? (
+            {isLocal ? (
               <p className="ps-demo-note">
                 EXIF 由本机读取；若原图未包含某字段则显示为 —。所有处理与导出均在本机完成，不会上传照片。
+              </p>
+            ) : null}
+            {sourceInfo.kind === 'unknown' ? (
+              <p className="ps-demo-note">
+                来源未明：无法确认这张照片的拍摄参数来源；参数仅供参考，不编造 EXIF。所有处理与导出均在本机完成，不会上传照片。
               </p>
             ) : null}
             {isCapture ? (
